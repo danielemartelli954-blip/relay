@@ -1,0 +1,4 @@
+{ "hooks": {
+  "SessionStart": [{ "hooks": [{ "type": "command", "command": "relay hook session-start" }] }],
+  "SessionEnd": [{ "hooks": [{ "type": "command", "command": "relay hook session-end" }] }]
+} }

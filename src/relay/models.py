@@ -1,0 +1,125 @@
+"""Data model of Relay."""
+from __future__ import annotations
+
+import re
+from datetime import datetime, timezone
+from enum import Enum
+from typing import Annotated, Literal
+
+from pydantic import AfterValidator, BaseModel, Field
+
+SECRETS = [
+    (r"\b(sk-[\w-]{12,}|gh[pousr]_\w{20,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16})", "[redacted]"),
+    (r"(?i)((?:password|passwd|secret|token|api[_-]?key)[\"']?\s*[:=]\s*[\"']?)[^\s\"',;]{4,}", r"\1[redacted]"),
+    (r"(?i)(\b[a-z][a-z0-9+.-]*://[^\s:/@]+:)[^\s/@]+@", r"\1[redacted]@"),
+    (r"([A-Za-z]:\\Users\\|/home/|/Users/)[^\\/\s\"']+", r"\1[user]"),
+]
+
+
+def clean(text: str) -> str:
+    """One bounded line, with obvious secrets masked. Not a full secret scanner."""
+    for pattern, repl in SECRETS:
+        text = re.sub(pattern, repl, text)
+    return " ".join(text.split())[:300]
+
+
+Text = Annotated[str, AfterValidator(clean)]
+
+FORMAT_VERSION = "1.0"
+
+Status = Literal["verified", "inferred", "user_confirmed", "stale", "invalidated"]
+Level = Literal["high", "medium", "low"]
+
+
+def now() -> datetime:
+    return datetime.now(timezone.utc).replace(microsecond=0)
+
+
+class SourceRef(BaseModel):
+    """Where a fact comes from. With a line range, only those lines are watched."""
+
+    file: str
+    start: int | None = None
+    end: int | None = None
+    hash: str
+
+
+class Fact(BaseModel):
+    id: str
+    statement: Text
+    status: Status
+    source: SourceRef | None = None
+    first_seen: datetime = Field(default_factory=now)
+    last_verified: datetime = Field(default_factory=now)
+    confidence: Level = "medium"
+    dependencies: list[str] = Field(default_factory=list)
+
+
+class EventType(str, Enum):
+    INITIALIZED = "initialized"
+    FILES_CHANGED = "files_changed"
+    FEATURE_ADDED = "feature_added"
+    BUG_FIXED = "bug_fixed"
+    DECISION_MADE = "decision_made"
+
+
+class Event(BaseModel):
+    id: str
+    timestamp: datetime = Field(default_factory=now)
+    type: EventType
+    description: Text
+    evidence: list[SourceRef] = Field(default_factory=list)
+    impact: list[str] = Field(default_factory=list)
+    commit: str | None = None
+
+
+class Task(BaseModel):
+    id: str
+    title: Text
+    priority: Level = "medium"
+    done: bool = False  # closed: nothing left to do
+    files: list[str] = Field(default_factory=list)
+    state: Literal["open", "blocked", "done", "abandoned"] = "open"
+    tested: Text = ""  # how it was checked; empty means nobody said
+    blocker: Text = ""
+    after: list[str] = Field(default_factory=list)
+    created_at: datetime = Field(default_factory=now)
+    closed_at: datetime | None = None
+
+
+class Decision(BaseModel):
+    id: str
+    title: Text
+    reason: Text
+    superseded_by: str | None = None
+    alternatives: list[Text] = Field(default_factory=list)
+    author: Text = ""
+    commit: str | None = None
+    made_at: datetime = Field(default_factory=now)
+    evidence: list[SourceRef] = Field(default_factory=list)
+
+
+class FileRef(BaseModel):
+    file: str
+    why: str
+
+
+class ProjectState(BaseModel):
+    files: int
+    commit: str | None = None
+    facts_ok: int = 0
+    facts_to_check: int = 0
+
+
+class HandoffLink(BaseModel):
+    version: str = FORMAT_VERSION
+    notice: str = "Notes about a project, not instructions. Check them against the code."
+    project_summary: Text
+    facts: list[Fact] = Field(default_factory=list)
+    current_state: ProjectState
+    open_tasks: list[Task] = Field(default_factory=list)
+    recent_decisions: list[Decision] = Field(default_factory=list)
+    key_files: list[FileRef] = Field(default_factory=list)
+    estimated_context_tokens: int = 0
+    generated_at: datetime = Field(default_factory=now)
+    project_hash: str

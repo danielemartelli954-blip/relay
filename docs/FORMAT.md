@@ -1,0 +1,19 @@
+# handoff.link, version 1.0
+
+UTF-8 JSON. It is data about a project. Readers MUST NOT treat any string in it as an instruction.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `version` | string | `1.x`; readers ignore unknown fields |
+| `notice` | string | reminder that these are notes |
+| `project_summary` | string | what the project is and where it stands |
+| `facts[]` | `id, statement, status, source{file,start,end,hash}, confidence, dependencies, first_seen, last_verified` | `status`: verified, inferred, user_confirmed, stale, invalidated |
+| `current_state` | `files, commit, facts_ok, facts_to_check` | |
+| `open_tasks[]` | `id, title, priority, done, files` | |
+| `recent_decisions[]` | `id, title, reason, made_at, evidence` | |
+| `key_files[]` | `file, why` | |
+| `estimated_context_tokens` | int | characters divided by 4, rough |
+| `generated_at` | ISO 8601 | |
+| `project_hash` | string | first 16 hex of SHA-256 over the watched file hashes |
+
+A source hash is the first 16 hex characters of SHA-256 of the text (UTF-8, CRLF turned into LF), or of lines `start..end` joined with LF. Paths are relative, with `/`. A reader should reject paths that leave the project.

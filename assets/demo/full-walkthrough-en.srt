@@ -1,0 +1,99 @@
+1
+00:00:00,000 --> 00:00:05,000
+Relay. Never lose context. Never start from zero.
+
+2
+00:00:05,000 --> 00:00:12,500
+A new session: explain again, read again. Relay remembers, on your machine.
+
+3
+00:00:12,500 --> 00:00:18,940
+Initialize once. Files, decisions and risks are recorded on your machine.
+
+4
+00:00:18,940 --> 00:00:33,357
+Tasks with real states. Open, blocked, dropped: nothing gets lost.
+
+5
+00:00:33,357 --> 00:00:41,287
+Decisions and facts, with their source. Why something was chosen, and what was rejected.
+
+6
+00:00:41,287 --> 00:00:49,114
+Why is this line like this?. Recorded reasons and history. Nothing is guessed.
+
+7
+00:00:49,114 --> 00:00:56,143
+Only what changed. Content hashes show what moved and which notes are in doubt.
+
+8
+00:00:56,143 --> 00:01:06,553
+Stale notes speak up. Verify them, then confirm the ones that still hold.
+
+9
+00:01:06,553 --> 00:01:16,133
+Search, impact and drift. Find a note, see who imports a file, spot outdated docs.
+
+10
+00:01:16,133 --> 00:01:23,308
+One small file to hand over. Whoever receives it checks it against their code.
+
+11
+00:01:23,308 --> 00:01:29,128
+Or a document for people. A readable handoff, and an export.
+
+12
+00:01:29,128 --> 00:01:37,118
+Where were we?. The next session starts from a short brief.
+
+13
+00:01:37,118 --> 00:01:45,186
+The project's story. History and a digest of any period.
+
+14
+00:01:45,186 --> 00:01:52,556
+Honest numbers. Rough text sizes, clearly labelled as estimates.
+
+15
+00:01:52,556 --> 00:02:06,561
+Several projects, one view. See who uses what you are about to change.
+
+16
+00:02:06,561 --> 00:02:18,436
+Preview a migration. Renames are proposed first, applied only when you ask.
+
+17
+00:02:18,436 --> 00:02:32,437
+Stays up to date by itself. Local updates. No AI calls, no network.
+
+18
+00:02:32,437 --> 00:02:39,299
+Git hooks and settings. Previewed before anything is written.
+
+19
+00:02:39,299 --> 00:02:50,741
+Back up, restore, check. Your state is yours: copy it, recover it, inspect it.
+
+20
+00:02:50,741 --> 00:02:54,761
+Leaving is easy. It lists what it would delete, then waits.
+
+21
+00:02:54,761 --> 00:03:02,131
+Plug in your agent. Both are previews: nothing is written until you say so.
+
+22
+00:03:02,131 --> 00:03:10,631
+Where it works. Claude Code. Codex. Any terminal.
+
+23
+00:03:10,631 --> 00:03:18,631
+Your code stays yours. No AI API. No network. Never runs your code. Never commits or pushes.
+
+24
+00:03:18,631 --> 00:03:29,631
+All of Relay. Memory. Continuity. Code. Mesh. Autopilot. Care.
+
+25
+00:03:29,631 --> 00:03:36,631
+Relay. pip install .   then   relay init. Local. Open source (MIT). Pre-release, not yet on PyPI.

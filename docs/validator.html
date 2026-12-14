@@ -1,0 +1,42 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>handoff.link validator</title>
+<style>body{font:16px/1.5 system-ui;max-width:44rem;margin:2rem auto;padding:0 1rem}pre{white-space:pre-wrap;background:#f4f4f5;padding:1rem}</style>
+<h1>handoff.link validator</h1>
+<p>The file is read in your browser. Nothing is sent anywhere.</p>
+<input type="file" id="file">
+<pre id="out">Choose a file.</pre>
+<script>
+function validate(text) {
+  let d;
+  try { d = JSON.parse(text); } catch { return ['not valid JSON']; }
+  if (!d || typeof d !== 'object') return ['not an object'];
+  const errors = [];
+  const need = (o, k, t, where) => {
+    const v = o?.[k];
+    const ok = t === 'array' ? Array.isArray(v) : typeof v === t && v !== null;
+    if (!ok) errors.push(`${where}${k}: expected ${t}`);
+    return ok;
+  };
+  if (need(d, 'version', 'string', '') && !d.version.startsWith('1.')) errors.push('version: only 1.x is known');
+  ['project_summary', 'generated_at', 'project_hash'].forEach(k => need(d, k, 'string', ''));
+  need(d, 'current_state', 'object', '');
+  need(d, 'estimated_context_tokens', 'number', '');
+  for (const k of ['facts', 'open_tasks', 'recent_decisions', 'key_files']) need(d, k, 'array', '');
+  (Array.isArray(d.facts) ? d.facts : []).forEach((f, i) => {
+    need(f, 'id', 'string', `facts[${i}].`);
+    need(f, 'statement', 'string', `facts[${i}].`);
+    const path = f?.source?.file;
+    if (path && (/^([/\\]|[A-Za-z]:)/.test(path) || path.split(/[/\\]/).includes('..'))) errors.push(`facts[${i}]: source leaves the project`);
+  });
+  return errors;
+}
+document.getElementById('file').onchange = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const errors = validate(await file.text());
+  document.getElementById('out').textContent = errors.length ? errors.join('\n') : 'Valid handoff.link, format 1.x';
+};
+</script>

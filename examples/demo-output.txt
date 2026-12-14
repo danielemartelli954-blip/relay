@@ -1,0 +1,45 @@
+$ relay init
+Done in 0.1s
+7 files, 5 source, 3 modules, 2 decisions found, 1 risks
+These are proposals with their source: check them with relay brief.
+$ relay share --summary "A tiny shop"
+about 309 tokens (rough estimate)
+$ relay impact shop/cart.py
+shop/receipt.py (imports it)
+tests/test_cart.py (imports it)
+main.py (2 steps away)
+(from static imports: dynamic loading is not seen)
+$ relay drift
+README.md:3 names shop/prices.py, which is not there
+# cake now costs 480
+$ relay update
+changed: shop/cart.py
+$ relay why shop/cart.py:3
+# Why shop/cart.py:3
+
+```
+PRICES = {"tea": 300, "cake": 480}
+```
+
+No recorded decision for this line.
+
+Evidence: nothing recorded
+
+## History of the line
+No git history (not committed, or not a git project).
+
+## Tests that import this file (not run)
+- tests/test_cart.py
+
+## Next
+- Record the reason: relay decision "..." --reason "..." --at shop/cart.py:3
+- Run these tests after changing it: tests/test_cart.py
+
+.relay\reports\why-shop-cart.py-3.md
+$ relay benchmark
+files watched: 7
+all watched files: about 146 tokens
+handoff.link: about 440 tokens
+scan time: 0.047 s
+This project is small enough to read directly: the handoff saves nothing here.
+Rough sizes of text (characters / 4), not a measured session.

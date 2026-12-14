@@ -1,0 +1,31 @@
+1
+00:00:00,000 --> 00:00:05,000
+Relay. Never lose context. Never start from zero.
+
+2
+00:00:05,000 --> 00:00:12,500
+A new session: explain again, read again. Relay remembers, on your machine.
+
+3
+00:00:12,500 --> 00:00:18,940
+Initialize once. Files, decisions and risks are recorded on your machine.
+
+4
+00:00:18,940 --> 00:00:25,969
+Only what changed. Content hashes show what moved and which notes are in doubt.
+
+5
+00:00:25,969 --> 00:00:33,143
+One small file to hand over. Whoever receives it checks it against their code.
+
+6
+00:00:33,143 --> 00:00:41,133
+Where were we?. The next session starts from a short brief.
+
+7
+00:00:41,133 --> 00:00:52,133
+All of Relay. Memory. Continuity. Code. Mesh. Autopilot. Care.
+
+8
+00:00:52,133 --> 00:00:59,133
+Relay. pip install .   then   relay init. Local. Open source (MIT). Pre-release, not yet on PyPI.

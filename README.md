@@ -1,0 +1,152 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/branding/relay-logo-dark.svg">
+    <img alt="Relay" src="assets/branding/relay-logo-light.svg" width="236">
+  </picture>
+</p>
+
+<h3 align="center">Never lose context. Never start from zero.</h3>
+
+<p align="center">Relay keeps what you learned about a project on your machine: what changed, what was decided and what is left to do.<br>
+Your next AI coding session reads a short brief instead of rediscovering everything.</p>
+
+<p align="center">
+  <a href="https://github.com/danielemartelli954-blip/relay/actions/workflows/test.yml"><img alt="Tests" src="https://github.com/danielemartelli954-blip/relay/actions/workflows/test.yml/badge.svg"></a>
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-22D3EE">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3B82F6">
+  <img alt="Local, no AI API" src="https://img.shields.io/badge/local-no%20AI%20API-64748B">
+  <img alt="Status: pre-release" src="https://img.shields.io/badge/status-pre--release-F2B45A">
+</p>
+
+<p align="center"><a href="#installation"><b>Get started</b></a> · <a href="assets/demo/short-demo.mp4"><b>Watch the demo</b></a> · <a href="docs/CLI_REFERENCE.md"><b>CLI reference</b></a></p>
+
+```
+git clone https://github.com/danielemartelli954-blip/relay
+cd relay
+pip install .
+relay init        # in your project
+```
+
+<p align="center"><img alt="Relay recording a project, listing changes and writing a brief for the next session" src="assets/demo/relay-demo.gif" width="800"><br>
+<sub>Initialize once. Track changes. Continue later. Real command output, rendered from a small demo project.</sub></p>
+
+<p align="center"><a href="assets/demo/short-demo.mp4"><img alt="Play the one-minute demo" src="assets/demo/video-thumbnail.png" width="420"></a><br>
+<sub><a href="assets/demo/short-demo.mp4">One-minute demo</a> · <a href="assets/demo/full-walkthrough.mp4">Full walkthrough: every command</a> (animated, music, no voice)</sub></p>
+
+## The problem
+
+You start a new session and explain the project again. Files get read again. Why something was done is gone,
+and so is the point where work stopped. Handing over to a colleague or to another agent means writing it all by hand.
+
+| Without Relay | With Relay |
+|---|---|
+| Explain the project again | `relay resume` shows where work stopped |
+| Guess what changed | `relay update` lists what changed |
+| Decisions live in old chats | `relay why file:line` shows the recorded reason |
+| Write handoffs by hand | `relay share` writes one, and `relay check` tests it |
+
+Relay does not remove the need to read code. It cuts down on reading the same things again.
+
+## How it works
+
+<p align="center"><img alt="Your project is read by the Relay engine on your machine, which stores state in .relay; your coding agent calls the CLI" src="assets/diagrams/architecture.svg" width="620"></p>
+
+The engine runs locally and compares content hashes. It has no AI of its own: your agent does the reasoning and records what it learns.
+When a file behind a note changes, the note is marked **CHECK AGAIN** until someone confirms it.
+
+## Features
+
+**Project memory** — `init` `update` `fact` `confirm` `decision` `task` `block` `done` `drop`
+Notes keep their source file. Tasks closed without `--tested` are recorded as unverified. A decision can replace an older one.
+
+**Session continuity** — `resume` `brief` `share` `handoff` `export` `check`
+One small file, `.relay/handoff.link` ([open format](docs/FORMAT.md)), that the receiver verifies against their own code.
+
+**Code questions** — `why` `impact` `drift` `verify` `search`
+`why` never invents a reason. `impact` follows static imports in Python, JavaScript, TypeScript, Go, Rust and Java.
+
+**Several projects** — `mesh init` `mesh impact` `mesh migrate`
+See who uses what you changed (Python and JavaScript/TypeScript). Migrations are previewed, applied only with `--write`. [More](docs/MESH.md)
+
+**Autopilot** — `autopilot run` `autopilot install-hooks`
+Keeps the state current. No AI, no network, no tests run. [More](docs/AUTOPILOT.md)
+
+**Insight and care** — `digest` `history` `status` `stats` `benchmark` `doctor` `backup` `restore`
+
+<details><summary>More screenshots</summary>
+
+![First audit](assets/screenshots/initial-audit.png)
+![Handoff, check and resume](assets/screenshots/handoff.png)
+![Cross-project impact](assets/screenshots/mesh-impact.png)
+![Digest](assets/screenshots/project-digest.png)
+
+</details>
+
+## Installation
+
+Relay is **not on PyPI yet**. You need Python 3.11+ and, ideally, Git.
+
+```
+pip install .
+relay doctor
+```
+
+Steps for Windows, macOS, Linux, Claude Code and Codex: [docs/INSTALLATION.md](docs/INSTALLATION.md).
+
+## Quick start
+
+```
+relay init                 # record the project
+relay task "Handle unknown items" --priority high
+relay update               # after some work: what changed
+relay resume               # next session: where were we
+relay share --summary "Where the project stands"
+```
+
+Five-minute guide: [docs/QUICKSTART.md](docs/QUICKSTART.md).
+
+## Agents
+
+| | Claude Code | Codex | Any terminal |
+|---|---|---|---|
+| CLI commands | Tested | Not tested | Tested on Windows |
+| Skill | Tested with an earlier version of its text | Not tested | n/a |
+| Automatic start and end of session | Tested | Not available | n/a |
+
+"Not tested" means exactly that: the Codex skill installs where OpenAI's documentation says, but has never run inside Codex.
+Details: [Claude Code](docs/CLAUDE_CODE.md) · [Codex](docs/CODEX.md) · [every feature's status](docs/PUBLIC_FEATURE_AUDIT.md)
+
+## Privacy
+
+Relay makes no network requests and has no account. State stays in `.relay/`, which is git-ignored by default.
+It never runs your project's code and never commits or pushes. It skips files that usually hold secrets and masks some token patterns;
+it is not a secret scanner, so read a handoff before sharing it. Your coding agent has its own data policy. [Details](docs/PRIVACY.md)
+
+## Benchmark
+
+`relay benchmark` compares rough text sizes and says so. On a tiny project the handoff is bigger than the code.
+One real-session trial, one run per side, used fewer input tokens with a handoff; that is too little to promise savings.
+Numbers, caveats and how to repeat it: [docs/BENCHMARK.md](docs/BENCHMARK.md).
+
+## Roadmap
+
+- **Done:** memory, handoffs, checks, mesh, autopilot, Claude Code plugin.
+- **Next:** a live Codex test, CI on Linux and macOS, a PyPI release, a benchmark with several tasks and runs.
+- **Maybe:** more languages in mesh, comparing two handoffs.
+
+## Documentation
+
+[Quick start](docs/QUICKSTART.md) · [Installation](docs/INSTALLATION.md) · [Features](docs/FEATURES.md) · [CLI](docs/CLI_REFERENCE.md) ·
+[Troubleshooting](docs/TROUBLESHOOTING.md) · [Audit and known weaknesses](docs/RELAY_2_AUDIT.md) · [Changelog](CHANGELOG.md) · [Italiano](README.it.md)
+
+## Contributing
+
+Bug reports from real projects are the most useful thing right now. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE)
+
+---
+
+**Try it on a project you already have.** If it saves you an explanation, a star helps others find it; if it gets in the way, an issue helps more.

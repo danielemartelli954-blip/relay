@@ -1,0 +1,99 @@
+1
+00:00:00,000 --> 00:00:05,000
+Relay. Non perdere il contesto, non ripartire da zero.
+
+2
+00:00:05,000 --> 00:00:12,500
+Nuova sessione: rispiegare, rileggere. Relay ricorda, sul tuo computer.
+
+3
+00:00:12,500 --> 00:00:18,940
+Si inizializza una volta: file, decisioni e rischi restano sul tuo computer.
+
+4
+00:00:18,940 --> 00:00:33,357
+Attività aperte, bloccate o abbandonate: non si perde nulla.
+
+5
+00:00:33,357 --> 00:00:41,287
+Decisioni e fatti con la loro fonte: cosa si è scelto e cosa scartato.
+
+6
+00:00:41,287 --> 00:00:49,114
+Perché questa riga è così? Solo motivi registrati e cronologia.
+
+7
+00:00:49,114 --> 00:00:56,143
+Solo ciò che è cambiato, e le note da ricontrollare.
+
+8
+00:00:56,143 --> 00:01:06,553
+Le note superate si fanno notare: si verificano e si confermano.
+
+9
+00:01:06,553 --> 00:01:16,133
+Cercare, vedere chi usa un file, trovare documentazione superata.
+
+10
+00:01:16,133 --> 00:01:23,308
+Un piccolo file da passare: chi lo riceve lo controlla sul suo codice.
+
+11
+00:01:23,308 --> 00:01:29,128
+Oppure un documento leggibile per le persone.
+
+12
+00:01:29,128 --> 00:01:37,118
+Dove eravamo? La sessione successiva parte da un breve riassunto.
+
+13
+00:01:37,118 --> 00:01:45,186
+La storia del progetto e il resoconto di un periodo.
+
+14
+00:01:45,186 --> 00:01:52,556
+Numeri onesti: stime di testo, dichiarate come tali.
+
+15
+00:01:52,556 --> 00:02:06,561
+Più progetti insieme: chi usa ciò che cambi.
+
+16
+00:02:06,561 --> 00:02:18,436
+Le rinomine si vedono in anteprima, si applicano solo su richiesta.
+
+17
+00:02:18,436 --> 00:02:32,437
+Si aggiorna da solo, in locale, senza chiamate all'IA.
+
+18
+00:02:32,437 --> 00:02:39,299
+Hook Git e impostazioni, sempre in anteprima.
+
+19
+00:02:39,299 --> 00:02:50,741
+Copia, ripristino e controllo dello stato.
+
+20
+00:02:50,741 --> 00:02:54,761
+Uscire è facile: elenca cosa cancellerebbe e aspetta.
+
+21
+00:02:54,761 --> 00:03:02,131
+Collega il tuo agente: nulla viene scritto senza il tuo sì.
+
+22
+00:03:02,131 --> 00:03:10,631
+Funziona con Claude Code (provato), Codex (non provato) e qualsiasi terminale.
+
+23
+00:03:10,631 --> 00:03:18,631
+Niente API di IA, nessuna rete, non esegue il codice, non fa commit né push.
+
+24
+00:03:18,631 --> 00:03:29,631
+Tutto Relay: memoria, continuità, codice, mesh, autopilot, cura.
+
+25
+00:03:29,631 --> 00:03:36,631
+Relay. Locale, open source, pre-release. Non ancora su PyPI.

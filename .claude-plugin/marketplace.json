@@ -1,0 +1,1 @@
+{ "name": "relay", "owner": { "name": "danielemartelli954-blip" }, "plugins": [{ "name": "relay", "source": "./", "description": "Pick up any project where it was left." }] }

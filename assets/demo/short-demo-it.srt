@@ -1,0 +1,31 @@
+1
+00:00:00,000 --> 00:00:05,000
+Relay. Non perdere il contesto, non ripartire da zero.
+
+2
+00:00:05,000 --> 00:00:12,500
+Nuova sessione: rispiegare, rileggere. Relay ricorda, sul tuo computer.
+
+3
+00:00:12,500 --> 00:00:18,940
+Si inizializza una volta: file, decisioni e rischi restano sul tuo computer.
+
+4
+00:00:18,940 --> 00:00:25,969
+Solo ciò che è cambiato, e le note da ricontrollare.
+
+5
+00:00:25,969 --> 00:00:33,143
+Un piccolo file da passare: chi lo riceve lo controlla sul suo codice.
+
+6
+00:00:33,143 --> 00:00:41,133
+Dove eravamo? La sessione successiva parte da un breve riassunto.
+
+7
+00:00:41,133 --> 00:00:52,133
+Tutto Relay: memoria, continuità, codice, mesh, autopilot, cura.
+
+8
+00:00:52,133 --> 00:00:59,133
+Relay. Locale, open source, pre-release. Non ancora su PyPI.
