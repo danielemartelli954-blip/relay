@@ -16,7 +16,7 @@ Go, Rust and Java: symbol and import parsing tested on small samples only.
 Codex skill (never run in Codex). `mesh migrate --write`. Benchmark figures.
 
 ## Planned
-PyPI release, CI results on Linux and macOS, broader benchmark.
+PyPI release, broader benchmark. The automated tests pass on Windows, macOS and Linux (Python 3.11 and 3.13).
 
 ## Unsupported
 Mesh for Go, Rust and Java; dynamic imports; signed handoffs; comparing two handoffs; Codex session hooks.

@@ -109,7 +109,7 @@ Five-minute guide: [docs/QUICKSTART.md](docs/QUICKSTART.md).
 
 | | Claude Code | Codex | Any terminal |
 |---|---|---|---|
-| CLI commands | Tested | Not tested | Tested on Windows |
+| CLI commands | Tested | Not tested | Automated tests on Windows, macOS, Linux |
 | Skill | Tested with an earlier version of its text | Not tested | n/a |
 | Automatic start and end of session | Tested | Not available | n/a |
 
@@ -131,7 +131,7 @@ Numbers, caveats and how to repeat it: [docs/BENCHMARK.md](docs/BENCHMARK.md).
 ## Roadmap
 
 - **Done:** memory, handoffs, checks, mesh, autopilot, Claude Code plugin.
-- **Next:** a live Codex test, CI on Linux and macOS, a PyPI release, a benchmark with several tasks and runs.
+- **Next:** a live Codex test, a PyPI release, a benchmark with several tasks and runs.
 - **Maybe:** more languages in mesh, comparing two handoffs.
 
 ## Documentation

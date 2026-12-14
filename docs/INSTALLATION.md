@@ -1,7 +1,7 @@
 # Installation
 
 Relay is not on PyPI yet. Get a copy of the repository (`git clone https://github.com/danielemartelli954-blip/relay`), then open a terminal in its folder.
-Only the Windows steps have been run.
+Only the Windows steps have been run by hand; automated tests pass on all three systems.
 
 | System | Commands |
 |---|---|
