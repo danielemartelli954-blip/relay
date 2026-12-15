@@ -130,6 +130,36 @@ class Checkpoint(BaseModel):
     open_tasks: int = 0
     events: int = 0  # how many events existed: the next checkpoint counts changes from here
     changed: list[str] = Field(default_factory=list)
+    # Added in 0.4.0; older checkpoints simply lack them.
+    name: Text | None = None
+    trigger: Literal["manual", "milestone", "pre_compact", "session_end", "recovery"] = "manual"
+    session_id: str | None = None
+    objective: Text | None = None
+    done: list[Text] = Field(default_factory=list)
+    in_progress: list[Text] = Field(default_factory=list)
+    next_actions: list[Text] = Field(default_factory=list)
+    tests: list[Text] = Field(default_factory=list)  # evidence as reported, e.g. "pytest: 12 passed"
+    decisions: list[str] = Field(default_factory=list)  # recent current decision ids
+    failures: list[str] = Field(default_factory=list)  # failed attempt ids
+    commit: str | None = None
+    files: dict[str, str] = Field(default_factory=dict)  # content hashes then, to see what changed since
+
+
+class Proof(BaseModel):
+    """What backs the claim that a task is done. Relay records evidence; it never runs tests itself."""
+
+    id: str
+    task: str
+    timestamp: datetime = Field(default_factory=now)
+    objective: Text
+    criteria: list[Text] = Field(default_factory=list)
+    files: list[str] = Field(default_factory=list)
+    tests_required: list[Text] = Field(default_factory=list)
+    tests_run: list[Text] = Field(default_factory=list)
+    evidence: list[Text] = Field(default_factory=list)
+    limitations: list[Text] = Field(default_factory=list)
+    status: Literal["implemented", "tested", "verified"] = "implemented"
+    verified_by: Text | None = None
 
 
 class FileRef(BaseModel):

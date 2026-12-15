@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import functools
 import json
+import os
 import platform
 import shutil
 import sys
@@ -548,11 +549,14 @@ def _home() -> None:
         _menu()
 
 
+CHECKPOINT_DEFAULTS = dict(list_all=False, name=None, objective=None, done=None, doing=None, next_action=None,
+                           test=None, session=None, milestone=False, show=None, diff=None, export=None,
+                           delete=None, yes=False)
 MENU = [("Resume where the last session stopped", lambda: resume()),
         ("Show what the next session would receive",
          lambda: context(level="standard", budget=None, preview=True, pin=None, exclude=None, clear=None, as_json=False)),
-        ("Check a file before changing it", lambda: preflight(typer.prompt("File or folder"), json_out=False)),
-        ("Save a checkpoint", lambda: checkpoint(typer.prompt("Where are you, in one line"), list_all=False)),
+        ("Check a file before changing it", lambda: preflight(typer.prompt("File or folder"), task=None, scope=None, session=None, json_out=False)),
+        ("Save a checkpoint", lambda: checkpoint(typer.prompt("Where are you, in one line"), **CHECKPOINT_DEFAULTS)),
         ("Record something that did not work",
          lambda: attempt(typer.prompt("What did you try"), outcome="failed",
                          lesson=typer.prompt("What did it teach", default=""), file=None)),
@@ -577,8 +581,22 @@ def _menu() -> None:
 
 
 @command
-def preflight(target: str, json_out: bool = typer.Option(False, "--json")):
-    """Before changing a file or folder: related decisions, past failures, impact, tests and stale evidence."""
+def preflight(target: str = typer.Argument(None, help="A file or folder you are about to change"),
+              task: str = typer.Option(None, "--task", help="Declare what this session is about to do"),
+              scope: list[str] = typer.Option(None, "--scope", help="Path or glob the task will change; repeat"),
+              session: str = typer.Option(None, "--session", help="Your session id (or set RELAY_SESSION)"),
+              json_out: bool = typer.Option(False, "--json")):
+    """Before a change: decisions to respect, past failures, impact, tests, stale evidence, and with
+    --task/--scope, the other sessions and claims that overlap your declared work."""
+    if not target and not task and not scope:
+        raise ValueError("give a file or folder, or declare work with --task and --scope")
+    if task or scope:
+        cli_coord.intent(task, scope or [], session, json_out)
+        targets = [s for s in scope or [] if not any(c in s for c in "*?[") and (Path.cwd() / s).exists()]
+        if not target and len(targets) == 1 and _relay().initialized():
+            target = targets[0]
+        if not target:
+            return
     found = services.preflight(_ready(), target)
     if json_out:
         typer.echo(json.dumps({k: [x.model_dump(mode="json") if hasattr(x, "model_dump") else x for x in v]
@@ -624,18 +642,59 @@ def lessons(query: str = typer.Argument("", help="Words to look for")):
 
 @command
 def checkpoint(note: str = typer.Argument("", help="Where you are, in one line"),
-               list_all: bool = typer.Option(False, "--list", help="Show saved checkpoints")):
-    """Save a short, durable note of where work stands (not a transcript)."""
+               list_all: bool = typer.Option(False, "--list", help="Show saved checkpoints"),
+               name: str = typer.Option(None, "--name", help="A name to find it again"),
+               objective: str = typer.Option(None, "--objective", help="The current objective"),
+               done: list[str] = typer.Option(None, "--done", help="Something finished; repeat"),
+               doing: list[str] = typer.Option(None, "--doing", help="Something in progress; repeat"),
+               next_action: list[str] = typer.Option(None, "--next", help="A recommended next action; repeat"),
+               test: list[str] = typer.Option(None, "--test", help="A test result as reported; repeat"),
+               session: str = typer.Option(None, "--session", help="The session saving it"),
+               milestone: bool = typer.Option(False, "--milestone", help="Mark it as a milestone"),
+               show: str = typer.Option(None, "--show", help="Print one checkpoint"),
+               diff: list[str] = typer.Option(None, "--diff", help="Compare two checkpoints: --diff c1 --diff c2"),
+               export: str = typer.Option(None, "--export", help="Print one checkpoint as JSON"),
+               delete: str = typer.Option(None, "--delete", help="Delete one checkpoint (needs --yes)"),
+               yes: bool = typer.Option(False, "--yes")):
+    """Save a durable, structured note of where work stands: objective, done, in progress, next,
+    tests reported, recent decisions and failures, and file hashes. Never a transcript."""
     relay = _ready()
+    saved = {c.id: c for c in relay.items("checkpoint", Checkpoint)}
+    if show or export:
+        found = saved.get(show or export)
+        if not found:
+            raise ValueError(f"no checkpoint {show or export}")
+        if export:
+            typer.echo(found.model_dump_json(indent=2))
+            return
+        typer.echo(found.model_dump_json(indent=2, exclude={"files"}))
+        typer.echo(f"(and hashes of {len(found.files)} files)")
+        return
+    if diff:
+        if len(diff) != 2 or diff[0] not in saved or diff[1] not in saved:
+            raise ValueError("--diff needs two existing checkpoint ids: --diff c1 --diff c2")
+        typer.echo(json.dumps(services.checkpoint_diff(saved[diff[0]], saved[diff[1]]), indent=2))
+        return
+    if delete:
+        if not yes:
+            raise ValueError(f"deleting {delete} cannot be undone: run again with --yes")
+        services.delete_checkpoint(relay, delete)
+        typer.echo(f"{delete} deleted")
+        return
     if list_all or not note:
-        for c in relay.items("checkpoint", Checkpoint)[-20:]:
-            typer.echo(f"{c.id} {c.timestamp:%Y-%m-%d %H:%M} {c.note}" + (f" | next: {c.next_task}" if c.next_task else ""))
+        for c in list(saved.values())[-20:]:
+            typer.echo(f"{c.id} {c.timestamp:%Y-%m-%d %H:%M} [{c.trigger}] {c.name + ': ' if c.name else ''}{c.note}"
+                       + (f" | next: {c.next_task}" if c.next_task else ""))
         if not note:
-            if not relay.items("checkpoint", Checkpoint):
+            if not saved:
                 typer.echo("no checkpoint yet: relay checkpoint \"where you are\"")
             return
     relay.update()
-    found = services.checkpoint(relay, note)
+    sid = session or os.environ.get("RELAY_SESSION")
+    found = services.checkpoint(relay, note, name=name, objective=objective, done=done or [],
+                                in_progress=doing or [], next_actions=next_action or [], tests=test or [],
+                                session_id=sid, trigger="milestone" if milestone else "manual")
+    cli_coord.record_checkpoint(found)
     typer.echo(f"{found.id} saved: {len(found.changed)} file(s) changed since the last checkpoint"
                + (f", next {found.next_task}" if found.next_task else ""))
 
@@ -644,6 +703,13 @@ def checkpoint(note: str = typer.Argument("", help="Where you are, in one line")
 def hook(event: str):
     """Run by agent hooks. Silent unless this machine initialized the project."""
     try:
+        data = {}
+        if not sys.stdin.isatty():
+            try:
+                loaded = json.loads(sys.stdin.read() or "{}")
+                data = loaded if isinstance(loaded, dict) else {}
+            except ValueError:
+                data = {}
         relay = _relay()
         if str(relay.root) not in services.trusted() or not relay.initialized():
             return
@@ -651,6 +717,7 @@ def hook(event: str):
             brief(level="tiny")
         elif event == "session-end":
             relay.update()
+        cli_coord.hook(event, relay, data)
     except Exception as error:  # a hook must never break the session
         typer.echo(f"relay hook: {error}", err=True)
 
@@ -839,6 +906,11 @@ def autopilot_hooks(write: bool = typer.Option(False, "--write", help="Change .g
         raise typer.Exit(1)
     if not write:
         typer.echo("Preview only. Run again with --write.")
+
+
+from . import cli_coord  # noqa: E402  (registers the coordination commands)
+
+cli_coord.register(app, command)
 
 
 if __name__ == "__main__":

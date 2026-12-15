@@ -7,7 +7,7 @@ from pathlib import Path
 
 from . import why as timetravel
 from .engine import Relay, atomic_write
-from .models import Activity, Attempt, Checkpoint, Decision, Event, EventType, Fact, Task, now
+from .models import Activity, Attempt, Checkpoint, Decision, Event, EventType, Fact, Proof, Task, now
 
 DOUBT = ("stale", "invalidated")
 PRIORITY = ("high", "medium", "low")
@@ -287,8 +287,9 @@ def lessons(relay: Relay, query: str = "") -> list[Attempt]:
     return list(reversed(found))
 
 
-def checkpoint(relay: Relay, note: str) -> Checkpoint:
-    """Where work stands now: the note, the next task, and the files changed since the last checkpoint."""
+def checkpoint(relay: Relay, note: str, **extra) -> Checkpoint:
+    """Where work stands now: the note, the next task, the files changed since the last checkpoint,
+    and the project state needed to resume (decisions, failures, file hashes). Never a transcript."""
     if not note.strip():
         raise ValueError("a checkpoint needs a short note")
     previous = relay.items("checkpoint", Checkpoint)
@@ -296,9 +297,55 @@ def checkpoint(relay: Relay, note: str) -> Checkpoint:
     start = previous[-1].events if previous else 0
     changed = sorted({f for e in events[start:] for f in e.impact})
     upcoming = next_task(relay)
-    return _add(relay, "checkpoint", "c", lambda i: Checkpoint(
+    decisions = [d.id for d in relay.items("decision", Decision) if not d.superseded_by][-5:]
+    failures = [a.id for a in relay.items("attempt", Attempt) if a.outcome == "failed"][-5:]
+    snapshot = relay.snapshot()
+    files = dict(list(snapshot.items())[:5000])
+    item = _add(relay, "checkpoint", "c", lambda i: Checkpoint(
         id=i, note=note, next_task=f"{upcoming.id} {upcoming.title}" if upcoming else None,
-        open_tasks=len(open_tasks(relay)), events=len(events), changed=changed[:200]))
+        open_tasks=len(open_tasks(relay)), events=len(events), changed=changed[:200], decisions=decisions,
+        failures=failures, commit=relay.commit(), files=files, **extra))
+    return item
+
+
+def checkpoint_diff(a: Checkpoint, b: Checkpoint) -> dict:
+    """What differs between two checkpoints."""
+    added = sorted(set(b.files) - set(a.files))
+    deleted = sorted(set(a.files) - set(b.files))
+    changed = sorted(f for f in set(a.files) & set(b.files) if a.files[f] != b.files[f])
+    return {"from": a.id, "to": b.id, "added": added, "deleted": deleted, "changed": changed,
+            "open_tasks": [a.open_tasks, b.open_tasks], "notes": [a.note, b.note],
+            "decisions_new": [d for d in b.decisions if d not in a.decisions],
+            "failures_new": [f for f in b.failures if f not in a.failures],
+            "comparable": bool(a.files and b.files)}
+
+
+def delete_checkpoint(relay: Relay, checkpoint_id: str) -> None:
+    """Remove one checkpoint on request. The others are never rewritten."""
+    with relay._db() as db:
+        if not db.execute("DELETE FROM items WHERE kind = 'checkpoint' AND id = ?", (checkpoint_id,)).rowcount:
+            raise ValueError(f"no checkpoint {checkpoint_id}")
+    log(relay, "verification", f"checkpoint {checkpoint_id} deleted on request")
+
+
+def proof(relay: Relay, task_id: str, criteria=(), tests_required=(), tests_run=(), evidence=(),
+          limitations=(), files=(), verified_by: str | None = None) -> Proof:
+    """Record the evidence for a task's completion. Status follows the evidence:
+    implemented (nothing run), tested (tests reported), verified (tests reported and a person confirmed)."""
+    task = next((t for t in relay.items("task", Task) if t.id == task_id), None)
+    if not task:
+        raise ValueError(f"no task {task_id}")
+    for name in files:
+        if not relay.inside(name) or not (relay.root / name).is_file():
+            raise ValueError(f"not a file of this project: {name}")
+    if verified_by and not tests_run:
+        raise ValueError("verification needs at least one --test result")
+    status = "verified" if verified_by else "tested" if tests_run else "implemented"
+    item = _add(relay, "proof", "p", lambda i: Proof(
+        id=i, task=task_id, objective=task.title, criteria=list(criteria), files=list(files) or list(task.files),
+        tests_required=list(tests_required), tests_run=list(tests_run), evidence=list(evidence),
+        limitations=list(limitations), status=status, verified_by=verified_by))
+    return item
 
 
 def _touches(name: str, target: str) -> bool:
