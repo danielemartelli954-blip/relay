@@ -10,6 +10,7 @@ from __future__ import annotations
 import fnmatch
 import hashlib
 import json
+import re
 import sqlite3
 import subprocess
 from contextlib import contextmanager
@@ -17,7 +18,7 @@ from datetime import timedelta
 from pathlib import Path, PurePosixPath
 
 from .engine import atomic_write
-from .models import now
+from .models import SECRETS, now
 from .protocol import EVENT_TYPES, PATH_CLAIMS, SHARED_INFRA, Claim, Conflict, CoordEvent, Session, _resource_name, new_id
 
 SCHEMA = 1
@@ -158,7 +159,7 @@ class Coord:
         """Record an event from an adapter. Returns (event, duplicate)."""
         if type not in EVENT_TYPES:
             raise ValueError(f"unknown event type {type}")
-        payload = payload or {}
+        payload = _scrub(payload or {})
         if len(json.dumps(payload)) > 8000:
             raise ValueError("payload too large (over 8000 characters)")
         with self._db() as db:
@@ -525,3 +526,16 @@ class Coord:
         with self._db() as db:
             db.execute("INSERT OR REPLACE INTO resolutions VALUES (?, ?)",
                        (conflict_id, json.dumps({"note": note[:300], "by": by, "at": now().isoformat()})))
+
+
+def _scrub(value):
+    """Mask obvious secrets in every string of an event payload (not a full secret scanner)."""
+    if isinstance(value, str):
+        for pattern, repl in SECRETS:
+            value = re.sub(pattern, repl, value)
+        return value
+    if isinstance(value, dict):
+        return {str(k): _scrub(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_scrub(v) for v in value]
+    return value

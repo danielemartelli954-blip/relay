@@ -1,0 +1,90 @@
+{
+  "description": "Why two sessions may get in each other's way, with the evidence.",
+  "properties": {
+    "conflict_id": {
+      "title": "Conflict Id",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "exact",
+        "directory",
+        "scope",
+        "shared_resource",
+        "dependency"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "severity": {
+      "enum": [
+        "high",
+        "medium",
+        "low"
+      ],
+      "title": "Severity",
+      "type": "string"
+    },
+    "confidence": {
+      "enum": [
+        "high",
+        "medium",
+        "low"
+      ],
+      "title": "Confidence",
+      "type": "string"
+    },
+    "sessions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Sessions",
+      "type": "array"
+    },
+    "resources": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Resources",
+      "type": "array"
+    },
+    "same_worktree": {
+      "title": "Same Worktree",
+      "type": "boolean"
+    },
+    "explanation": {
+      "title": "Explanation",
+      "type": "string"
+    },
+    "evidence": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Evidence",
+      "type": "array"
+    },
+    "suggestion": {
+      "title": "Suggestion",
+      "type": "string"
+    },
+    "resolved": {
+      "default": false,
+      "title": "Resolved",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "conflict_id",
+    "kind",
+    "severity",
+    "confidence",
+    "sessions",
+    "resources",
+    "same_worktree",
+    "explanation",
+    "evidence",
+    "suggestion"
+  ],
+  "title": "Conflict",
+  "type": "object"
+}

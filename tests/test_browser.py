@@ -21,6 +21,7 @@ ROUTES = {
     "overview": ["Welcome back", "Relay Inbox"],
     "inbox": ["Relay Inbox", "never confirmed by a person"],
     "projects": ["Projects", "shop"],
+    "sessions": ["Sessions", "No session has registered"],
     "memory": ["Memory", "totals are in cents"],
     "tasks": ["Tasks", "Round the totals"],
     "decisions": ["Decisions", "Keep cents"],

@@ -28,6 +28,7 @@ Stop it with Ctrl+C. It lists the projects initialized on this computer (`relay 
 | Mesh | For a folder with `relay mesh init`: which project uses which symbols of another, as a graph and a table, from the saved baseline |
 | System | `relay doctor` checks, integrations (Claude Code, Codex skill, AGENTS.md block, Git hooks), autopilot state, settings and log, storage and backups. View only |
 | Activity | Filter by text, project, category and dates. This is Relay's event history, not Git's |
+| Sessions | Sessions on the current project from `.relay/coord.db`: provider, task, branch, worktree, declared scope, claims, status with its source (stale or unknown when silent), conflicts with evidence and suggestion, and the coordination log. Release a claim (logged as an override), mark a conflict handled, mark a session ended (recorded as done by a person) |
 | Handoffs | Create, inspect, download; check a pasted or chosen `handoff.link` against the project; keep it in `.relay/received/`; import its open tasks and decisions after a preview (facts are never imported: they were checked against the sender's copy); history |
 | Context Inspector | The exact `relay brief` text, what was left out and why, pin/exclude (these change `relay brief`), token budget (estimate; it shapes this preview and `relay context --budget` only, not `relay brief` or the hooks), differences from the last brief given |
 

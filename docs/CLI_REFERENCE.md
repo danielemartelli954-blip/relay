@@ -212,3 +212,60 @@ Exit with an error if any fact or decision can no longer be trusted.
 
 ## `relay why <target>`
 Why is this line like this? Decisions, history and tests for file:line.
+
+## Coordination (0.4.0)
+
+Several sessions on one repository. State in `.relay/coord.db`, shared by every git worktree. `--session` defaults to the `RELAY_SESSION` environment variable. Exit code 3 means the coordination policy refused the action. Protocol: [RELAY_COORDINATION_PROTOCOL.md](RELAY_COORDINATION_PROTOCOL.md).
+
+### `relay sessions`
+Sessions on this project with task, branch, worktree, scope, status (and where it came from) and claims, then conflicts. Status comes from events only: no signal for 30 minutes is `stale`, for 24 hours `unknown`.
+- `--all` Include ended and long-silent sessions
+- `--provider <name>` Only this provider
+- `--prune` Forget sessions silent past `expire_hours` and old events
+- `--json` Machine-readable output
+
+### `relay session start|show|status|end`
+- `start --provider <name> [--id <provider's id>] [--task "..."] [--scope <path or glob>]... [--json]` registers or refreshes a session and prints its id.
+- `show <id> [--json]` declared work, claims, checkpoints, recent events and conflicts. No conversation content.
+- `status [<id>] [starting|active|idle|waiting_for_approval|paused] [--json]` a heartbeat, optionally with a new status.
+- `end [<id>] [--completed] [--by-user]` ends the session and releases its claims.
+
+### `relay preflight --task --scope --session`
+With `--task` or `--scope`, records the session's work intent and lists other live sessions and overlaps; with one existing file in `--scope` it also runs the file preflight. `relay preflight <file-or-folder>` alone is unchanged.
+
+### `relay claim <resource>`
+Tell other sessions you are working on something. Advisory: it warns, it does not lock files. Claiming again renews it.
+- `--type file|directory|glob|module|api|migration|config|service|port|environment` (default file)
+- `--session <id>`, `--minutes <n>` (default 120), `--reason "..."`, `--priority low|normal|high`
+- `--accept-conflict` Take it even when the policy is review or strict and it overlaps
+- `--json`
+
+### `relay release <claim_id>`
+Give a claim back. `--session <id>`; `--force` releases another session's claim and records it as overridden.
+
+### `relay claims`
+Live claims. `--all` includes released and expired; `--session <id>`; `--json`.
+
+### `relay conflicts`
+Overlaps between live sessions, each with kind, severity, confidence, evidence and a suggestion. `--resolve <id> --note "..."` marks one handled until the claims or scopes change; `--all` shows handled ones; `--json`.
+
+### `relay checkpoint` options added in 0.4.0
+`--name`, `--objective`, `--done` (repeat), `--doing` (repeat), `--next` (repeat), `--test` (a result as reported; repeat), `--session`, `--milestone`, `--show <id>`, `--diff <a> --diff <b>`, `--export <id>` (JSON), `--delete <id> --yes`.
+
+### `relay recover`
+A recovery brief from the latest valid checkpoint (or `--from <id>`): what it recorded, files added, deleted and changed since, uncommitted changes, open tasks, facts to check again, past failures, other sessions and conflicts, and what is uncertain. It is not the previous conversation. `--json`.
+
+### `relay proof <task_id>`
+Record what backs a finished task: `--criterion`, `--needs-test`, `--test "<command: result>"`, `--evidence`, `--limitation`, `--file`, `--verified-by <person>` (needs a test). Status is implemented, tested or verified from what was given; Relay runs no tests. With no option, lists the proofs for the task.
+
+### `relay coordination [key value]`
+Show or change `policy` (advisory, review, strict), `stale_minutes`, `expire_hours`, `claim_minutes`, `event_days`.
+
+### `relay event emit <type>` and `relay event log`
+`emit` records a protocol event: `--session`, `--payload '{...}'` (JSON object, at most 8000 characters), `--idempotency-key`, `--source`, `--evidence`. `log` prints events in order: `--since <seq>`, `--session`, `--follow`, `--interval`, `--json`.
+
+### `relay protocol schemas`
+Prints the event types and JSON Schemas; `--write <folder>` writes them.
+
+### `relay demo coordination`
+Two simulated sessions, labelled as such, on a synthetic project in a new temporary folder (or `--dir`, empty or a previous demo with `--reset`). Relay's side is real: registry, claims, conflict detection with the import graph, checkpoint, handoff and recovery. It never touches another folder.

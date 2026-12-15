@@ -10,4 +10,4 @@ relay agents-md                      # preview an AGENTS.md block; --write appen
 ```
 
 The location follows OpenAI's [skills documentation](https://developers.openai.com/codex/skills). Restart Codex, then ask it to use `$project-relay`.
-There are no automatic session hooks for Codex. If you try it, please open an issue with what happened.
+There are no automatic session hooks for Codex in Relay. For coordination the skill asks Codex to run `relay session start --provider codex`, report its status and end the session; if it does not, Relay shows it as stale, then unknown. If you try it, please open an issue with what happened.

@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.4.0 (2026-12-16, not on PyPI)
+
+### Added
+- Coordination layer for several sessions on one repository, in `.relay/coord.db` (shared by every git worktree). See docs/RELAY_COORDINATION_PROTOCOL.md.
+- `relay sessions`, `relay session start|show|status|end`: a registry with reported status and its source; silence shows as `stale`, then `unknown`, never as finished.
+- `relay claim`, `relay release`, `relay claims`: advisory claims on files, directories, globs and named resources (module, api, migration, config, service, port, environment), with expiry, renewal and logged overrides.
+- `relay conflicts`: overlaps between live sessions (same file, nested paths, glob scope, direct imports, shared resources), with severity, confidence, evidence and a suggestion; `--resolve` marks one handled.
+- Policies `advisory` (default), `review` (exit code 3 on an overlapping claim unless `--accept-conflict`) and `strict` (also an opt-in Claude Code `PreToolUse` hook that denies edits to files another session claimed). `relay coordination` shows and changes settings.
+- `relay preflight --task --scope --session` declares work intent and reports overlaps; a plain `relay preflight <file>` is unchanged.
+- Checkpoints carry objective, done, in progress, next actions, tests as reported, recent decisions and failures, the commit and file hashes; `--show`, `--diff`, `--export`, `--delete --yes`, `--milestone`.
+- `relay recover`: a recovery brief from the latest valid checkpoint, what changed since, open tasks, doubtful facts and other sessions. It says it is not the previous conversation.
+- `relay proof <task>`: implemented, tested or verified, from the evidence given. Relay runs no tests.
+- `relay event emit|log` (with `--since` and `--follow`) and `relay protocol schemas`: the protocol for adapters, JSON Schemas in docs/protocol, an example adapter in examples/adapters.
+- Claude Code hooks for `UserPromptSubmit`, `Stop`, `Notification` (permission prompts) and `PreCompact`, beside `SessionStart` and `SessionEnd`.
+- Dashboard: Sessions page (Session Radar).
+- `relay demo coordination`: two simulated, labelled sessions on a synthetic project in a folder of its own.
+
+### Changed
+- CI runs macOS on `macos-15-intel`, with a 20-minute timeout and cancellation of superseded runs.
+
 ## 0.3.0 (2026-12-15, not on PyPI)
 
 ### Added

@@ -343,6 +343,8 @@ def test_secrets_in_declared_work_are_masked(project):
     c = Coord(project)
     s, _ = c.register("a", "A", task="deploy with token=abcd1234secret")
     assert "abcd1234secret" not in s.current_task and "[redacted]" in s.current_task
+    event, _ = c.emit("task_started", "A", {"note": "used password=hunter2hunter2", "list": ["token=abcdef123456"]})
+    assert "hunter2hunter2" not in json.dumps(event.payload) and "abcdef123456" not in json.dumps(event.payload)
 
 
 def test_damaged_coordination_state_does_not_touch_memory(project):
@@ -408,3 +410,21 @@ def test_services_checkpoint_stays_compatible_with_old_records(project):
     assert report["checkpoint"]["note"] == "old style"
     assert any("predates file hashes" in u for u in report["uncertain"])
     assert services.checkpoint(relay, "new style").id == "c2"
+
+
+def test_example_adapter_runs_against_a_real_project(project):
+    script = Path(__file__).resolve().parents[1] / "examples" / "adapters" / "minimal_adapter.py"
+    env = {**os.environ, "PYTHONPATH": SRC, "PYTHONIOENCODING": "utf-8"}
+    done = subprocess.run([sys.executable, str(script), "--provider", "example", "--file", "cart.py"], cwd=project,
+                          env=env, capture_output=True, text=True, encoding="utf-8", timeout=180)
+    assert done.returncode == 0, done.stderr
+    c = Coord(project)
+    assert c.claims() == [] and [s.status for s in c.sessions(everything=True)] == ["completed"]
+    assert "task_started" in [e.type for e in c.events()]
+
+
+def test_published_schemas_match_the_code():
+    folder = Path(__file__).resolve().parents[1] / "docs" / "protocol"
+    from relay.protocol import schemas
+    for name, schema in schemas().items():
+        assert json.loads((folder / name).read_text(encoding="utf-8")) == schema, f"run relay protocol schemas --write docs/protocol ({name})"

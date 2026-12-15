@@ -1,0 +1,148 @@
+{
+  "description": "One agent session, IDE or person taking part in coordination.",
+  "properties": {
+    "schema_version": {
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "session_id": {
+      "title": "Session Id",
+      "type": "string"
+    },
+    "provider": {
+      "title": "Provider",
+      "type": "string"
+    },
+    "simulated": {
+      "default": false,
+      "title": "Simulated",
+      "type": "boolean"
+    },
+    "project_id": {
+      "title": "Project Id",
+      "type": "string"
+    },
+    "working_directory": {
+      "title": "Working Directory",
+      "type": "string"
+    },
+    "worktree": {
+      "title": "Worktree",
+      "type": "string"
+    },
+    "git_branch": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Git Branch"
+    },
+    "status": {
+      "default": "active",
+      "enum": [
+        "starting",
+        "active",
+        "idle",
+        "waiting_for_approval",
+        "paused",
+        "completed",
+        "stopped"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "status_source": {
+      "default": "agent_signal",
+      "enum": [
+        "provider_event",
+        "agent_signal",
+        "heartbeat",
+        "user",
+        "relay"
+      ],
+      "title": "Status Source",
+      "type": "string"
+    },
+    "current_task": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Current Task"
+    },
+    "declared_scope": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Declared Scope",
+      "type": "array"
+    },
+    "started_at": {
+      "format": "date-time",
+      "title": "Started At",
+      "type": "string"
+    },
+    "last_seen_at": {
+      "format": "date-time",
+      "title": "Last Seen At",
+      "type": "string"
+    },
+    "last_event": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Last Event"
+    },
+    "ended_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Ended At"
+    },
+    "capabilities": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Capabilities",
+      "type": "array"
+    },
+    "integration_version": {
+      "default": "1.0",
+      "title": "Integration Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "session_id",
+    "provider",
+    "project_id",
+    "working_directory",
+    "worktree"
+  ],
+  "title": "Session",
+  "type": "object"
+}

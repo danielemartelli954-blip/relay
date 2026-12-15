@@ -1,0 +1,118 @@
+{
+  "description": "An advisory lease on a resource. It warns others; it does not lock files.",
+  "properties": {
+    "schema_version": {
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "claim_id": {
+      "title": "Claim Id",
+      "type": "string"
+    },
+    "session_id": {
+      "title": "Session Id",
+      "type": "string"
+    },
+    "project_id": {
+      "title": "Project Id",
+      "type": "string"
+    },
+    "worktree": {
+      "title": "Worktree",
+      "type": "string"
+    },
+    "type": {
+      "enum": [
+        "file",
+        "directory",
+        "glob",
+        "module",
+        "api",
+        "migration",
+        "config",
+        "service",
+        "port",
+        "environment"
+      ],
+      "title": "Type",
+      "type": "string"
+    },
+    "resource": {
+      "title": "Resource",
+      "type": "string"
+    },
+    "reason": {
+      "default": "",
+      "title": "Reason",
+      "type": "string"
+    },
+    "priority": {
+      "default": "normal",
+      "enum": [
+        "low",
+        "normal",
+        "high"
+      ],
+      "title": "Priority",
+      "type": "string"
+    },
+    "status": {
+      "default": "active",
+      "enum": [
+        "active",
+        "released",
+        "expired",
+        "overridden"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "expires_at": {
+      "format": "date-time",
+      "title": "Expires At",
+      "type": "string"
+    },
+    "released_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Released At"
+    },
+    "released_by": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Released By"
+    }
+  },
+  "required": [
+    "claim_id",
+    "session_id",
+    "project_id",
+    "worktree",
+    "type",
+    "resource",
+    "expires_at"
+  ],
+  "title": "Claim",
+  "type": "object"
+}

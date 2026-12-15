@@ -70,6 +70,11 @@ Keeps the state current. No AI, no network, no tests run. [More](docs/AUTOPILOT.
 
 **Insight and care** — `digest` `history` `status` `stats` `benchmark` `doctor` `backup` `restore`
 
+**Several sessions at once** — `sessions` `session` `claim` `release` `conflicts` `recover` `proof` `event`
+Multiple AI agents. One shared project state. Each session declares its task and scope; Relay shows who is working on what,
+warns about overlapping files, imports and shared resources with the evidence, and never locks files by default.
+Status comes only from reported events: a silent session is "stale", not "finished". [Protocol](docs/RELAY_COORDINATION_PROTOCOL.md) · [What each agent supports](docs/AGENT_CAPABILITIES.md)
+
 <details><summary>More screenshots</summary>
 
 ![First audit](assets/screenshots/initial-audit.png)
@@ -110,6 +115,7 @@ Five-minute guide: [docs/QUICKSTART.md](docs/QUICKSTART.md).
 - **Memory, Tasks, Decisions:** with their sources and evidence; confirm, edit or retire facts; close, block or drop tasks.
 - **Knowledge graph and Mesh:** memory linked to files, and which project uses which.
 - **Lessons and preflight:** what was tried before, checkpoints, and what to know before changing a file.
+- **Sessions:** live and ended sessions with their task, scope, claims and true status, conflicts with evidence, and the coordination log; release a claim, mark a conflict handled or a session ended.
 - **Context Inspector, Handoffs, Replay, Insights, System:** the exact next brief, handoffs to create, check, keep and import, the recorded history step by step, honest counts, and `relay doctor` with integrations.
 
 Before a change and between sessions:
@@ -121,6 +127,17 @@ relay attempt "Prices as floats" --lesson "totals drifted by a cent" --file shop
 relay checkpoint "Totals settled, receipts next"
 ```
 
+With more than one session on the project:
+
+```
+relay session start --provider codex --task "Show expiry in /me" --scope api/users.py
+relay preflight --session <id> --task "Show expiry in /me" --scope api/users.py  # overlaps with other sessions
+relay claim api/users.py --session <id> --reason "uses refresh()"
+relay sessions                # who is working on what, and where they overlap
+relay recover                 # after a crash or a compaction: what is known, what changed, what is uncertain
+relay demo coordination       # two simulated sessions on a synthetic project
+```
+
 <p align="center"><img alt="Relay dashboard overview with activity chart and inbox" src="assets/screenshots/dashboard-overview-dark.png" width="800"></p>
 
 ## Agents
@@ -130,6 +147,7 @@ relay checkpoint "Totals settled, receipts next"
 | CLI commands | Tested | Not tested | Tested on Windows |
 | Skill | Tested with an earlier version of its text | Not tested | n/a |
 | Automatic start and end of session | Tested | Not available | n/a |
+| Session coordination (status, checkpoint before compaction, claims) | Hooks tested with the documented payloads; not yet run in the product | Through the skill and CLI only; not tested | Tested |
 
 "Not tested" means exactly that: the Codex skill installs where OpenAI's documentation says, but has never run inside Codex.
 Details: [Claude Code](docs/CLAUDE_CODE.md) · [Codex](docs/CODEX.md) · [every feature's status](docs/PUBLIC_FEATURE_AUDIT.md)
@@ -148,8 +166,8 @@ Numbers, caveats and how to repeat it: [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
 ## Roadmap
 
-- **Done:** memory, handoffs, checks, mesh, autopilot, Claude Code plugin.
-- **Next:** a live Codex test, CI on Linux and macOS, a PyPI release, a benchmark with several tasks and runs.
+- **Done:** memory, handoffs, checks, mesh, autopilot, Claude Code plugin, dashboard, session coordination.
+- **Next:** run the coordination hooks in a real Claude Code session, a live Codex test, a PyPI release, a benchmark with several tasks and runs. [Details](docs/RELAY_3_ROADMAP.md)
 - **Maybe:** more languages in mesh, comparing two handoffs.
 
 ## Documentation
