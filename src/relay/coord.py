@@ -438,7 +438,10 @@ class Coord:
                  for c in claims if c.session_id in live]
         for sid in live:
             for item in sessions[sid].declared_scope:
-                kind = "glob" if any(ch in item for ch in "*?[") else "directory"
+                if any(ch in item for ch in "*?["):
+                    kind = "glob"
+                else:  # a declared path that is a file now is compared as a file
+                    kind = "file" if (Path(sessions[sid].worktree) / item).is_file() else "directory"
                 units.append((sid, kind, item, sessions[sid].worktree, "declared scope"))
         return units
 

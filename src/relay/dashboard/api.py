@@ -387,6 +387,22 @@ class Dashboard:
             found.append({"root": str(root), "projects": projects[:50], "uses": uses[:2000], "signatures": signatures})
         return found
 
+    # ----- coordination: the radar reads .relay/coord.db through relay.coord, never its own copy -----
+    def radar(self, pid: str) -> dict:
+        from ..coord import Coord
+        relay = self.relay(pid)
+        if not (Coord(relay.root).dir / "coord.db").is_file():
+            return {"available": False, "sessions": [], "claims": [], "conflicts": [], "events": [],
+                    "note": "No session has registered for this project yet."}
+        coord = Coord(relay.root)
+        graph = _importers(relay)
+        sessions = coord.sessions(everything=True)
+        return {"available": True, "settings": coord.settings(), "worktree": str(coord.worktree),
+                "sessions": [{**s.model_dump(mode="json"), "observed_status": coord.observed(s)} for s in sessions],
+                "claims": [c.model_dump(mode="json") for c in coord.claims()],
+                "conflicts": [c.model_dump(mode="json") for c in coord.conflicts(graph)],
+                "events": [e.model_dump(mode="json") for e in coord.events(limit=100000)[-80:]][::-1]}
+
     # ----- the only things that can be changed -----
     def act(self, pid: str, action: str, args: dict) -> dict:
         def text(name: str, default: str | None = None, limit: int = 300) -> str:
@@ -445,6 +461,17 @@ class Dashboard:
         if action == "checkpoint_add":
             relay.update()
             return {"id": services.checkpoint(relay, text("note")).id}
+        if action in ("claim_release", "conflict_resolve", "session_mark_ended"):
+            from ..coord import Coord
+            coord = Coord(relay.root)
+            if action == "claim_release":  # a person in the dashboard; logged as an override
+                found = coord.release(text("claim"), None, force=True, adapter="dashboard")
+                return {"id": found.claim_id, "status": found.status}
+            if action == "conflict_resolve":
+                coord.resolve(text("conflict"), text("note", "handled in the dashboard"), by="dashboard")
+                return {"id": text("conflict"), "resolved": True}
+            found = coord.end(text("session"), "stopped", source="user", adapter="dashboard")
+            return {"id": found.session_id, "status": found.status}
         if action in ("inbox_dismiss", "inbox_restore"):
             key = text("key", limit=1000)
             keys = [k for k in _dismissed(relay) if k != key] + ([key] if action == "inbox_dismiss" else [])
@@ -477,3 +504,16 @@ def _event(e: Event) -> dict:
 
 def _dump(items) -> list[dict]:
     return [i.model_dump(mode="json") for i in items]
+
+
+def _importers(relay: Relay):
+    cache: dict[str, set[str]] = {}
+
+    def find(path: str) -> set[str]:
+        if path not in cache:
+            try:
+                cache[path] = {name for name, depth in reports.impact(relay, path) if depth == 1}
+            except ValueError:
+                cache[path] = set()
+        return cache[path]
+    return find

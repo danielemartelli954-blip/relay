@@ -210,3 +210,23 @@ def test_busy_port_is_explained(project):
     finally:
         first.shutdown()
         first.server_close()
+
+
+def test_session_radar_reads_coordination_and_acts(project):
+    from relay.coord import Coord
+    board = Dashboard()
+    pid = project_id(str(project))
+    assert board.radar(pid)["available"] is False and not (project / ".relay" / "coord.db").exists()
+    coord = Coord(project)
+    coord.register("claude-code", "A", task="totals", scope=["cart.py"])
+    coord.register("codex", "B")
+    claim, _, _ = coord.claim("B", "file", "cart.py")
+    radar = board.radar(pid)
+    assert {s["session_id"] for s in radar["sessions"]} == {"A", "B"}
+    assert radar["conflicts"] and radar["claims"][0]["claim_id"] == claim.claim_id
+    conflict = radar["conflicts"][0]["conflict_id"]
+    board.act(pid, "conflict_resolve", {"conflict": conflict, "note": "agreed"})
+    assert board.radar(pid)["conflicts"] == []
+    assert board.act(pid, "claim_release", {"claim": claim.claim_id})["status"] == "overridden"
+    assert board.act(pid, "session_mark_ended", {"session": "A"})["status"] == "stopped"
+    assert Coord(project).session("A").status_source == "user"

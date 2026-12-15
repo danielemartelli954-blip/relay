@@ -4,7 +4,7 @@ import { VIEWS } from "./views.js";
 
 const NAV = [
   [null, [["overview", "Overview"], ["inbox", "Inbox"]]],
-  ["Workspace", [["projects", "Projects"], ["timeline", "Activity"], ["replay", "Replay"]]],
+  ["Workspace", [["projects", "Projects"], ["sessions", "Sessions"], ["timeline", "Activity"], ["replay", "Replay"]]],
   ["Project intelligence", [["memory", "Memory"], ["tasks", "Tasks"], ["decisions", "Decisions"], ["lessons", "Lessons"], ["knowledge", "Knowledge graph"], ["insights", "Insights"], ["mesh", "Mesh"]]],
   ["Continuity", [["handoffs", "Handoffs"], ["context", "Context Inspector"]]],
   ["Settings", [["system", "System"]]],

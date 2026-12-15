@@ -749,4 +749,67 @@ async function replay(app) {
   return [head("Replay", `${p.name}: Relay's recorded history, one event at a time. It replays the record, not the code.`), h("div", { class: "row" }, play, slider), panel("Event", view)];
 }
 
-export const VIEWS = { overview, inbox, projects, project, memory, tasks, decisions, lessons, insights, mesh, knowledge, replay, timeline, handoffs, context, system };
+// ----- session radar: who is working on what, from .relay/coord.db -----
+const STATUS_TONE = { active: "ok", waiting_for_approval: "warn", stale: "warn", unknown: "warn", completed: "", stopped: "", idle: "", paused: "", starting: "" };
+const ago = (iso) => {
+  const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+  return s < 90 ? `${s} seconds ago` : s < 5400 ? `${Math.round(s / 60)} minutes ago` : s < 172800 ? `${Math.round(s / 3600)} hours ago` : `${Math.round(s / 86400)} days ago`;
+};
+
+async function sessions(app) {
+  const p = app.project;
+  if (!p) return noProjects();
+  const r = await api(`/api/radar?id=${p.id}`);
+  const intro = head("Sessions", `${p.name}: agent and human sessions, what they declared, what they claimed, and where they overlap. Status comes only from reported events; silence is shown as stale or unknown.`);
+  if (!r.available) {
+    return [intro, empty("No session has registered",
+      h("p", {}, "Sessions appear when an agent's hooks register them (Claude Code, with the Relay plugin) or when someone runs:"),
+      h("pre", {}, "relay session start --provider claude-code --task \"...\" --scope src/auth/**"),
+      h("p", { class: "muted" }, "Nothing here is sample data. relay demo coordination builds a separate synthetic project to try it."))];
+  }
+  const live = r.sessions.filter((s) => !["completed", "stopped", "unknown"].includes(s.observed_status));
+  const claimsOf = (id) => r.claims.filter((c) => c.session_id === id);
+  const card = (s) => h("li", { class: "session" },
+    h("div", { class: "grow" },
+      h("div", {}, h("strong", {}, s.provider), s.simulated ? [" ", chip("simulated", "warn")] : null, " ", h("span", { class: "mono small" }, s.session_id), " ",
+        chip(s.observed_status.replaceAll("_", " "), STATUS_TONE[s.observed_status] ?? "")),
+      h("div", {}, s.current_task || h("span", { class: "muted" }, "no task declared")),
+      h("div", { class: "small muted" }, [
+        `branch ${s.git_branch || "unknown"}`,
+        s.worktree === r.worktree ? " · this checkout" : ` · worktree ${s.worktree}`,
+        ` · scope ${s.declared_scope.join(", ") || "not declared"}`,
+        ` · status from ${s.status_source.replaceAll("_", " ")}`,
+        ["stale", "unknown"].includes(s.observed_status) ? ` (last reported: ${s.status.replaceAll("_", " ")})` : "",
+        ` · last seen ${ago(s.last_seen_at)}`]),
+      claimsOf(s.session_id).length ? rows(claimsOf(s.session_id).map((c) => h("li", { class: "small" },
+        h("span", { class: "mono" }, `${c.claim_id} ${c.type} ${c.resource}`), c.reason ? ` · ${c.reason}` : "", ` · until ${when(c.expires_at)}`, " ",
+        button(app, "Release", () => {
+          if (!confirm(`Release ${c.claim_id} held by ${c.session_id}? It is logged as an override.`)) return;
+          return change(app, "claim_release", { claim: c.claim_id }, `${c.claim_id} released`);
+        }, { class: "btn" })))) : null),
+    ["completed", "stopped"].includes(s.status) ? null : button(app, "Mark ended", () => {
+      if (!confirm(`Mark ${s.session_id} as ended? Use this only when you know it is no longer running; its claims are released.`)) return;
+      return change(app, "session_mark_ended", { session: s.session_id }, `${s.session_id} marked ended`);
+    }, { class: "btn" }));
+  const conflict = (c) => h("li", {},
+    h("div", { class: "grow" },
+      h("div", {}, chip(c.severity, c.severity === "high" ? "error" : "warn"), " ", c.explanation, h("span", { class: "small muted" }, ` · confidence ${c.confidence}`)),
+      h("div", { class: "small muted" }, `${c.sessions.join(" and ")}${c.same_worktree ? "" : " · separate worktrees"}`),
+      rows(c.evidence.map((e) => h("li", { class: "small mono" }, e))),
+      h("div", { class: "small" }, `Suggestion: ${c.suggestion}`)),
+    button(app, "Mark handled", async () => {
+      const got = await ask("Mark conflict as handled", { fields: [{ name: "note", label: "How it was handled", required: false }], ok: "Mark handled" });
+      if (got) return change(app, "conflict_resolve", { conflict: c.conflict_id, note: got.note || "handled in the dashboard" }, "Conflict marked as handled");
+    }, { class: "btn" }));
+  return [intro,
+    h("p", { class: "small muted" }, `Policy: ${r.settings.policy} · stale after ${r.settings.stale_minutes} minutes · unknown after ${r.settings.expire_hours} hours. relay coordination policy review changes it.`),
+    section(`Conflicts (${r.conflicts.length})`, r.conflicts.length ? rows(r.conflicts.map(conflict)) : h("p", { class: "muted" }, "No overlap between live sessions.")),
+    section(`Live sessions (${live.length})`, live.length ? rows(live.map(card)) : h("p", { class: "muted" }, "No live session.")),
+    r.sessions.length > live.length ? section(`Ended or silent (${r.sessions.length - live.length})`, rows(r.sessions.filter((s) => !live.includes(s)).map(card))) : null,
+    section("Coordination log", r.events.length ? table(["#", "When", "Event", "Session", "Details"], r.events.slice(0, 40).map((e) => h("tr", {},
+      h("td", {}, String(e.seq)), h("td", {}, when(e.timestamp)), h("td", { class: "mono" }, e.type), h("td", { class: "mono" }, e.session_id || "-"),
+      h("td", { class: "small" }, JSON.stringify(e.payload).slice(0, 160))))) : h("p", { class: "muted" }, "No events.")),
+  ];
+}
+
+export const VIEWS = { overview, inbox, projects, project, sessions, memory, tasks, decisions, lessons, insights, mesh, knowledge, replay, timeline, handoffs, context, system };

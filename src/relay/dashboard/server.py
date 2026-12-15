@@ -124,6 +124,8 @@ class Handler(BaseHTTPRequestHandler):
                 return board.system(pid or None)
             if url.path == "/api/insights":
                 return board.insights()
+            if url.path == "/api/radar":
+                return board.radar(pid)
             if url.path == "/api/mesh":
                 return board.mesh()
             if url.path == "/api/inbox":
