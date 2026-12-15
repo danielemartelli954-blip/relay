@@ -428,3 +428,16 @@ def test_published_schemas_match_the_code():
     from relay.protocol import schemas
     for name, schema in schemas().items():
         assert json.loads((folder / name).read_text(encoding="utf-8")) == schema, f"run relay protocol schemas --write docs/protocol ({name})"
+
+
+def test_memory_commands_and_reads_never_create_coordination_state(project):
+    run("task", "Round the totals", "--file", "cart.py")
+    run("checkpoint", "plain checkpoint")
+    run("proof", "t1", "--criterion", "ints")
+    run("recover")
+    run("sessions")
+    run("claims")
+    run("conflicts")
+    assert not (project / ".relay" / "coord.db").exists()
+    run("session", "start", "--id", "A")
+    assert (project / ".relay" / "coord.db").exists()

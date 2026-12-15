@@ -14,6 +14,8 @@ After publication the first line can be `/plugin marketplace add danielemartelli
 - Session end: the state is updated. Neither hook calls a model on its own.
 - Coordination: the hooks also register the session under Claude Code's own `session_id`, mark it active (`UserPromptSubmit`), idle (`Stop`) or waiting for approval (`Notification`, permission prompts), save a checkpoint before compaction (`PreCompact`) and print the recovery brief after it, and end the session at `SessionEnd`. Other live sessions and overlaps are printed at start. See [AGENT_CAPABILITIES.md](AGENT_CAPABILITIES.md).
 
+Since 0.4.0 the plugin runs `relay hook` on every prompt and every Stop as well, so `relay` must be on your PATH; if it is not, Claude Code reports a hook error each turn. Outside trusted, initialized projects the hooks do nothing.
+
 Tested with `claude -p`: the start and end hooks, and the skill with an earlier version of its instructions. The coordination hooks are tested with the payloads from Claude Code's hooks reference, not yet in a real session.
 
 ### Optional: deny edits to claimed files

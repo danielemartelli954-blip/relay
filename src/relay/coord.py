@@ -79,13 +79,21 @@ class Coord:
 
     # ------------------------------------------------------------------ storage
 
+    def exists(self) -> bool:
+        """Whether any session ever registered here. Reading never creates the state."""
+        return (self.dir / "coord.db").is_file()
+
     @contextmanager
     def _db(self, write: bool = True):
-        self.dir.mkdir(exist_ok=True)
-        ignore = self.dir / ".gitignore"
-        if not ignore.exists():
-            ignore.write_text("*\n", encoding="utf-8")
-        db = sqlite3.connect(self.dir / "coord.db", timeout=30, isolation_level=None)
+        if self.exists() or write:
+            self.dir.mkdir(exist_ok=True)
+            ignore = self.dir / ".gitignore"
+            if not ignore.exists():
+                ignore.write_text("*\n", encoding="utf-8")
+            target = self.dir / "coord.db"
+        else:
+            target = ":memory:"  # nothing registered yet: read an empty state, create no file
+        db = sqlite3.connect(target, timeout=30, isolation_level=None)
         try:
             db.execute("PRAGMA journal_mode=WAL")
             db.execute("PRAGMA busy_timeout=30000")
@@ -357,7 +365,7 @@ class Coord:
                 db.execute("SELECT body FROM claims WHERE status = 'active' ORDER BY rowid")]
 
     def claims(self, everything: bool = False, session_id: str | None = None) -> list[Claim]:
-        with self._db() as db:
+        with self._db(write=self.exists()) as db:
             self._expire(db)
             rows = db.execute("SELECT body FROM claims ORDER BY rowid").fetchall()
         found = [Claim.model_validate_json(b) for (b,) in rows]
@@ -498,7 +506,7 @@ class Coord:
         return out
 
     def conflicts(self, dependents=None, everything: bool = False) -> list[Conflict]:
-        with self._db() as db:
+        with self._db(write=self.exists()) as db:
             self._expire(db)
             sessions = {s.session_id: s for s in (Session.model_validate_json(b) for (b,) in
                                                   db.execute("SELECT body FROM sessions"))}

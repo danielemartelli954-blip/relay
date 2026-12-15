@@ -248,11 +248,12 @@ def register(app: typer.Typer, command) -> None:
         found = services.proof(relay, task, criterion or [], test_required or [], test or [], evidence or [],
                                limitation or [], file or [], verified_by)
         coord = Coord(Path.cwd())
-        sid = os.environ.get("RELAY_SESSION")
-        try:
-            coord.emit("verification_completed", sid, {"task": task, "proof": found.id, "status": found.status})
-        except ValueError:
-            coord.emit("verification_completed", None, {"task": task, "proof": found.id, "status": found.status})
+        if coord.exists():  # log it only where sessions are coordinating already
+            payload = {"task": task, "proof": found.id, "status": found.status}
+            try:
+                coord.emit("verification_completed", os.environ.get("RELAY_SESSION"), payload)
+            except ValueError:
+                coord.emit("verification_completed", None, payload)
         if json_out:
             typer.echo(found.model_dump_json(indent=2))
             return
@@ -508,8 +509,10 @@ def intent(task: str | None, scope: list[str], session: str | None, json_out: bo
 
 
 def record_checkpoint(found: Checkpoint) -> None:
-    """Log a checkpoint in the coordination log, when a session is known."""
+    """Log a checkpoint in the coordination log, only where sessions are coordinating already."""
     coord = Coord(Path.cwd())
+    if not coord.exists():
+        return
     try:
         coord.emit("checkpoint_created", found.session_id, {"checkpoint": found.id, "note": found.note,
                                                             "trigger": found.trigger})

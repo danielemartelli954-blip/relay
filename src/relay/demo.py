@@ -10,6 +10,7 @@ import os
 import shutil
 import stat
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -53,7 +54,10 @@ def _prepare(folder: Path | None, reset: bool) -> Path:
             raise ValueError(f"{folder} is not empty and was not made by the demo: choose an empty folder")
         if not reset:
             raise ValueError(f"{folder} already holds a demo: add --reset to rebuild it")
-        shutil.rmtree(folder, onerror=_writable)  # only a folder carrying the demo marker
+        if sys.version_info >= (3, 12):  # only a folder carrying the demo marker
+            shutil.rmtree(folder, onexc=_writable)
+        else:
+            shutil.rmtree(folder, onerror=_writable)
     folder.mkdir(parents=True, exist_ok=True)
     return folder
 
