@@ -4,14 +4,20 @@ on:
   pull_request:
 permissions:
   contents: read
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # macos-latest is arm64; in December 2026 its jobs were never picked up
+        # ("not acquired by Runner ... capacity constraints"), so the Intel image is used.
+        os: [ubuntu-latest, windows-latest, macos-15-intel]
         python: ["3.11", "3.13"]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
