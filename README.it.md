@@ -22,7 +22,7 @@ relay share --summary "A che punto è il progetto"
 
 - **Claude Code:** skill e avvio automatico, vedi [docs/CLAUDE_CODE.md](docs/CLAUDE_CODE.md).
 - **Codex:** `relay codex-skill --write`. **Mai provata in un Codex vero.**
-- **Limiti:** provato solo su Windows; il risparmio di token non è dimostrato. Vedi [l'elenco completo](docs/PUBLIC_FEATURE_AUDIT.md).
+- **Limiti:** usato a mano solo su Windows; i test automatici girano anche su Linux e macOS. Il risparmio di token non è dimostrato. Vedi [l'elenco completo](docs/PUBLIC_FEATURE_AUDIT.md).
 
 ## Dashboard
 
@@ -36,5 +36,27 @@ relay preflight shop/cart.py  # prima di modificare un file: decisioni, tentativ
 relay attempt "Prezzi in float" --lesson "il totale sballava di un centesimo" --file shop/cart.py
 relay checkpoint "Totali sistemati, ora le ricevute"
 ```
+
+## Più sessioni sullo stesso progetto
+
+Più agenti IA, un solo stato del progetto. Ogni sessione (Claude Code, Codex, uno script o una persona) dichiara il suo compito e i file che toccherà; Relay mostra chi lavora su cosa e avvisa delle sovrapposizioni (stesso file, cartelle annidate, glob, import diretti, risorse condivise), con le evidenze e un suggerimento. Di default non blocca nessun file.
+
+Lo stato di una sessione viene solo dagli eventi ricevuti: una sessione che tace è "stale" e poi "unknown", mai "finita". Funziona anche con i worktree git, che condividono lo stesso registro.
+
+```
+relay session start --provider codex --task "Scadenza in /me" --scope api/users.py
+relay preflight --session <id> --task "Scadenza in /me" --scope api/users.py  # sovrapposizioni con le altre sessioni
+relay claim api/users.py --session <id> --reason "usa refresh()"
+relay sessions                # chi lavora su cosa, e dove si sovrappone
+relay recover                 # dopo un crash o una compattazione: cosa si sa, cosa è cambiato, cosa è incerto
+relay demo coordination       # due sessioni simulate su un progetto sintetico
+```
+
+- **Claude Code:** gli hook registrano la sessione, ne seguono lo stato (attiva, inattiva, in attesa di approvazione) e salvano un checkpoint prima della compattazione. Sono testati con i payload della documentazione ufficiale, ma non ancora in una sessione reale.
+- **Codex:** solo tramite la skill e la riga di comando; **non verificato**.
+- `relay recover` ricostruisce il quadro dai dati di Relay e dai file attuali: non è la conversazione precedente.
+- Nella dashboard, la pagina Sessions mostra sessioni, claim, conflitti e registro degli eventi.
+
+Dettagli (in inglese): [protocollo](docs/RELAY_COORDINATION_PROTOCOL.md) · [cosa supporta ogni agente](docs/AGENT_CAPABILITIES.md)
 
 La documentazione completa è in inglese: [README](README.md).
