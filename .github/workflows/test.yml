@@ -43,7 +43,12 @@ jobs:
       - run: python install.py --dry-run
       - run: python tools/ci_install_check.py venv
       - run: python -m pip install pipx uv
-      - run: python tools/ci_install_check.py pipx
+      - name: python tools/ci_install_check.py pipx
+        # the runner's preset pipx folder is shared, and pipx refuses it: give pipx private folders
+        shell: bash
+        run: |
+          export PIPX_HOME="$RUNNER_TEMP/pipx" PIPX_BIN_DIR="$RUNNER_TEMP/pipx-bin"
+          python tools/ci_install_check.py pipx
       - run: python tools/ci_install_check.py uv
       - name: The wheel holds the dashboard, the guide and the Codex skill
         shell: bash

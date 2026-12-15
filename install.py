@@ -25,6 +25,8 @@ MARK = "# added by Relay's install.py"
 
 # Text pip prints for common failures -> what to do. Each entry has a section in docs/INSTALLATION.md.
 KNOWN = [
+    ("Cannot save pipx metadata", "pipx refused its own folder because another account can change it. Run install.py "
+     "with --method venv, or set PIPX_HOME and PIPX_BIN_DIR to folders only you can change.", "pipx-refuses-its-folder"),
     ("externally-managed-environment", "This Python is managed by your system and refuses pip installs. "
      "install.py avoids that by using pipx, uv or its own environment; run it again with --method venv.", "externally-managed-environment"),
     ("requires a different Python", "Relay needs Python 3.11 or newer for this install. Run install.py with a newer Python.", "python-is-too-old"),
@@ -264,19 +266,24 @@ def main(argv):
         uninstall(opts.method, folder, opts.dry_run)
         return 0
     source = opts.source or default_source()
-    method = opts.method
-    if method == "auto":
-        method = "pipx" if shutil.which("pipx") else "uv" if shutil.which("uv") else "venv"
-    if method in ("pipx", "uv") and not shutil.which(method):
-        fail("{0} is not installed or not on PATH. Use --method venv, or install {0} first.".format(method), "something-else-failed")
-    say("Installing from {0} with {1}.".format(source, method))
-
-    if method == "pipx":
-        bin_dir = install_with_pipx(source, opts.dry_run)
-    elif method == "uv":
-        bin_dir = install_with_uv(source, opts.dry_run)
+    if opts.method == "auto":
+        methods = [m for m in ("pipx", "uv") if shutil.which(m)] + ["venv"]
     else:
-        bin_dir = install_with_venv(source, folder, opts.dry_run)
+        methods = [opts.method]
+        if opts.method in ("pipx", "uv") and not shutil.which(opts.method):
+            fail("{0} is not installed or not on PATH. Use --method venv, or install {0} first.".format(opts.method),
+                 "something-else-failed")
+    install = {"pipx": lambda: install_with_pipx(source, opts.dry_run), "uv": lambda: install_with_uv(source, opts.dry_run),
+               "venv": lambda: install_with_venv(source, folder, opts.dry_run)}
+    for position, method in enumerate(methods):
+        say("Installing from {0} with {1}.".format(source, method))
+        try:
+            bin_dir = install[method]()
+            break
+        except SystemExit:
+            if position == len(methods) - 1:
+                raise
+            say("\n{0} did not work; trying {1} instead.\n".format(method, methods[position + 1]))
     if opts.dry_run:
         say("\nDry run: nothing was installed.")
         return 0

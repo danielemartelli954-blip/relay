@@ -24,7 +24,7 @@ Then **restart Claude Code or your editor**, so its hooks find `relay`, and cont
 It only uses Python's standard library, never uses `sudo`, and installs for your user only.
 
 1. Checks the Python version and says what to install if it is too old.
-2. Installs Relay with **pipx** if you have it, else with **uv**, else in a private environment
+2. Installs Relay with **pipx** if you have it, else with **uv**, else in a private environment; if one fails it tries the next
    (`%LOCALAPPDATA%\relay\venv` on Windows, `~/.local/share/relay/venv` elsewhere, linked as `~/.local/bin/relay`).
    Choose with `--method pipx|uv|venv`.
 3. Installs from the folder it is in when that is a copy of the repository, otherwise from GitHub's archive of the
@@ -130,6 +130,13 @@ or set `--dir` to a folder you own.
 
 Described. Inside an activated conda environment, `python -m pip install .` works, but `relay` then exists only while that environment is active,
 so Claude Code's hooks will not find it. Prefer install.py with a Python from python.org, or pipx.
+
+### pipx refuses its folder
+
+Recent pipx versions refuse to save their records when another account can change pipx's folder. The message starts with
+`Cannot save pipx metadata for project-relay` (seen on GitHub's Ubuntu and macOS runners, where pipx's folder is shared).
+install.py then tries uv, then its own environment, by itself. To fix pipx itself, follow what its message says: remove group and
+other write access from the folder it names, or set `PIPX_HOME` and `PIPX_BIN_DIR` to folders only you can change. Or use `--method venv`.
 
 ### Network problems
 
