@@ -1,0 +1,23 @@
+/* Relay design tokens. Components use only these names, never raw colors. */
+:root {
+  color-scheme: light;
+  --bg: #f5f7fa; --sidebar: #ffffff; --surface: #ffffff; --raised: #f0f3f8; --border: #e2e7ef;
+  --text: #172033; --muted: #5b667a; --accent: #2563b8; --accent-soft: #e3edfb; --accent-2: #167d8c;
+  --ok: #1d7a55; --warn: #8a5a08; --error: #b73a43; --on-accent: #ffffff;
+  --shadow: 0 8px 28px rgb(23 32 51 / .14);
+
+  --font: Inter, "Segoe UI Variable Text", system-ui, -apple-system, sans-serif;
+  --mono: "Cascadia Code", ui-monospace, "SF Mono", Consolas, monospace;
+  --t-title: 1.5rem; --t-section: 1.0625rem; --t-body: .9375rem; --t-small: .8125rem;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
+  --radius: 10px; --radius-s: 6px;
+  --side: 244px; --side-small: 64px; --top: 62px;
+  --ease: 160ms cubic-bezier(.2, .7, .2, 1);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f1117; --sidebar: #11151d; --surface: #171d27; --raised: #1c2431; --border: #293343;
+  --text: #f1f5f9; --muted: #98a4b5; --accent: #6ea8fe; --accent-soft: #1d2b46; --accent-2: #54c8d5;
+  --ok: #48b889; --warn: #e6b45c; --error: #e16d75; --on-accent: #0b1220;
+  --shadow: 0 10px 34px rgb(0 0 0 / .5);
+}

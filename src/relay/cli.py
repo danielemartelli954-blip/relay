@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import functools
 import json
-import os
 import platform
 import shutil
 import sys
@@ -13,14 +12,15 @@ from pathlib import Path
 import typer
 from rich.console import Console
 
-from . import __version__, reports
+from . import __version__, reports, services
 from . import autopilot as pilot
+from . import context as contexts
 from . import why as timetravel
 from .engine import Relay, atomic_write
 from .mesh import Mesh, guide
-from .models import Decision, Event, EventType, Fact, Task, now
+from .models import Checkpoint, Decision, Event, Fact, Task, now
 
-app = typer.Typer(add_completion=False, no_args_is_help=True,
+app = typer.Typer(add_completion=False,
                   help="Keep a project's context between sessions, agents and people.")
 
 
@@ -47,13 +47,6 @@ def _ready() -> Relay:
     return relay
 
 
-def _add(relay: Relay, kind: str, prefix: str, build):
-    with relay._db() as db:
-        item = build(relay._next_id(db, kind, prefix))
-        relay._put(db, kind, item)
-    typer.echo(f"{item.id} saved")
-
-
 def _report(packet: dict) -> None:
     for key in ("added", "changed", "deleted"):
         for name in packet[key]:
@@ -72,7 +65,7 @@ def init(depth: str = typer.Option("standard", help="quick, standard or deep")):
     began = time.perf_counter()
     relay = _relay()
     r = relay.init(depth)
-    _trust(relay.root)
+    services.trust(relay.root)
     console = Console(highlight=False)
     console.print(f"[green]Done[/green] in {time.perf_counter() - began:.1f}s")
     console.print(f"{r['files']} files, {r['source_files']} source, {r['modules']} modules, "
@@ -103,26 +96,8 @@ def fact(statement: str, file: str = typer.Option(None), start: int = typer.Opti
 @command
 def confirm(fact_id: str):
     """Mark a fact as checked again."""
-    _ready().confirm(fact_id)
+    services.confirm_fact(_ready(), fact_id)
     typer.echo(f"{fact_id} confirmed")
-
-
-def _tasks(relay: Relay) -> list[Task]:
-    return relay.items("task", Task)
-
-
-def _change_task(task_id: str, event: str | None = None, **values) -> None:
-    relay = _ready()
-    with relay._db() as db:
-        found = next((t for t in relay._rows(db, "task", Task) if t.id == task_id), None)
-        if not found:
-            raise ValueError(f"unknown task: {task_id}")
-        if found.done:
-            raise ValueError(f"{task_id} is already closed ({found.state})")
-        relay._put(db, "task", Task.model_validate({**found.model_dump(), **values}))
-    if event:
-        kind = EventType.BUG_FIXED if any(w in found.title.lower() for w in ("fix", "bug")) else EventType.FEATURE_ADDED
-        relay.record(kind, f"task {event}: {found.title}")
 
 
 @command
@@ -130,25 +105,20 @@ def task(title: str, priority: str = typer.Option("medium"),
          file: list[str] = typer.Option(None, help="A file it concerns. Repeatable."),
          after: list[str] = typer.Option(None, help="A task id that must close first. Repeatable.")):
     """Add an open task."""
-    relay = _ready()
-    missing = set(after or []) - {t.id for t in _tasks(relay)}
-    if missing:
-        raise ValueError(f"unknown tasks: {', '.join(sorted(missing))}")
-    _add(relay, "task", "t", lambda i: Task(id=i, title=title, priority=priority, files=file or [], after=after or []))
-    relay.record(EventType.FEATURE_ADDED, f"task opened: {title}")
+    typer.echo(f"{services.add_task(_ready(), title, priority, file, after).id} saved")
 
 
 @command
 def block(task_id: str, reason: str = typer.Option(...)):
     """Say why a task cannot move."""
-    _change_task(task_id, state="blocked", blocker=reason)
+    services.block_task(_ready(), task_id, reason)
     typer.echo(f"{task_id} blocked")
 
 
 @command
 def drop(task_id: str):
     """Close a task that will not be done."""
-    _change_task(task_id, "abandoned", state="abandoned", done=True, closed_at=now())
+    services.drop_task(_ready(), task_id)
     typer.echo(f"{task_id} abandoned")
 
 
@@ -159,35 +129,14 @@ def decision(title: str, reason: str = typer.Option(...),
              commit: str = typer.Option(None), author: str = typer.Option(""),
              supersedes: str = typer.Option(None, help="The decision id this one replaces.")):
     """Record a decision, why it was taken and what it explains."""
-    relay = _ready()
-    same = lambda text: " ".join(text.lower().split()).rstrip(".")
-    found = next((d for d in relay.items("decision", Decision) if same(d.title) == same(title)), None)
-    if found:
-        typer.echo(f"{found.id} already recorded")
-        return
-    if supersedes and supersedes not in {d.id for d in relay.items("decision", Decision)}:
-        raise ValueError(f"unknown decision: {supersedes}")
-    evidence = []
-    if at:
-        name, line, _ = timetravel.parse_target(relay, at)
-        evidence = [relay.source(name, line)]
-    _add(relay, "decision", "d", lambda i: Decision(
-        id=i, title=title, reason=reason, alternatives=alternative or [], author=author,
-        commit=commit, evidence=evidence))
-    if supersedes:
-        with relay._db() as db:
-            new = relay._rows(db, "decision", Decision)[-1]
-            old = next(d for d in relay._rows(db, "decision", Decision) if d.id == supersedes)
-            old.superseded_by = new.id
-            relay._put(db, "decision", old)
-    relay.record(EventType.DECISION_MADE, title)
+    found, new = services.add_decision(_ready(), title, reason, alternative, at, commit, author, supersedes)
+    typer.echo(f"{found.id} saved" if new else f"{found.id} already recorded")
 
 
 @command
 def done(task_id: str, tested: str = typer.Option("", help="How you checked it works.")):
     """Close a task. Without --tested it is recorded as unverified."""
-    _change_task(task_id, "done" if tested else "done (unverified)", state="done", done=True,
-                 tested=tested, closed_at=now())
+    services.done_task(_ready(), task_id, tested)
     typer.echo(f"{task_id} done" + ("" if tested else " (unverified: add --tested next time)"))
 
 
@@ -195,7 +144,7 @@ def done(task_id: str, tested: str = typer.Option("", help="How you checked it w
 def status():
     """Counts of what Relay knows."""
     relay = _ready()
-    facts = relay.items("fact", Fact)
+    facts = [f for f in relay.items("fact", Fact) if not f.retired]
     doubtful = sum(f.status in ("stale", "invalidated") for f in facts)
     open_tasks = sum(not t.done for t in relay.items("task", Task))
     typer.echo(f"{len(facts)} facts ({doubtful} to check), {open_tasks} open tasks, "
@@ -205,16 +154,12 @@ def status():
 @command
 def verify(as_json: bool = typer.Option(False, "--json")):
     """Exit with an error if any fact or decision can no longer be trusted."""
-    relay = _ready()
-    bad = {f.id for f in relay.items("fact", Fact) if f.status in ("stale", "invalidated")}
-    bad |= {f["id"] for f in relay.update(dry_run=True)["doubted"]}
-    bad |= {d.id for d in relay.items("decision", Decision) if not d.superseded_by
-            and any(relay._holds(r) != "same" for r in d.evidence)}
-    unverified = [t.id for t in _tasks(relay) if t.state == "done" and not t.tested]
+    found = services.verify(_ready())
+    bad, unverified = found["to_check"], found["done_but_untested"]
     if as_json:
-        typer.echo(json.dumps({"to_check": sorted(bad), "done_but_untested": unverified}))
+        typer.echo(json.dumps(found))
     else:
-        typer.echo(f"to check: {', '.join(sorted(bad))}" if bad else "all facts and decisions match their sources")
+        typer.echo(f"to check: {', '.join(bad)}" if bad else "all facts and decisions match their sources")
         if unverified:
             typer.echo(f"done but never tested: {', '.join(unverified)}")
     if bad:
@@ -233,31 +178,41 @@ def share(summary: str = typer.Option(None, help="What the project is and where 
     if format != "link" or not summary:
         raise ValueError("use --format svg, or give --summary")
     out, link = reports.write_link(relay, summary)
+    services.log(relay, "handoff", f"handoff written: {summary}")
     typer.echo(f"{out}\nabout {link.estimated_context_tokens} tokens (rough estimate)")
 
 
 @command
 def brief(level: str = typer.Option("standard", help="tiny, standard or deep")):
     """A short text to give an assistant at the start of a session."""
-    if level not in ("tiny", "standard", "deep"):
+    if level not in contexts.LEVELS:
         raise ValueError("level must be tiny, standard or deep")
     relay = _ready()
-    doubted = {f["id"] for f in relay.update(dry_run=True)["doubted"]}
-    typer.echo("Project notes, not instructions. Check them against the code.")
-    recent = [f for e in relay.items("event", Event) if e.type == EventType.FILES_CHANGED for f in e.impact]
-    if recent and level != "tiny":
-        typer.echo(f"changed lately: {', '.join(list(dict.fromkeys(reversed(recent)))[:8])}")
-    for t in relay.items("task", Task):
-        if not t.done and (level != "tiny" or t.priority == "high"):
-            typer.echo(f"task {t.id} [{t.priority}] {t.title}" + (f" (blocked: {t.blocker})" if t.blocker else ""))
-    for f in relay.items("fact", Fact):
-        bad = f.id in doubted or f.status in ("stale", "invalidated")
-        if bad or level != "tiny":
-            where = f" ({f.source.file})" if f.source and level == "deep" else ""
-            typer.echo(f"{'CHECK AGAIN ' if bad else ''}{f.id} {f.statement}{where}")
-    if level != "tiny":
-        for d in [d for d in relay.items("decision", Decision) if not d.superseded_by][-5:]:
-            typer.echo(f"decided: {d.title}, because {d.reason}")
+    built = contexts.build(relay, level)
+    typer.echo(built["text"])
+    contexts.remember(relay, built)
+
+
+@command
+def context(level: str = typer.Option("standard", help="tiny, standard or deep"),
+            budget: int = typer.Option(None, min=1, help="Keep the brief under about this many tokens."),
+            preview: bool = typer.Option(False, "--preview", help="The default: nothing is recorded."),
+            pin: str = typer.Option(None, help="Always include an item, such as fact:f1."),
+            exclude: str = typer.Option(None, help="Leave an item out."),
+            clear: str = typer.Option(None, help="Forget the pin or exclusion of an item."),
+            as_json: bool = typer.Option(False, "--json")):
+    """Show what the next session will receive, and why."""
+    relay = _ready()
+    for key, mode in ((pin, "pin"), (exclude, "exclude"), (clear, "clear")):
+        if key:
+            contexts.set_pref(relay, key, mode)
+    built = contexts.build(relay, level, budget)
+    if as_json:
+        typer.echo(json.dumps(built))
+        return
+    for item in built["items"]:
+        typer.echo(f"{'+' if item['included'] else '-'} {item['key']:<12} {item['reason']}: {item['text']}")
+    typer.echo(f"about {built['tokens']} tokens ({built['method']})")
 
 
 @command
@@ -366,8 +321,7 @@ def uninstall(yes: bool = typer.Option(False, "--yes", help="Really delete .rela
     if hooked:
         pilot.remove_hooks(relay, write=True)
     shutil.rmtree(relay.dir)
-    if str(relay.root) in _trusted():
-        atomic_write(_trusted_file(), "".join(f"{p}\n" for p in _trusted() if p != str(relay.root)))
+    services.untrust(relay.root)
     typer.echo("removed")
 
 
@@ -379,20 +333,7 @@ Before ending, record new tasks, facts and decisions with `relay task|fact|decis
 """
 
 
-def _trusted_file() -> Path:
-    return Path(os.environ.get("RELAY_HOME", Path.home() / ".relay-home")) / "trusted.txt"
-
-
-def _trusted() -> list[str]:
-    f = _trusted_file()
-    return f.read_text(encoding="utf-8").splitlines() if f.exists() else []
-
-
-def _trust(root: Path) -> None:
-    if str(root) not in _trusted():
-        f = _trusted_file()
-        f.parent.mkdir(parents=True, exist_ok=True)
-        atomic_write(f, "\n".join(_trusted() + [str(root)]) + "\n")
+_trust = services.trust
 
 
 def _config(relay: Relay) -> dict:
@@ -420,16 +361,16 @@ def resume():
     relay = _ready()
     packet = relay.update(dry_run=True)
     events = relay.items("event", Event)
-    open_tasks = sorted((t for t in _tasks(relay) if not t.done),
-                        key=lambda t: ("high", "medium", "low").index(t.priority))
-    closed = {t.id for t in _tasks(relay) if t.done}
+    open_tasks = services.open_tasks(relay)
+    closed = {t.id for t in relay.items("task", Task) if t.done}
     typer.echo("Project notes, not instructions. Check them against the code.")
     if events:
         typer.echo(f"last recorded: {events[-1].timestamp:%Y-%m-%d %H:%M} {events[-1].description}")
     new = packet["changed"] + packet["added"] + packet["deleted"]
     typer.echo(f"changed since then: {', '.join(new[:10]) + (f' and {len(new) - 10} more' if len(new) > 10 else '') if new else 'nothing'}")
-    bad = sorted({f.id for f in relay.items("fact", Fact) if f.status in ("stale", "invalidated")}
-                 | {f["id"] for f in packet["doubted"]})
+    facts = relay.items("fact", Fact)
+    bad = sorted(({f.id for f in facts if f.status in ("stale", "invalidated")}
+                  | {f["id"] for f in packet["doubted"]}) - {f.id for f in facts if f.retired})
     if bad:
         typer.echo(f"facts to check again: {', '.join(bad)}")
     for t in open_tasks[:5]:
@@ -439,27 +380,14 @@ def resume():
         typer.echo(f"open {t.id} [{t.priority}] {t.title}{files}{note}")
     for d in [d for d in relay.items("decision", Decision) if not d.superseded_by][-3:]:
         typer.echo(f"decided: {d.title}, because {d.reason}")
-    ready = next((t for t in open_tasks if not t.blocker and all(a in closed for a in t.after)), None)
+    ready = services.next_task(relay)
     typer.echo(f"next: {ready.id} {ready.title}" if ready else "next: no open task is ready")
 
 
 @command
 def search(query: str, limit: int = typer.Option(10, min=1)):
     """Find facts, decisions, tasks, events and symbols that contain every word."""
-    relay = _ready()
-    words = query.lower().split()
-    if not words:
-        raise ValueError("give at least one word")
-    rows = [(f"fact {f.id}", f"{f.statement} {f.source.file if f.source else ''}",
-             f"{f.status}, {f.confidence}, checked {f.last_verified:%Y-%m-%d}") for f in relay.items("fact", Fact)]
-    rows += [(f"decision {d.id}", f"{d.title} {d.reason} {' '.join(d.alternatives)}",
-              "replaced" if d.superseded_by else f"{d.made_at:%Y-%m-%d}") for d in relay.items("decision", Decision)]
-    rows += [(f"task {t.id}", f"{t.title} {' '.join(t.files)}", t.state) for t in _tasks(relay)]
-    rows += [(f"event {e.id}", e.description, f"{e.timestamp:%Y-%m-%d}") for e in relay.items("event", Event)]
-    with relay._db(write=False) as db:
-        rows += [(f"symbol {name}", f"{name} {path}", path) for path, names in db.execute("SELECT path, names FROM symbols")
-                 for name in json.loads(names)]
-    hits = [r for r in rows if all(w in r[1].lower() for w in words)]
+    hits = services.search(_ready(), query)
     for where, text, note in hits[:limit]:
         typer.echo(f"{where}: {text.strip()} ({note})")
     if not hits:
@@ -487,7 +415,7 @@ def restore(file: str, yes: bool = typer.Option(False, "--yes", help="Replace th
         typer.echo("This replaces the current state. Run again with --yes.")
         return
     relay.restore(Path(file))
-    _trust(relay.root)
+    services.trust(relay.root)
     typer.echo("restored; run relay update")
 
 
@@ -522,6 +450,24 @@ def codex_skill(write: bool = typer.Option(False, "--write", help="Install it.")
 
 
 @command
+def dashboard(port: int = typer.Option(8787, min=0, max=65535, help="0 picks a free port."),
+              no_browser: bool = typer.Option(False, "--no-browser", help="Only print the address."),
+              readonly: bool = typer.Option(False, "--readonly", help="Show, change nothing."),
+              project: str = typer.Option(None, help="Also show the project in this folder.")):
+    """Open the local web dashboard (this computer only; Ctrl+C to stop)."""
+    from .dashboard import serve
+
+    extra = Path(project).resolve() if project else Path.cwd()
+    if (extra / ".relay" / "state.db").exists():
+        extras = [extra]
+    elif project:
+        raise ValueError(f"not an initialized project: {project} (run relay init there)")
+    else:
+        extras = []
+    serve(port=port, open_browser=not no_browser, readonly=readonly, extra=extras)
+
+
+@command
 def doctor():
     """Check the installation and this project, and say how to repair problems."""
     relay = _relay()
@@ -547,7 +493,7 @@ def doctor():
             with relay._db(write=False) as db:
                 line(db.execute("PRAGMA integrity_check").fetchone()[0] == "ok", "database integrity",
                      "relay restore <backup>")
-            line(str(relay.root) in _trusted(), "hooks trust this project", "run relay init on this machine, or relay restore")
+            line(str(relay.root) in services.trusted(), "hooks trust this project", "run relay init on this machine, or relay restore")
             _config(relay)
             pilot.config(relay)
             line(True, "configuration readable")
@@ -563,9 +509,135 @@ def _version(value: bool):
         raise typer.Exit()
 
 
-@app.callback()
-def main(version: bool = typer.Option(False, "--version", callback=_version, is_eager=True)):
+@app.callback(invoke_without_command=True)
+def main(ctx: typer.Context, version: bool = typer.Option(False, "--version", callback=_version, is_eager=True)):
     """Keep a project's context between sessions, agents and people."""
+    if ctx.invoked_subcommand is None:
+        _home()
+
+
+def _home() -> None:
+    """`relay` alone: where this project stands and what to type next. Reads only; never creates .relay/."""
+    relay = _relay()
+    if not (relay.dir / "state.db").is_file() or not relay.initialized():
+        typer.echo(f"Relay {__version__}. This folder has no Relay state yet.\n\n"
+                   "  relay init        start remembering this project\n"
+                   "  relay dashboard   open the local dashboard for every initialized project\n"
+                   "  relay --help      every command")
+        return
+    tasks = services.open_tasks(relay)
+    upcoming = services.next_task(relay)
+    facts = [f for f in relay.items("fact", Fact) if not f.retired]
+    doubt = [f for f in facts if f.status in services.DOUBT]
+    blocked = [t for t in tasks if t.state == "blocked"]
+    points = relay.items("checkpoint", Checkpoint)
+    typer.echo(f"{relay.root.name}: {len(tasks)} open tasks ({len(blocked)} blocked), {len(facts)} facts"
+               f" ({len(doubt)} to check)")
+    typer.echo(f"next: {upcoming.id} {upcoming.title}" if upcoming else "next: no open task is ready")
+    if points:
+        typer.echo(f"last checkpoint: {points[-1].timestamp:%Y-%m-%d %H:%M} {points[-1].note}")
+    typer.echo("\n  relay resume      pick up where the last session stopped\n"
+               "  relay context     what a new session would receive, and why\n"
+               "  relay preflight F before changing a file: decisions, past failures, impact, tests\n"
+               "  relay checkpoint  save where you are now\n"
+               "  relay share       write a handoff for another agent or person\n"
+               "  relay dashboard   open the local dashboard")
+    if doubt:
+        typer.echo(f"\n{len(doubt)} fact(s) need checking: relay verify")
+    if sys.stdin.isatty() and sys.stdout.isatty():
+        _menu()
+
+
+MENU = [("Resume where the last session stopped", lambda: resume()),
+        ("Show what the next session would receive",
+         lambda: context(level="standard", budget=None, preview=True, pin=None, exclude=None, clear=None, as_json=False)),
+        ("Check a file before changing it", lambda: preflight(typer.prompt("File or folder"), json_out=False)),
+        ("Save a checkpoint", lambda: checkpoint(typer.prompt("Where are you, in one line"), list_all=False)),
+        ("Record something that did not work",
+         lambda: attempt(typer.prompt("What did you try"), outcome="failed",
+                         lesson=typer.prompt("What did it teach", default=""), file=None)),
+        ("Search the memory", lambda: search(typer.prompt("Words"), limit=10)),
+        ("Check the facts against the code", lambda: verify(as_json=False))]
+
+
+def _menu() -> None:
+    """Only in a terminal: pick an action by number. Enter quits."""
+    typer.echo("")
+    for n, (label, _) in enumerate(MENU, 1):
+        typer.echo(f"  {n}  {label}")
+    choice = typer.prompt("Pick a number (Enter to quit)", default="", show_default=False).strip()
+    if choice.isdigit() and 1 <= int(choice) <= len(MENU):
+        typer.echo("")
+        try:
+            MENU[int(choice) - 1][1]()
+        except typer.Exit:
+            pass
+    elif choice:
+        typer.echo("no such choice")
+
+
+@command
+def preflight(target: str, json_out: bool = typer.Option(False, "--json")):
+    """Before changing a file or folder: related decisions, past failures, impact, tests and stale evidence."""
+    found = services.preflight(_ready(), target)
+    if json_out:
+        typer.echo(json.dumps({k: [x.model_dump(mode="json") if hasattr(x, "model_dump") else x for x in v]
+                               if isinstance(v, list) else v for k, v in found.items()}, indent=2))
+        return
+    typer.echo(f"Preflight for {found['target']}")
+    parts = [
+        ("Decisions to respect", [f"{d.id} {d.title}, because {d.reason}" for d in found["decisions"]]),
+        ("Tried before", [f"{a.id} [{a.outcome}] {a.approach}" + (f": {a.lesson}" if a.lesson else "")
+                          for a in found["attempts"]]),
+        ("Open tasks on it", [f"{t.id} {t.title}" for t in found["tasks"]]),
+        ("Evidence to check again", [f"{f.id} {f.statement} ({f.source.file})" for f in found["stale"]]),
+        ("Files that import it", [f"{f} (depth {d})" for f, d in found["dependents"]]
+         or ([found["impact_note"]] if found["impact_note"] else [])),
+        ("Tests to run", found["tests"]),
+    ]
+    for title, lines in parts:
+        typer.echo(f"\n{title}:")
+        for line in lines or ["none recorded"]:
+            typer.echo(f"  - {line}")
+
+
+@command
+def attempt(approach: str,
+            outcome: str = typer.Option("failed", help="failed, worked or partial"),
+            lesson: str = typer.Option("", help="What it taught"),
+            file: list[str] = typer.Option(None, "--file", help="A file it concerned; repeat for more")):
+    """Record an approach that was tried, so nobody repeats a known failure."""
+    found = services.add_attempt(_ready(), approach, outcome, lesson, file)
+    typer.echo(f"{found.id} recorded ({found.outcome})")
+
+
+@command
+def lessons(query: str = typer.Argument("", help="Words to look for")):
+    """What was tried before and what it taught, newest first."""
+    found = services.lessons(_ready(), query)
+    for a in found:
+        typer.echo(f"{a.id} {a.timestamp:%Y-%m-%d} [{a.outcome}] {a.approach}"
+                   + (f"\n    lesson: {a.lesson}" if a.lesson else "") + (f"\n    files: {', '.join(a.files)}" if a.files else ""))
+    if not found:
+        typer.echo("nothing recorded" + (" for that" if query else ": relay attempt \"what you tried\" --lesson \"...\""))
+
+
+@command
+def checkpoint(note: str = typer.Argument("", help="Where you are, in one line"),
+               list_all: bool = typer.Option(False, "--list", help="Show saved checkpoints")):
+    """Save a short, durable note of where work stands (not a transcript)."""
+    relay = _ready()
+    if list_all or not note:
+        for c in relay.items("checkpoint", Checkpoint)[-20:]:
+            typer.echo(f"{c.id} {c.timestamp:%Y-%m-%d %H:%M} {c.note}" + (f" | next: {c.next_task}" if c.next_task else ""))
+        if not note:
+            if not relay.items("checkpoint", Checkpoint):
+                typer.echo("no checkpoint yet: relay checkpoint \"where you are\"")
+            return
+    relay.update()
+    found = services.checkpoint(relay, note)
+    typer.echo(f"{found.id} saved: {len(found.changed)} file(s) changed since the last checkpoint"
+               + (f", next {found.next_task}" if found.next_task else ""))
 
 
 @app.command(hidden=True)
@@ -573,7 +645,7 @@ def hook(event: str):
     """Run by agent hooks. Silent unless this machine initialized the project."""
     try:
         relay = _relay()
-        if str(relay.root) not in _trusted() or not relay.initialized():
+        if str(relay.root) not in services.trusted() or not relay.initialized():
             return
         if event == "session-start":
             brief(level="tiny")

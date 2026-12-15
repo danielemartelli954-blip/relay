@@ -242,7 +242,7 @@ class Relay:
             if fact.source:
                 self._moved(fact.source)
                 fact.source = self.source(fact.source.file, fact.source.start, fact.source.end)
-            fact.status, fact.last_verified = "user_confirmed", now()
+            fact.status, fact.last_verified, fact.retired = "user_confirmed", now(), False
             self._put(db, "fact", fact)
         return fact
 

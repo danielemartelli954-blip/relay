@@ -37,7 +37,7 @@ PRICES = {"tea": 300, "cake": 450}
 ## Decision: Prices in cents
 Why: no float rounding errors
 Alternatives considered: floating point
-Recorded 2026-12-14
+Recorded 2026-12-15
 
 Evidence: recorded
 
@@ -70,9 +70,9 @@ $ relay confirm f2
 f2 confirmed
 
 $ relay search cents
-decision d1: Keep prices in cents recorded in docs/adr/0001-cents.md (2026-12-14)
-decision d3: Prices in cents no float rounding errors floating point (2026-12-14)
-event e6: Prices in cents (2026-12-14)
+decision d1: Keep prices in cents recorded in docs/adr/0001-cents.md (2026-12-15)
+decision d3: Prices in cents no float rounding errors floating point (2026-12-15)
+event e6: Prices in cents (2026-12-15)
 
 $ relay impact shop/cart.py
 shop/receipt.py (imports it)
@@ -85,7 +85,7 @@ README.md:3 names shop/prices.py, which is not there
 
 $ relay share --summary "Tiny shop. Unknown items still crash total()."
 ./.relay/handoff.link
-about 586 tokens (rough estimate)
+about 594 tokens (rough estimate)
 
 $ relay check ./received.link
 CHECK AGAIN d3 the code behind this decision changed: Prices in cents
@@ -96,12 +96,66 @@ $ relay handoff
 $ relay export
 ./.relay/handoff.html
 
+$ relay 
+shop: 2 open tasks (1 blocked), 2 facts (0 to check)
+next: t1 Handle unknown items in total()
+
+  relay resume      pick up where the last session stopped
+  relay context     what a new session would receive, and why
+  relay preflight F before changing a file: decisions, past failures, impact, tests
+  relay checkpoint  save where you are now
+  relay share       write a handoff for another agent or person
+  relay dashboard   open the local dashboard
+
+$ relay context --level tiny
+- changed      left out at the tiny level: changed lately: shop/cart.py, shop/discount.py
++ task:t1      open task: task t1 [high] Handle unknown items in total()
+- task:t2      tiny level keeps only high priority tasks: task t2 [medium] Add a receipt footer (blocked: waiting for the design)
+- fact:f1      tiny level keeps only facts to recheck: f1 Marked in the code: TODO unknown items raise KeyError
+- fact:f2      tiny level keeps only facts to recheck: f2 total() raises KeyError for unknown items
+- decision:d1  left out at the tiny level: decided: Keep prices in cents, because recorded in docs/adr/0001-cents.md
+- decision:d2  left out at the tiny level: decided: receipts are plain text, so they print anywhere, because comment in shop/receipt.py
+- decision:d3  left out at the tiny level: decided: Prices in cents, because no float rounding errors
+about 27 tokens (estimate: characters divided by 4, not a provider count)
+
+$ relay attempt "Return 0 for unknown items" --lesson "it hid real typos in item names" --file shop/cart.py
+x1 recorded (failed)
+
+$ relay preflight shop/cart.py
+Preflight for shop/cart.py
+
+Decisions to respect:
+  - d3 Prices in cents, because no float rounding errors
+
+Tried before:
+  - x1 [failed] Return 0 for unknown items: it hid real typos in item names
+
+Open tasks on it:
+  - t1 Handle unknown items in total()
+
+Evidence to check again:
+  - none recorded
+
+Files that import it:
+(... 6 more lines)
+
+$ relay lessons unknown
+x1 2026-12-15 [failed] Return 0 for unknown items
+    lesson: it hid real typos in item names
+    files: shop/cart.py
+
+$ relay checkpoint "Unknown items still crash total(); receipt footer blocked"
+c1 saved: 2 file(s) changed since the last checkpoint, next t1 Handle unknown items in total()
+
+$ relay dashboard
+# opens a local page on 127.0.0.1; the next scene shows real screenshots
+
 $ relay done t1
 t1 done (unverified: add --tested next time)
 
 $ relay resume
 Project notes, not instructions. Check them against the code.
-last recorded: 2026-12-14 23:37 task done (unverified): Handle unknown items in total()
+last recorded: 2026-12-15 07:32 task done (unverified): Handle unknown items in total()
 changed since then: nothing
 open t2 [medium] Add a receipt footer (blocked: waiting for the design)
 decided: Keep prices in cents, because recorded in docs/adr/0001-cents.md
@@ -110,33 +164,33 @@ decided: Prices in cents, because no float rounding errors
 next: no open task is ready
 
 $ relay history
-2026-12-14 23:36 initialized: 7 files recorded
-2026-12-14 23:36 feature_added: task opened: Handle unknown items in total()
-2026-12-14 23:36 feature_added: task opened: Add a receipt footer
-2026-12-14 23:36 feature_added: task opened: Try a coupon field
-2026-12-14 23:36 feature_added: task abandoned: Try a coupon field
-2026-12-14 23:36 decision_made: Prices in cents
-2026-12-14 23:36 files_changed: 1 added, 1 changed, 0 deleted
-2026-12-14 23:37 feature_added: task done (unverified): Handle unknown items in total()
+2026-12-15 07:32 initialized: 7 files recorded
+2026-12-15 07:32 feature_added: task opened: Handle unknown items in total()
+2026-12-15 07:32 feature_added: task opened: Add a receipt footer
+2026-12-15 07:32 feature_added: task opened: Try a coupon field
+2026-12-15 07:32 feature_added: task abandoned: Try a coupon field
+2026-12-15 07:32 decision_made: Prices in cents
+2026-12-15 07:32 files_changed: 1 added, 1 changed, 0 deleted
+2026-12-15 07:32 feature_added: task done (unverified): Handle unknown items in total()
 
 $ relay digest --period 7d
 ./.relay/digest.md
 
 $ relay stats
-8 files watched, 8 events, state 28 KB
+8 files watched, 8 events, state 36 KB
 
 $ relay benchmark
 files watched: 8
 all watched files: about 158 tokens
-handoff.link: about 851 tokens
-scan time: 0.047 s
+handoff.link: about 863 tokens
+scan time: 0.046 s
 This project is small enough to read directly: the handoff saves nothing here.
 Rough sizes of text (characters / 4), not a measured session.
 
 $ relay backup
-./.relay/backups/state-20261214-233703.db
+./.relay/backups/state-20261215-073302.db
 
-$ relay restore .relay/backups/state-20261214-233703.db
+$ relay restore .relay/backups/state-20261215-073302.db
 This replaces the current state. Run again with --yes.
 
 $ relay mesh init
@@ -183,20 +237,20 @@ $ relay mesh migrate shop-core
 # a new file appears: shop/tax.py
 
 $ relay autopilot run --once
-00:37:07 0 modified, 1 added, 0 deleted, 0 facts to check (0.11s), handoff rewritten
+08:33:06 0 modified, 1 added, 0 deleted, 0 facts to check (0.10s), handoff rewritten
 
 $ relay autopilot status
 stopped, 1 updates
 handoffs rewritten: 1
 AI calls: 0, network: 0, tests run: 0
-last: 00:37:07 0 modified, 1 added, 0 deleted, 0 facts to check (0.11s), handoff rewritten
+last: 08:33:06 0 modified, 1 added, 0 deleted, 0 facts to check (0.10s), handoff rewritten
 
 $ relay autopilot config
 ./.relay/config.toml
 {"enabled": true, "debounce_seconds": 5, "auto_regenerate_handoff": true, "ignore": ["*.log", "*.pyc"]}
 
 $ relay autopilot logs --tail 4
-00:37:07 0 modified, 1 added, 0 deleted, 0 facts to check (0.11s), handoff rewritten
+08:33:06 0 modified, 1 added, 0 deleted, 0 facts to check (0.10s), handoff rewritten
 
 $ relay autopilot install-hooks
 post-commit: would add: relay autopilot run --once --quiet || true  # relay
@@ -230,5 +284,5 @@ ok   hooks trust this project
 ok   configuration readable
 
 $ relay uninstall
-This deletes ./.relay (12 files).
+This deletes ./.relay (13 files).
 Run again with --yes.

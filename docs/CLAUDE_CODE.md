@@ -7,7 +7,7 @@ Install the CLI first ([INSTALLATION.md](INSTALLATION.md)), then add this reposi
 /plugin install relay@relay
 ```
 
-Without a local copy, the first line can be `/plugin marketplace add danielemartelli954-blip/relay` (not tried yet).
+After publication the first line can be `/plugin marketplace add danielemartelli954-blip/relay` (not verified yet).
 
 - `/relay` or "save where we are": the skill records what is new and writes a handoff.
 - Session start: a short brief, only in projects where you ran `relay init` on this machine.

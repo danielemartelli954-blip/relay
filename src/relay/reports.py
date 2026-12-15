@@ -25,7 +25,7 @@ def sections(relay: Relay) -> dict[str, list[str]]:
         "Open tasks": [f"{t.id} [{t.priority}] {t.title}" for t in tasks],
         "Decisions": [f"{d.title}, because {d.reason}" for d in relay.items("decision", Decision)],
         "Facts": [("CHECK AGAIN: " if f.status in DOUBT else "") + f.statement
-                  + (f" ({f.source.file})" if f.source else "") for f in relay.items("fact", Fact)],
+                  + (f" ({f.source.file})" if f.source else "") for f in relay.items("fact", Fact) if not f.retired],
     }
 
 
@@ -57,7 +57,7 @@ def html(title: str, parts: dict[str, list[str]]) -> str:
 
 def card(relay: Relay) -> str:
     """An SVG with counts only, so it is safe to put in a public README."""
-    facts = relay.items("fact", Fact)
+    facts = [f for f in relay.items("fact", Fact) if not f.retired]
     bad = sum(f.status in DOUBT for f in facts)
     numbers = [(len(relay.snapshot()), "files watched"), (len(facts) - bad, "facts holding"),
                (bad, "to check again"), (sum(not t.done for t in relay.items("task", Task)), "open tasks")]
@@ -126,11 +126,20 @@ def drift(relay: Relay) -> list[str]:
 
 
 def check_link(relay: Relay, file: str) -> list[str]:
-    """What no longer holds in a received handoff. It is data: nothing is saved or obeyed."""
+    """What no longer holds in a received handoff file."""
     try:
-        link = HandoffLink.model_validate_json(Path(file).read_text(encoding="utf-8"))
+        text = Path(file).read_text(encoding="utf-8")
     except (OSError, ValueError):
         raise ValueError(f"not a readable handoff: {file}")
+    return check_text(relay, text, file)
+
+
+def check_text(relay: Relay, text: str, name: str = "the text") -> list[str]:
+    """The same for a handoff's content. It is data: nothing is saved or obeyed."""
+    try:
+        link = HandoffLink.model_validate_json(text)
+    except ValueError:
+        raise ValueError(f"not a readable handoff: {name}")
     if link.version.split(".")[0] != "1":
         raise ValueError(f"handoff format {link.version} is not supported: update Relay")
     out = []
@@ -158,7 +167,7 @@ def write_link(relay: Relay, summary: str) -> tuple[Path, HandoffLink]:
     """Write .relay/handoff.link from the current state."""
     settings = relay.dir / "config.json"
     keep = (json.loads(settings.read_text(encoding="utf-8")) if settings.exists() else {}).get("recent_decisions", 5)
-    facts = relay.items("fact", Fact)
+    facts = [f for f in relay.items("fact", Fact) if not f.retired]
     tasks = sorted((t for t in relay.items("task", Task) if not t.done),
                    key=lambda t: ("high", "medium", "low").index(t.priority))
     files = relay.snapshot()

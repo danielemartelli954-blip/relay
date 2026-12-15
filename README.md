@@ -11,7 +11,6 @@
 Your next AI coding session reads a short brief instead of rediscovering everything.</p>
 
 <p align="center">
-  <a href="https://github.com/danielemartelli954-blip/relay/actions/workflows/test.yml"><img alt="Tests" src="https://github.com/danielemartelli954-blip/relay/actions/workflows/test.yml/badge.svg"></a>
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-22D3EE">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3B82F6">
   <img alt="Local, no AI API" src="https://img.shields.io/badge/local-no%20AI%20API-64748B">
@@ -21,9 +20,7 @@ Your next AI coding session reads a short brief instead of rediscovering everyth
 <p align="center"><a href="#installation"><b>Get started</b></a> · <a href="assets/demo/short-demo.mp4"><b>Watch the demo</b></a> · <a href="docs/CLI_REFERENCE.md"><b>CLI reference</b></a></p>
 
 ```
-git clone https://github.com/danielemartelli954-blip/relay
-cd relay
-pip install .
+pip install .     # from a copy of this repository
 relay init        # in your project
 ```
 
@@ -105,11 +102,32 @@ relay share --summary "Where the project stands"
 
 Five-minute guide: [docs/QUICKSTART.md](docs/QUICKSTART.md).
 
+## Dashboard
+
+`relay dashboard` opens a local web view of the same memory. It listens on `127.0.0.1` only, with a token per run, and loads nothing from the internet. See [docs/DASHBOARD.md](docs/DASHBOARD.md).
+
+- **Relay Inbox:** what needs a person, each with the reason: changed or unverified facts, decisions whose code changed, conflicts, blocked or unchecked tasks, failed automatic updates, received handoffs, documentation drift on demand.
+- **Memory, Tasks, Decisions:** with their sources and evidence; confirm, edit or retire facts; close, block or drop tasks.
+- **Knowledge graph and Mesh:** memory linked to files, and which project uses which.
+- **Lessons and preflight:** what was tried before, checkpoints, and what to know before changing a file.
+- **Context Inspector, Handoffs, Replay, Insights, System:** the exact next brief, handoffs to create, check, keep and import, the recorded history step by step, honest counts, and `relay doctor` with integrations.
+
+Before a change and between sessions:
+
+```
+relay                         # where the project stands; in a terminal, a menu of next steps
+relay preflight shop/cart.py  # decisions, past failures, importers and tests for a file
+relay attempt "Prices as floats" --lesson "totals drifted by a cent" --file shop/cart.py
+relay checkpoint "Totals settled, receipts next"
+```
+
+<p align="center"><img alt="Relay dashboard overview with activity chart and inbox" src="assets/screenshots/dashboard-overview-dark.png" width="800"></p>
+
 ## Agents
 
 | | Claude Code | Codex | Any terminal |
 |---|---|---|---|
-| CLI commands | Tested | Not tested | Automated tests on Windows, macOS, Linux |
+| CLI commands | Tested | Not tested | Tested on Windows |
 | Skill | Tested with an earlier version of its text | Not tested | n/a |
 | Automatic start and end of session | Tested | Not available | n/a |
 
@@ -131,7 +149,7 @@ Numbers, caveats and how to repeat it: [docs/BENCHMARK.md](docs/BENCHMARK.md).
 ## Roadmap
 
 - **Done:** memory, handoffs, checks, mesh, autopilot, Claude Code plugin.
-- **Next:** a live Codex test, a PyPI release, a benchmark with several tasks and runs.
+- **Next:** a live Codex test, CI on Linux and macOS, a PyPI release, a benchmark with several tasks and runs.
 - **Maybe:** more languages in mesh, comparing two handoffs.
 
 ## Documentation

@@ -257,6 +257,33 @@ class Cards(Scene):
         put(image, words(self.note, 28, MUTED), W / 2, 994, ease((t - 2) / 0.6), True)
 
 
+class Screens(Scene):
+    """Real dashboard screenshots of the demo projects, one after another."""
+
+    def __init__(self, key, chapter, headline, sub, shots, it, each=3.2):
+        self.chapter, self.headline, self.sub = chapter, headline, sub
+        self.shots = [(label, Image.open(ASSETS / "screenshots" / name).convert("RGB")) for name, label in shots]
+        self.each = each
+        super().__init__(key, 1.0 + each * len(self.shots), f"{headline}. {sub}", it)
+
+    def frame(self, image, t):
+        a = ease(t / 0.6)
+        put(image, words(self.chapter.upper(), 24, CYAN, bold=True), 120, 62, a)
+        put(image, words(self.headline, 62, TEXT, bold=True), 118, 98 + 30 * (1 - a), a)
+        put(image, words(self.sub, 30, MUTED), 120, 196, ease((t - 0.2) / 0.6))
+        index = min(len(self.shots) - 1, max(0, int((t - 0.6) // self.each)))
+        local = t - 0.6 - index * self.each
+        label, shot = self.shots[index]
+        width = 1280
+        frame = shot.resize((width, int(shot.height * width / shot.width)), Image.LANCZOS)
+        frame = frame.crop((0, 0, width, min(frame.height, 700)))
+        fade = ease(local / 0.4) if index or t > 0.6 else a
+        put(image, panel(width + 24, frame.height + 24, CYAN), W // 2 - (width + 24) // 2, 290, fade)
+        image.paste(Image.blend(image.crop((W // 2 - width // 2, 302, W // 2 + width // 2, 302 + frame.height)), frame, fade),
+                    (W // 2 - width // 2, 302))
+        put(image, words(label, 26, TEXT, bold=True), W // 2 - width // 2, 1010 - 0, fade)
+
+
 class Closing(Scene):
     def __init__(self, key, seconds, headline, command, note, it):
         super().__init__(key, seconds, f"{headline}. {command}. {note}", it)
@@ -305,6 +332,14 @@ def collect(demo):
     say("check", demo.run("check", str(received), keep=8))
     say("handoff", demo.run("handoff", keep=8))
     say("export", demo.run("export", keep=8))
+    say("home", demo.run(keep=14))
+    say("context", demo.run("context", "--level", "tiny", keep=12))
+    say("attempt", demo.run("attempt", "Return 0 for unknown items", "--lesson", "it hid real typos in item names",
+                            "--file", "shop/cart.py"))
+    say("preflight", demo.run("preflight", "shop/cart.py", keep=15))
+    say("lessons", demo.run("lessons", "unknown", keep=6))
+    say("checkpoint", demo.run("checkpoint", "Unknown items still crash total(); receipt footer blocked"))
+    say("dashboard", ["$ relay dashboard", "# opens a local page on 127.0.0.1; the next scene shows real screenshots"])
     say("done", demo.run("done", "t1"))
     say("resume", demo.run("resume", keep=13))
     say("history", demo.run("history", keep=12))
@@ -339,7 +374,7 @@ def collect(demo):
 
 def check_complete(r):
     reference = (ROOT / "docs" / "CLI_REFERENCE.md").read_text(encoding="utf-8")
-    wanted = [m.split(" <")[0] for m in re.findall(r"^## `relay (.+?)`", reference, re.M)]
+    wanted = [m.split(" <")[0].split(" [")[0] for m in re.findall(r"^## `relay (.+?)`", reference, re.M)]
     shown = [block[0][len("$ relay "):] for block in r.values() if block[0].startswith("$ relay ")]
     missing = [name for name in wanted if not any(s == name or s.startswith(name + " ") for s in shown)]
     if missing:
@@ -374,6 +409,24 @@ def story(r):
              ["share", "check"], "Un piccolo file da passare: chi lo riceve lo controlla sul suo codice."),
         term("export", "Handoff", "Or a document for people", "A readable handoff, and an export.",
              ["handoff", "export"], "Oppure un documento leggibile per le persone."),
+        term("home", "Next session", "Just type relay", "Where the project stands, and what to type next.",
+             ["home", "context"], "Basta scrivere relay: a che punto è il progetto e cosa fare dopo."),
+        term("preflight", "Before a change", "Look before you edit",
+             "Decisions to respect, past failures, importers and tests.", ["attempt", "preflight", "lessons"],
+             "Prima di modificare: decisioni da rispettare, tentativi falliti, chi importa il file, quali test."),
+        term("checkpoint", "Before a change", "Save where you are", "A short checkpoint, not a transcript.",
+             ["checkpoint", "dashboard"], "Un checkpoint breve di dove sei arrivato, non una trascrizione."),
+        Screens("dashboard", "Dashboard", "The same memory, in your browser",
+                "Local only: 127.0.0.1, a token per run, no internet.", [
+                    ("dashboard-overview-dark.png", "Overview: activity, inbox, projects"),
+                    ("dashboard-inbox-dark.png", "Relay Inbox: what needs a person, and why"),
+                    ("dashboard-memory-dark.png", "Memory: facts with their source and evidence"),
+                    ("dashboard-knowledge-dark.png", "Knowledge graph: memory linked to files"),
+                    ("dashboard-lessons-light.png", "Lessons, checkpoints and preflight"),
+                    ("dashboard-context-light.png", "Context Inspector: exactly what the next session gets"),
+                    ("dashboard-mesh-dark.png", "Mesh: which project uses which"),
+                    ("dashboard-system-light.png", "System: doctor, integrations, autopilot"),
+                ], "La stessa memoria nel browser, solo in locale: panoramica, inbox, grafo, lezioni, contesto."),
         term("resume", "Next session", "Where were we?", "The next session starts from a short brief.",
              ["done", "resume"], "Dove eravamo? La sessione successiva parte da un breve riassunto."),
         term("history", "Insight", "The project's story", "History and a digest of any period.",
@@ -409,8 +462,8 @@ def story(r):
               note="Secret files are skipped by name. It is not a secret scanner."),
         Cards("all", 11.0, "Everything", "All of Relay", [
             ("Memory", ["init · update · fact · confirm", "decision · task · block", "done · drop"], CYAN),
-            ("Continuity", ["resume · brief · share", "handoff · export · check"], BLUE),
-            ("Code", ["why · impact · drift", "verify · search"], GREEN),
+            ("Continuity", ["resume · brief · context · share", "handoff · export · check", "checkpoint · dashboard"], BLUE),
+            ("Code", ["why · impact · drift · preflight", "verify · search", "attempt · lessons"], GREEN),
             ("Mesh", ["init · status · sync", "impact · migrate"], AMBER),
             ("Autopilot", ["run · status · logs", "config · install-hooks"], CYAN),
             ("Care", ["digest · history · status · stats", "benchmark · doctor · backup", "restore · config · uninstall"], BLUE),
@@ -422,7 +475,7 @@ def story(r):
     ]
 
 
-SHORT = ("intro", "problem", "init", "update", "resume", "share", "all", "end")
+SHORT = ("intro", "problem", "init", "update", "preflight", "dashboard", "resume", "share", "all", "end")
 
 
 # ---------------------------------------------------------------- output

@@ -128,7 +128,13 @@ def watch(relay: Relay, debounce: float | None = None, stop: threading.Event | N
                   memory_mb=round(process_info.memory_info().rss / 1e6))
             if changes.pending.is_set() and time.time() - changes.at >= debounce:
                 changes.pending.clear()
-                line = process(relay)
+                try:
+                    line = process(relay)
+                except (ValueError, OSError) as error:  # a failed update is recorded, never silent
+                    line = f"{datetime.now():%H:%M:%S} ERROR update failed: {error}"
+                    with (relay.dir / "autopilot.log").open("a", encoding="utf-8") as log:
+                        log.write(line + "\n")
+                    _beat(relay, failures=status(relay).get("failures", 0) + 1, last_error=line)
                 if line:
                     say(line)
             stop.wait(min(1.0, debounce))

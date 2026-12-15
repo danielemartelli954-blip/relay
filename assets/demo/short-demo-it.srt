@@ -19,13 +19,21 @@ Solo ciò che è cambiato, e le note da ricontrollare.
 Un piccolo file da passare: chi lo riceve lo controlla sul suo codice.
 
 6
-00:00:33,143 --> 00:00:41,133
-Dove eravamo? La sessione successiva parte da un breve riassunto.
+00:00:33,143 --> 00:00:47,121
+Prima di modificare: decisioni da rispettare, tentativi falliti, chi importa il file, quali test.
 
 7
-00:00:41,133 --> 00:00:52,133
-Tutto Relay: memoria, continuità, codice, mesh, autopilot, cura.
+00:00:47,121 --> 00:01:13,721
+La stessa memoria nel browser, solo in locale: panoramica, inbox, grafo, lezioni, contesto.
 
 8
-00:00:52,133 --> 00:00:59,133
+00:01:13,721 --> 00:01:21,711
+Dove eravamo? La sessione successiva parte da un breve riassunto.
+
+9
+00:01:21,711 --> 00:01:32,711
+Tutto Relay: memoria, continuità, codice, mesh, autopilot, cura.
+
+10
+00:01:32,711 --> 00:01:39,711
 Relay. Locale, open source, pre-release. Non ancora su PyPI.

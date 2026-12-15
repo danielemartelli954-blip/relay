@@ -1,6 +1,6 @@
 [project]
 name = "project-relay"
-version = "0.2.0"
+version = "0.3.0"
 requires-python = ">=3.11"
 dependencies = ["pydantic>=2", "typer", "rich",
   "tree-sitter>=0.25", "tree-sitter-python", "tree-sitter-javascript", "tree-sitter-typescript", "watchdog", "psutil", "tree-sitter-go", "tree-sitter-rust", "tree-sitter-java"]

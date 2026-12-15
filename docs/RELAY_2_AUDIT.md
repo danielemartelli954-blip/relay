@@ -33,7 +33,7 @@ Each was reproduced by a script before the fix, except where noted. Tests are in
 | Medium | secrets | masking is a short pattern list, not a scanner; file exclusion is by name |
 | Low | mesh, autopilot | two simultaneous writers of `mesh.json` or autopilot counters: the last one wins |
 | Low | `drift` | a library function never called in the code is reported as missing |
-| Low | platforms | manual use only on Windows; automated tests pass on Windows, macOS and Linux |
+| Low | platforms | only Windows was run; CI for Linux and macOS is written but has never run |
 | Low | typing | no static type checker |
 
 ## Not built
@@ -42,6 +42,6 @@ JSON output beyond `verify`, semantic route/table drift, adapters for other agen
 
 ## Plan, in order
 1. Try the Codex skill in a real Codex.
-2. Done: CI passes on Windows, macOS and Linux.
+2. Run CI on GitHub (needs the repository to be published).
 3. Benchmark several tasks, several runs, two repository sizes.
 4. Use it on a real project for a week before adding features.

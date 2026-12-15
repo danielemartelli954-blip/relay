@@ -53,6 +53,7 @@ class Fact(BaseModel):
     last_verified: datetime = Field(default_factory=now)
     confidence: Level = "medium"
     dependencies: list[str] = Field(default_factory=list)
+    retired: bool = False  # set aside by a person: kept, but no longer given to sessions
 
 
 class EventType(str, Enum):
@@ -97,6 +98,38 @@ class Decision(BaseModel):
     commit: str | None = None
     made_at: datetime = Field(default_factory=now)
     evidence: list[SourceRef] = Field(default_factory=list)
+
+
+class Activity(BaseModel):
+    """Something done to the memory itself. Stored apart from events, so older Relay still reads the state."""
+
+    id: str
+    timestamp: datetime = Field(default_factory=now)
+    category: Literal["handoff", "verification"]
+    description: Text
+
+
+class Attempt(BaseModel):
+    """An approach that was tried, and what it taught. Kept so nobody repeats a known failure."""
+
+    id: str
+    timestamp: datetime = Field(default_factory=now)
+    approach: Text
+    outcome: Literal["failed", "worked", "partial"] = "failed"
+    lesson: Text = ""
+    files: list[str] = Field(default_factory=list)
+
+
+class Checkpoint(BaseModel):
+    """A short, durable note of where work stands. Not a transcript."""
+
+    id: str
+    timestamp: datetime = Field(default_factory=now)
+    note: Text
+    next_task: str | None = None
+    open_tasks: int = 0
+    events: int = 0  # how many events existed: the next checkpoint counts changes from here
+    changed: list[str] = Field(default_factory=list)
 
 
 class FileRef(BaseModel):

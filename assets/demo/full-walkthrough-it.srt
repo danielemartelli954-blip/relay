@@ -43,57 +43,73 @@ Un piccolo file da passare: chi lo riceve lo controlla sul suo codice.
 Oppure un documento leggibile per le persone.
 
 12
-00:01:29,128 --> 00:01:37,118
-Dove eravamo? La sessione successiva parte da un breve riassunto.
+00:01:29,128 --> 00:01:41,500
+Basta scrivere relay: a che punto è il progetto e cosa fare dopo.
 
 13
-00:01:37,118 --> 00:01:45,186
-La storia del progetto e il resoconto di un periodo.
+00:01:41,500 --> 00:01:55,478
+Prima di modificare: decisioni da rispettare, tentativi falliti, chi importa il file, quali test.
 
 14
-00:01:45,186 --> 00:01:52,556
-Numeri onesti: stime di testo, dichiarate come tali.
+00:01:55,478 --> 00:02:02,198
+Un checkpoint breve di dove sei arrivato, non una trascrizione.
 
 15
-00:01:52,556 --> 00:02:06,561
-Più progetti insieme: chi usa ciò che cambi.
+00:02:02,198 --> 00:02:28,798
+La stessa memoria nel browser, solo in locale: panoramica, inbox, grafo, lezioni, contesto.
 
 16
-00:02:06,561 --> 00:02:18,436
-Le rinomine si vedono in anteprima, si applicano solo su richiesta.
+00:02:28,798 --> 00:02:36,788
+Dove eravamo? La sessione successiva parte da un breve riassunto.
 
 17
-00:02:18,436 --> 00:02:32,437
-Si aggiorna da solo, in locale, senza chiamate all'IA.
+00:02:36,788 --> 00:02:44,856
+La storia del progetto e il resoconto di un periodo.
 
 18
-00:02:32,437 --> 00:02:39,299
-Hook Git e impostazioni, sempre in anteprima.
+00:02:44,856 --> 00:02:52,226
+Numeri onesti: stime di testo, dichiarate come tali.
 
 19
-00:02:39,299 --> 00:02:50,741
-Copia, ripristino e controllo dello stato.
+00:02:52,226 --> 00:03:06,231
+Più progetti insieme: chi usa ciò che cambi.
 
 20
-00:02:50,741 --> 00:02:54,761
-Uscire è facile: elenca cosa cancellerebbe e aspetta.
+00:03:06,231 --> 00:03:18,106
+Le rinomine si vedono in anteprima, si applicano solo su richiesta.
 
 21
-00:02:54,761 --> 00:03:02,131
-Collega il tuo agente: nulla viene scritto senza il tuo sì.
+00:03:18,106 --> 00:03:32,107
+Si aggiorna da solo, in locale, senza chiamate all'IA.
 
 22
-00:03:02,131 --> 00:03:10,631
-Funziona con Claude Code (provato), Codex (non provato) e qualsiasi terminale.
+00:03:32,107 --> 00:03:38,969
+Hook Git e impostazioni, sempre in anteprima.
 
 23
-00:03:10,631 --> 00:03:18,631
-Niente API di IA, nessuna rete, non esegue il codice, non fa commit né push.
+00:03:38,969 --> 00:03:50,411
+Copia, ripristino e controllo dello stato.
 
 24
-00:03:18,631 --> 00:03:29,631
-Tutto Relay: memoria, continuità, codice, mesh, autopilot, cura.
+00:03:50,411 --> 00:03:54,431
+Uscire è facile: elenca cosa cancellerebbe e aspetta.
 
 25
-00:03:29,631 --> 00:03:36,631
+00:03:54,431 --> 00:04:01,801
+Collega il tuo agente: nulla viene scritto senza il tuo sì.
+
+26
+00:04:01,801 --> 00:04:10,301
+Funziona con Claude Code (provato), Codex (non provato) e qualsiasi terminale.
+
+27
+00:04:10,301 --> 00:04:18,301
+Niente API di IA, nessuna rete, non esegue il codice, non fa commit né push.
+
+28
+00:04:18,301 --> 00:04:29,301
+Tutto Relay: memoria, continuità, codice, mesh, autopilot, cura.
+
+29
+00:04:29,301 --> 00:04:36,301
 Relay. Locale, open source, pre-release. Non ancora su PyPI.
