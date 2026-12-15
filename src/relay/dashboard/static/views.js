@@ -12,7 +12,8 @@ const table = (heads, body) => h("table", { class: "stack" }, h("thead", {}, h("
 
 const noProjects = () => empty("No project yet",
   h("p", {}, "Relay shows the projects initialized on this computer. In a project folder, run:"),
-  h("pre", {}, "relay init"), h("p", { class: "muted" }, "Then reload this page. Nothing here is sample data."));
+  h("pre", {}, "relay init"), h("p", { class: "muted" }, "Then reload this page. Nothing here is sample data."),
+  h("p", {}, h("a", { href: "#/guide" }, "New to Relay? Open the step-by-step guide.")));
 
 // Run a change, say so, and redraw from the stored state.
 async function change(app, name, args, message, project) {
@@ -812,4 +813,49 @@ async function sessions(app) {
   ];
 }
 
-export const VIEWS = { overview, inbox, projects, project, sessions, memory, tasks, decisions, lessons, insights, mesh, knowledge, replay, timeline, handoffs, context, system };
+// ----- guide: the whole skill, step by step; progress from the current project's stored state -----
+function copyable(command) {
+  const copy = h("button", { class: "btn", "aria-label": `Copy: ${command}` }, "Copy");
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(command.replace(/\s+#.*$/, ""));
+      toast("Copied");
+    } catch {
+      toast("Copy is not allowed here: select the text instead", true);
+    }
+  });
+  return h("div", { class: "row command" }, h("pre", { class: "grow" }, command), copy);
+}
+
+async function guide(app) {
+  const p = app.project;
+  const r = await api(`/api/guide${p ? `?id=${p.id}` : ""}`);
+  const counted = r.steps.filter((s) => s.check && r.progress[s.check]);
+  const done = counted.filter((s) => r.progress[s.check].done).length;
+  const anchors = {};
+  const toc = h("ol", { class: "toc" }, r.steps.map((s) => h("li", {},
+    h("button", { class: "linklike", onclick: () => anchors[s.id]?.scrollIntoView({ behavior: "smooth", block: "start" }) }, s.title),
+    s.check && r.progress[s.check] ? [" ", chip(r.progress[s.check].done ? "done" : "not yet", r.progress[s.check].done ? "ok" : "")] : null)));
+  const chapter = (s, i) => {
+    const state = s.check ? r.progress[s.check] : null;
+    const node = h("section", { class: "panel guide-step", id: `guide-${s.id}`, tabindex: "-1" },
+      h("h2", {}, `${i + 1}. ${s.title} `, state ? chip(state.done ? "done in this project" : "not yet in this project", state.done ? "ok" : "") : null),
+      h("p", {}, s.why),
+      state ? h("p", { class: "small muted" }, state.detail) : null,
+      s.say.length ? [h("h3", {}, "Say or type to your agent"), rows(s.say.map((x) => h("li", { class: "mono" }, x)))] : null,
+      s.run.length ? [h("h3", {}, s.terminal ? "Type in a terminal" : "What it runs (you can type these too)"), s.run.map(copyable)] : null,
+      h("h3", {}, "What you will see"), h("p", {}, s.see),
+      s.links.length ? h("p", { class: "small" }, "In the dashboard: ", s.links.map(([route, label], k) => [k ? " · " : "", h("a", { href: `#/${route}` }, label)])) : null,
+      s.skill ? h("p", { class: "small muted" }, `Skill section: ${s.skill}`) : null);
+    anchors[s.id] = node;
+    return node;
+  };
+  return [head("Guide", `Everything the Relay skill does, in order. Relay ${r.version}. The page runs nothing: it shows what to say to your agent or type in a terminal.`),
+    p ? h("p", {}, `Progress in ${r.project || p.name}, read from its stored state: `, h("strong", {}, `${done} of ${counted.length}`), " steps done.")
+      : h("p", { class: "muted" }, "No project yet: progress appears once a project is initialized with relay init."),
+    panel("Contents", toc),
+    r.steps.map(chapter),
+    h("p", { class: "small muted" }, "Full command list: docs/CLI_REFERENCE.md. Installation problems: docs/INSTALLATION.md.")];
+}
+
+export const VIEWS = { overview, inbox, projects, project, sessions, guide, memory, tasks, decisions, lessons, insights, mesh, knowledge, replay, timeline, handoffs, context, system };

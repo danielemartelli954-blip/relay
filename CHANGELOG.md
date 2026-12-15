@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- `install.py`: one-command installer using only Python's standard library. Uses pipx, uv or a private environment; `--add-to-path`, `--uninstall`, `--dry-run`; explains Python, pip, venv, network and PATH failures and links to the matching fix.
+- docs/INSTALLATION.md rewritten: the short way per system, other ways, update, uninstall, and a section for every known installation problem, each marked as reproduced, sourced or described.
+- `relay doctor` checks that the `relay` on PATH is this version, that every dependency loads, that the dashboard files are present, that Relay's settings folder is writable and that SQLite supports WAL, with the command that fixes each problem for your system.
+- Dashboard: Guide page, a step-by-step tutorial of the whole skill with progress from the project's stored state. Linked from the "No project yet" screen.
+- CI: an `install` job on Windows, macOS and Linux runs install.py with each method and checks the wheel's contents.
+
 ## 0.4.0 (2026-12-16, not on PyPI)
 
 ### Added

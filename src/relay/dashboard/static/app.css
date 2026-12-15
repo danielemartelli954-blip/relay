@@ -169,3 +169,12 @@ dialog.palette { margin-top: 12vh; padding: var(--s3); }
 .graph [role="button"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 input[type="range"] { flex: 1; min-width: 200px; }
 dialog form > p { white-space: pre-line; max-height: 50vh; overflow: auto; }
+
+/* guide */
+.toc { margin: 0; padding-left: var(--s4); display: grid; gap: var(--s1); }
+.linklike { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font: inherit; text-align: left; }
+.linklike:hover { text-decoration: underline; }
+.guide-step { scroll-margin-top: var(--s4); }
+.guide-step h3 { margin: var(--s3) 0 var(--s2); font-size: 0.95em; }
+.command { margin-bottom: var(--s2); flex-wrap: nowrap; align-items: stretch; }
+.command pre { max-height: none; }

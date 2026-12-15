@@ -7,6 +7,7 @@ const NAV = [
   ["Workspace", [["projects", "Projects"], ["sessions", "Sessions"], ["timeline", "Activity"], ["replay", "Replay"]]],
   ["Project intelligence", [["memory", "Memory"], ["tasks", "Tasks"], ["decisions", "Decisions"], ["lessons", "Lessons"], ["knowledge", "Knowledge graph"], ["insights", "Insights"], ["mesh", "Mesh"]]],
   ["Continuity", [["handoffs", "Handoffs"], ["context", "Context Inspector"]]],
+  ["Help", [["guide", "Guide"]]],
   ["Settings", [["system", "System"]]],
 ];
 

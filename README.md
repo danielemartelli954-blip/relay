@@ -20,8 +20,8 @@ Your next AI coding session reads a short brief instead of rediscovering everyth
 <p align="center"><a href="#installation"><b>Get started</b></a> · <a href="assets/demo/short-demo.mp4"><b>Watch the demo</b></a> · <a href="docs/CLI_REFERENCE.md"><b>CLI reference</b></a></p>
 
 ```
-pip install .     # from a copy of this repository
-relay init        # in your project
+py install.py --add-to-path        # Windows   (python3 install.py --add-to-path on macOS and Linux)
+relay init                         # in your project, from a new terminal
 ```
 
 <p align="center"><img alt="Relay recording a project, listing changes and writing a brief for the next session" src="assets/demo/relay-demo.gif" width="800"><br>
@@ -86,14 +86,17 @@ Status comes only from reported events: a silent session is "stale", not "finish
 
 ## Installation
 
-Relay is **not on PyPI yet**. You need Python 3.11+ and, ideally, Git.
+Relay is **not on PyPI yet**. You need Python 3.11 or newer; git is optional.
 
-```
-pip install .
-relay doctor
-```
+| | Windows (PowerShell) | macOS and Linux |
+|---|---|---|
+| Get the installer | `Invoke-WebRequest https://raw.githubusercontent.com/danielemartelli954-blip/relay/main/install.py -OutFile install.py` | `curl -fsSL https://raw.githubusercontent.com/danielemartelli954-blip/relay/main/install.py -o install.py` |
+| Install | `py install.py --add-to-path` | `python3 install.py --add-to-path` |
+| Check, in a new terminal | `relay doctor` | `relay doctor` |
 
-Steps for Windows, macOS, Linux, Claude Code and Codex: [docs/INSTALLATION.md](docs/INSTALLATION.md).
+In a copy of this repository, skip the first line. The installer uses pipx or uv if you have them, never needs administrator rights,
+and explains what to do when something fails. Every known installation problem and its fix, pipx and uv commands, updating and uninstalling:
+[docs/INSTALLATION.md](docs/INSTALLATION.md).
 
 ## Quick start
 
@@ -116,6 +119,7 @@ Five-minute guide: [docs/QUICKSTART.md](docs/QUICKSTART.md).
 - **Knowledge graph and Mesh:** memory linked to files, and which project uses which.
 - **Lessons and preflight:** what was tried before, checkpoints, and what to know before changing a file.
 - **Sessions:** live and ended sessions with their task, scope, claims and true status, conflicts with evidence, and the coordination log; release a claim, mark a conflict handled or a session ended.
+- **Guide:** every part of the Relay skill step by step, what to say to your agent and what it runs, with this project's progress read from its stored state.
 - **Context Inspector, Handoffs, Replay, Insights, System:** the exact next brief, handoffs to create, check, keep and import, the recorded history step by step, honest counts, and `relay doctor` with integrations.
 
 Before a change and between sessions:

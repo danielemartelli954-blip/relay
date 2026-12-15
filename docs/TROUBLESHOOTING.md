@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Start with `relay doctor`.
+Start with `relay doctor`. Installation problems (Python, pip, PATH, proxies, Claude Code not finding relay, and more) each have a section in [INSTALLATION.md](INSTALLATION.md#if-something-goes-wrong).
 
 | Message | What to do |
 |---|---|

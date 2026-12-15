@@ -482,7 +482,8 @@ def doctor():
     typer.echo(f"Relay {__version__}, Python {platform.python_version()}, {platform.system()} {platform.release()}")
     line(sys.version_info >= (3, 11), "Python 3.11 or newer", "install a newer Python")
     line(bool(shutil.which("git")), "git available", "install git (Relay works without it, with less history)")
-    line(bool(shutil.which("relay")), "relay on PATH (hooks and Skills need it)", "install with pipx or uv tool install")
+    for check in _install_checks():
+        line(*check)
     found = [str(p) for p in (_codex_skill_path(False), _codex_skill_path(True)) if p.exists()]
     typer.echo(f"info Codex skill installed: {'yes' if found else 'no (relay codex-skill)'}")
     typer.echo(f"info Claude Code: {'found' if shutil.which('claude') else 'not found'}")
@@ -502,6 +503,66 @@ def doctor():
             line(False, str(error))
     if problems:
         raise typer.Exit(1)
+
+
+def _install_checks() -> list[tuple]:
+    """Installation problems doctor can see for itself. Each fix names the command for this system."""
+    import importlib
+    import sqlite3
+    import subprocess
+    import sysconfig
+    import tempfile
+    checks = []
+    windows = os.name == "nt"
+    scripts = sysconfig.get_path("scripts") or str(Path(sys.executable).parent)
+    found = shutil.which("relay")
+    if not found:
+        fix = (f"add {scripts} to PATH: [Environment]::SetEnvironmentVariable('Path', "
+               f"[Environment]::GetEnvironmentVariable('Path','User') + ';{scripts}', 'User'), then open a new terminal"
+               if windows else f"add {scripts} to PATH (for example in ~/.bashrc or ~/.zshrc: export PATH=\"{scripts}:$PATH\"), "
+               "then open a new terminal; or run: python3 install.py --add-to-path")
+        checks.append((False, "relay on PATH (hooks and skills need it)", fix))
+    else:
+        try:
+            other = subprocess.run([found, "--version"], capture_output=True, text=True, timeout=30).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            other = ""
+        same = other == f"relay {__version__}"
+        checks.append((same, f"relay on PATH is this version ({found})",
+                       f"it reports '{other or 'nothing'}': an older copy comes first on PATH. Remove it (pipx uninstall "
+                       f"project-relay, uv tool uninstall project-relay or pip uninstall project-relay), then reinstall"))
+    missing = []
+    for module in ("tree_sitter", "tree_sitter_python", "tree_sitter_javascript", "tree_sitter_typescript",
+                   "tree_sitter_go", "tree_sitter_rust", "tree_sitter_java", "pydantic", "watchdog", "psutil"):
+        try:
+            importlib.import_module(module)
+        except Exception:  # a broken binary raises more than ImportError
+            missing.append(module)
+    checks.append((not missing, "dependencies load", f"{', '.join(missing)} failed to load: reinstall with "
+                   f"{'py' if windows else 'python3'} install.py (Python 3.11 to 3.14 from python.org has ready-made packages)"))
+    static = Path(__file__).resolve().parent / "dashboard" / "static" / "index.html"
+    checks.append((static.is_file(), "dashboard files present", "the install is incomplete: reinstall Relay"))
+    home = services.trusted_file().parent
+    try:
+        home.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=home):
+            pass
+        writable = True
+    except OSError:
+        writable = False
+    checks.append((writable, f"Relay's settings folder is writable ({home})",
+                   "give your user write access to it, or set RELAY_HOME to a folder you own"))
+    try:
+        with tempfile.TemporaryDirectory() as folder:
+            db = sqlite3.connect(Path(folder) / "probe.db")
+            mode = db.execute("PRAGMA journal_mode=WAL").fetchone()[0]
+            db.close()
+        wal = mode == "wal"
+    except sqlite3.Error:
+        wal = False
+    checks.append((wal, "SQLite supports WAL (needed for sessions working at once)",
+                   "use Python from python.org or your system's standard package"))
+    return checks
 
 
 def _version(value: bool):

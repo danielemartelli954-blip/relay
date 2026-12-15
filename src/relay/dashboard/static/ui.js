@@ -35,6 +35,7 @@ const PATHS = {
   collapse: "M15 6l-6 6 6 6",
   relay: "M5 8h10l-3-3M19 16H9l3 3",
   star: "M12 4l2.4 5 5.6.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.6-.8z",
+  guide: "M5 4h9a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h9M9 8h5",
   sessions: "M12 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0M12 12m-6 0a6 6 0 1 0 12 0a6 6 0 1 0-12 0M12 12L18 6",
 };
 export function icon(name) {

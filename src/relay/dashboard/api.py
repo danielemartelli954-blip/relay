@@ -387,6 +387,18 @@ class Dashboard:
             found.append({"root": str(root), "projects": projects[:50], "uses": uses[:2000], "signatures": signatures})
         return found
 
+    # ----- the tutorial: works with no project at all -----
+    def guide(self, pid: str | None) -> dict:
+        from .. import guide
+        relay = None
+        if pid:
+            try:
+                relay = self.relay(pid)
+            except (NotFound, ValueError):
+                relay = None
+        return {"version": __version__, "steps": guide.STEPS, "progress": guide.progress(relay),
+                "project": str(relay.root.name) if relay else None}
+
     # ----- coordination: the radar reads .relay/coord.db through relay.coord, never its own copy -----
     def radar(self, pid: str) -> dict:
         from ..coord import Coord

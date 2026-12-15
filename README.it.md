@@ -9,10 +9,19 @@ La sessione successiva legge un breve riassunto invece di riscoprire tutto. Non 
 
 ## Avvio rapido
 
-Non è ancora su PyPI. Serve Python 3.11 o superiore. Da una copia del repository:
+Non è ancora su PyPI. Serve Python 3.11 o superiore (git non è necessario).
+
+| | Windows (PowerShell) | macOS e Linux |
+|---|---|---|
+| Scarica l'installer | `Invoke-WebRequest https://raw.githubusercontent.com/danielemartelli954-blip/relay/main/install.py -OutFile install.py` | `curl -fsSL https://raw.githubusercontent.com/danielemartelli954-blip/relay/main/install.py -o install.py` |
+| Installa | `py install.py --add-to-path` | `python3 install.py --add-to-path` |
+| Controlla, in un terminale nuovo | `relay doctor` | `relay doctor` |
+
+Da una copia del repository salta la prima riga. L'installer usa pipx o uv se li hai, non chiede permessi di amministratore e, se qualcosa va storto, dice cosa fare. Tutti i problemi di installazione noti e come risolverli (in inglese): [docs/INSTALLATION.md](docs/INSTALLATION.md).
+
+Poi, in un progetto:
 
 ```
-pip install .
 relay init
 relay task "Cosa resta da fare" --priority high
 relay update
@@ -26,7 +35,7 @@ relay share --summary "A che punto è il progetto"
 
 ## Dashboard
 
-`relay dashboard` apre nel browser una vista locale della stessa memoria: Inbox con ciò che va ricontrollato e perché, progetti, fatti (confermabili e modificabili), decisioni e task con le loro fonti, grafo della conoscenza, mesh, attività e replay, handoff (creati, controllati, conservati e importati), lezioni e checkpoint, il preflight prima di una modifica, statistiche, diagnostica, e il contesto esatto che riceverà la prossima sessione. Ascolta solo su `127.0.0.1`. Vedi [docs/DASHBOARD.md](docs/DASHBOARD.md) (in inglese).
+`relay dashboard` apre nel browser una vista locale della stessa memoria. La pagina **Guide** spiega passo per passo tutta la skill (cosa dire all'agente e quali comandi esegue) e mostra i progressi del progetto letti dai suoi dati reali. Contiene anche: Inbox con ciò che va ricontrollato e perché, progetti, fatti (confermabili e modificabili), decisioni e task con le loro fonti, grafo della conoscenza, mesh, attività e replay, handoff (creati, controllati, conservati e importati), lezioni e checkpoint, il preflight prima di una modifica, statistiche, diagnostica, e il contesto esatto che riceverà la prossima sessione. Ascolta solo su `127.0.0.1`. Vedi [docs/DASHBOARD.md](docs/DASHBOARD.md) (in inglese).
 
 Altri comandi utili:
 
