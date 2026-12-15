@@ -28,7 +28,10 @@ def run(*command, check=True, cwd=None):
     return done
 
 
-out = run(sys.executable, ROOT / "install.py", "--method", method, "--add-to-path").stdout
+extra = sys.argv[2:]  # e.g. --dir for a local trial; CI passes nothing
+local = "--local" in extra  # local trial: no PATH change, no PATH check
+extra = [a for a in extra if a != "--local"]
+out = run(sys.executable, ROOT / "install.py", "--method", method, *([] if local else ["--add-to-path"]), *extra).stdout
 line = next(x for x in out.splitlines() if x.startswith("Installed: "))
 exe = Path(line.split(" at ", 1)[1].strip())
 assert exe.is_file(), exe
@@ -36,15 +39,16 @@ version = run(exe, "--version").stdout.strip()
 assert version == f"relay {__import__('tomllib').loads((ROOT / 'pyproject.toml').read_text())['project']['version']}", version
 
 folder = str(exe.parent)
-if install.on_path(folder):
+if local or install.on_path(folder):
     pass  # already on PATH on this machine: nothing to add
 elif windows:
     import winreg
     with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as key:
-        assert folder in winreg.QueryValueEx(key, "Path")[0].split(";"), "user PATH not updated"
+        parts = [os.path.normcase(os.path.normpath(p)) for p in winreg.QueryValueEx(key, "Path")[0].split(";") if p]
+        assert os.path.normcase(os.path.normpath(folder)) in parts, "user PATH not updated"
 else:
     rc = [Path.home() / n for n in (".bashrc", ".zshrc")]
-    assert any(p.exists() and install.MARK in p.read_text() for p in rc), "no PATH line written"
+    assert any(p.exists() and f'export PATH="{folder}:' in p.read_text() for p in rc), "no PATH line written"
 
 env = dict(os.environ, PATH=folder + os.pathsep + os.environ["PATH"])
 with tempfile.TemporaryDirectory() as tmp:
@@ -60,6 +64,6 @@ with tempfile.TemporaryDirectory() as tmp:
     assert init.returncode == 0, init.stdout + init.stderr
     assert (project / ".relay" / "state.db").is_file()
 
-run(sys.executable, ROOT / "install.py", "--method", method, "--uninstall")
+run(sys.executable, ROOT / "install.py", "--method", method, "--uninstall", *extra)
 assert not exe.exists(), f"{exe} still there after uninstall"
 print(f"install.py --method {method}: ok", flush=True)

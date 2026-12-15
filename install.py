@@ -222,7 +222,7 @@ def add_to_path(folder, dry):
         return
     rc = os.path.expanduser("~/.zshrc" if shell == "zsh" else "~/.bashrc")
     existing = open(rc).read() if os.path.exists(rc) else ""
-    if MARK not in existing:
+    if 'export PATH="{0}:'.format(folder) not in existing:
         with open(rc, "a") as handle:
             handle.write('\n{0}\nexport PATH="{1}:$PATH"\n'.format(MARK, folder))
     say("  Added {0} to PATH in {1}.".format(folder, rc))

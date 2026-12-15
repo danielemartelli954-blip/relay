@@ -205,7 +205,7 @@ Described; Codex support is not tested. `relay codex-skill --write` writes `~/.a
 
 ### Dashboard: the port is in use
 
-Relay prints (reproduced): `relay: cannot listen on port 8787 (...): try relay dashboard --port 0`. Another program uses the port; `--port 0` picks a free one.
+Relay prints (reproduced, with the port you asked for and the system's reason in your language): `relay: cannot listen on port 8798 (...): try relay dashboard --port 0`. Another program uses the port; `--port 0` picks a free one.
 
 ### Dashboard: no browser opens
 
