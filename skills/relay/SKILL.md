@@ -5,7 +5,7 @@ description: Use when the user types /relay, asks to save or hand off where a pr
 
 # relay
 
-Uses the `relay` command, run from the project root. If it is not found, tell the user to install it with `pipx install <path or repository of this plugin>` and stop.
+Uses the `relay` command, run from the project root. If it is not found, tell the user to install it (`py install.py --add-to-path` on Windows, `python3 install.py --add-to-path` elsewhere; see docs/INSTALLATION.md) and stop. If they just installed it, the terminal or this app was opened before: they must reopen it.
 
 ## Three things the user asks for
 
