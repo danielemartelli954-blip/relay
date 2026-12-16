@@ -265,6 +265,20 @@ def test_recover_without_any_checkpoint_says_so(project):
     assert report["checkpoint"] is None and any("no checkpoint yet" in u for u in report["uncertain"])
 
 
+def test_after_compaction_the_sessions_own_checkpoint_is_shown(project):
+    """Found in a real Claude Code session: the brief after /compact opened on Relay's automatic checkpoint, so the
+    note the agent had saved was not shown, and the agent was listed as another session."""
+    def hook(event, **data):
+        return CliRunner().invoke(app, ["hook", event], input=json.dumps({"session_id": "cc-7", "cwd": str(project),
+                                                                          **data})).output
+    hook("session-start", source="startup")
+    run("checkpoint", "read coord.py", "--next", "read cli_coord.py", "--session", "cc-7")
+    hook("pre-compact", trigger="manual")
+    out = hook("session-start", source="compact")
+    assert "pre_compact" in out and "Last checkpoint written by a session: c1" in out and "Next actions: read cli_coord.py" in out
+    assert "Other session: claude-code cc-7" not in out
+
+
 def test_hooks_register_track_status_checkpoint_and_end(project):
     def hook(event, **data):
         result = CliRunner().invoke(app, ["hook", event], input=json.dumps({"session_id": "cc-1", "cwd": str(project),

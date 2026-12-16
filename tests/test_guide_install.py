@@ -180,3 +180,22 @@ def test_audit_skips_decisions_in_bundled_examples(tmp_path, monkeypatch):
     brief = CliRunner().invoke(app, ["brief"]).output
     assert "Store state in SQLite" in brief and "real work" in brief
     assert "cents" not in brief and "demo only" not in brief
+
+
+def test_coordination_benchmark_measures_real_cases(monkeypatch):
+    """A small part of `relay benchmark coordination`, run for real: the full suite takes about two minutes."""
+    import tempfile
+
+    from relay import bench_coord
+    monkeypatch.setattr(bench_coord, "SCENARIOS", [s for s in bench_coord.SCENARIOS
+                                                   if s[0] in ("same file claimed by both", "different ports")])
+    bench = bench_coord.Bench(Path(tempfile.mkdtemp(prefix="relay-bench-test-")))
+    found = bench_coord.detection(bench, trials=1)
+    assert [row["correct"] for row in found["scenarios"]] == [True, True]
+    assert (found["true_positives"], found["false_positives"], found["missed"]) == (1, 0, 0)
+    root = bench.project("simulated")
+    sid = bench.session(root, "check")
+    assert bench.json(root, "session", "show", sid)["simulated"] is True
+    assert bench_coord.recovery(bench)["exact_match"]
+    assert bench_coord.handoff(bench)["correct"]
+    assert CliRunner().invoke(app, ["benchmark", "nonsense"]).exit_code != 0

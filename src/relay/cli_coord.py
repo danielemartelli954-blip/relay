@@ -90,9 +90,10 @@ def register(app: typer.Typer, command) -> None:
               session_id: str = typer.Option(None, "--id", help="The provider's own session id, if it has one"),
               task: str = typer.Option(None, help="What this session is working on"),
               scope: list[str] = typer.Option(None, "--scope", help="Path or glob it will change; repeat"),
+              simulated: bool = typer.Option(False, "--simulated", help="Mark it as a test or demo session"),
               json_out: bool = typer.Option(False, "--json")):
         """Register a session (or refresh one that exists)."""
-        session, created = Coord(Path.cwd()).register(provider, session_id, task, scope)
+        session, created = Coord(Path.cwd()).register(provider, session_id, task, scope, simulated=simulated)
         if json_out:
             typer.echo(json.dumps({**session.model_dump(mode="json"), "created": created}))
             return
@@ -421,7 +422,7 @@ def hook(event: str, relay: Relay, data: dict) -> None:
         for c in coord.conflicts()[:3]:
             typer.echo(f"Coordination warning [{c.severity}]: {c.explanation}")
         if source == "compact":
-            report = recovery.recover(relay, coord=coord)
+            report = recovery.recover(relay, coord=coord, me=sid)
             typer.echo("\n" + recovery.brief(report)[:2500])
     elif event == "prompt":
         _touch_or_register(coord, sid, "active", adapter, caps, "UserPromptSubmit")

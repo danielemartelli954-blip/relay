@@ -40,12 +40,17 @@ Is it running, and what did it do last.
 Copy the state, to keep it or move it to another machine.
 - `--output` Default: .relay/backups/
 
-## `relay benchmark`
-Compare reading every file with reading the handoff.
+## `relay benchmark [suite]`
+Compare reading every file with reading the handoff; or `relay benchmark coordination`.
+- `suite` coordination: measure the coordination layer on a synthetic project
 - `--quick`
 - `--full`
 - `--verify` Also check the handoff against the code.
 - `--report` Write a Markdown report to this path.
+- `--trials` coordination: trials per case. Default: 3
+- `--json` coordination: print the measurements as JSON
+
+`relay benchmark coordination` creates a synthetic project in a temporary folder, runs the real `relay` command in a new process for every step, with sessions marked simulated, and deletes the folder at the end. It measures conflict detection against fixed expected results, claims at the same moment under the strict policy, the event log under concurrent writers, time per command and hook, recovery after a checkpoint and stale-handoff detection. It runs no agent, estimates nothing and gives no overall score. About two minutes with 3 trials.
 
 ## `relay block <task_id>`
 Say why a task cannot move.
@@ -225,7 +230,7 @@ Sessions on this project with task, branch, worktree, scope, status (and where i
 - `--json` Machine-readable output
 
 ### `relay session start|show|status|end`
-- `start --provider <name> [--id <provider's id>] [--task "..."] [--scope <path or glob>]... [--json]` registers or refreshes a session and prints its id.
+- `start --provider <name> [--id <provider's id>] [--task "..."] [--scope <path or glob>]... [--simulated] [--json]` registers or refreshes a session and prints its id. `--simulated` marks a test or demo session.
 - `show <id> [--json]` declared work, claims, checkpoints, recent events and conflicts. No conversation content.
 - `status [<id>] [starting|active|idle|waiting_for_approval|paused] [--json]` a heartbeat, optionally with a new status.
 - `end [<id>] [--completed] [--by-user]` ends the session and releases its claims.

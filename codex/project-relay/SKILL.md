@@ -1,6 +1,6 @@
 ---
 name: project-relay
-description: Use when the user types $project-relay, asks to save or hand off where a project stands, is about to end a session, or wants to pick up earlier work from another session, person or assistant.
+description: Use in a project that uses Relay whenever the user wants to resume or pick up work ("let's pick up", "where were we", "riprendiamo", "continuiamo", "what do I do now?"), save where things stand ("save everything", "salva tutto"), hand off, check before changing a file, ask why code is there or what depends on it, or types $project-relay. Also before ending a session.
 ---
 
 # relay
@@ -12,7 +12,7 @@ Uses the `relay` command, run from the project root. If it is not found, tell th
 The user does not need to know Relay's commands. Match what they say, in any language, then run the commands yourself.
 
 - **Resume** (`$project-relay`, "let's pick up", "what do I do now?"): `relay resume`, then `relay brief`. Before you repeat an approach, `relay lessons "<words>"` shows what was already tried.
-- **Save** ("save everything"): `relay update`, then record only what happened in this session: `relay fact`, `relay decision`, `relay task`, `relay done --tested` (only if you really checked), `relay attempt "<what you tried>" --outcome failed --lesson "<what it taught>" --file <file>` for an approach that did not work, then `relay checkpoint "<where things stand, one line>"`. Say what you recorded.
+- **Save** ("save everything"): `relay update`, then record what this session learned or changed that the next session would need, and nothing already recorded (`relay brief` shows what is): what you verified by reading the code is a `relay fact "<one sentence>" --file <file>` even if no code changed; then `relay decision`, `relay task`, `relay done --tested` (only if you really checked), `relay attempt "<what you tried>" --outcome failed --lesson "<what it taught>" --file <file>` for an approach that did not work, then `relay checkpoint "<where things stand, one line>"`. Say what you recorded.
 - **Handoff** ("prepare a handoff"): save first, then `relay share --summary "..."` and give the path it prints.
 
 Also: "what changed?" is `relay update --dry-run`; "why is this code here?" is `relay why <file>:<line>`; "check the dependencies" is `relay impact <file>`; before a significant change to a file, run `relay preflight <file>` and respect the decisions and past failures it lists; for a visual view, ask the user to run `relay dashboard` in their own terminal.

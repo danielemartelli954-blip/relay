@@ -27,7 +27,11 @@ def checkpoints(relay: Relay) -> tuple[list[Checkpoint], list[str]]:
     return good, bad
 
 
-def recover(relay: Relay, checkpoint_id: str | None = None, coord=None) -> dict:
+AUTOMATIC = ("pre_compact", "session_end")
+
+
+def recover(relay: Relay, checkpoint_id: str | None = None, coord=None, me: str | None = None) -> dict:
+    """`me` is the session asking: it is not listed among the other sessions."""
     found, damaged = checkpoints(relay)
     if checkpoint_id:
         chosen = next((c for c in found if c.id == checkpoint_id), None)
@@ -40,6 +44,11 @@ def recover(relay: Relay, checkpoint_id: str | None = None, coord=None) -> dict:
     report = {"checkpoint": chosen.model_dump(mode="json", exclude={"files"}) if chosen else None,
               "damaged_checkpoints": damaged, "commit_then": chosen.commit if chosen else None,
               "commit_now": relay.commit(), "branch": _git(relay.root, "rev-parse", "--abbrev-ref", "HEAD")}
+    # A checkpoint Relay saved by itself (before compaction, at session end) says nothing about the work: in a real
+    # session the agent's own note ("next: read cli_coord.py") was hidden behind it. Show the last one a session wrote.
+    written = [c for c in found if c.trigger not in AUTOMATIC and (chosen is None or found.index(c) < found.index(chosen))]
+    report["last_written"] = (written[-1].model_dump(mode="json", exclude={"files"})
+                              if chosen and chosen.trigger in AUTOMATIC and written else None)
     status = _git(relay.root, "status", "--porcelain")
     report["uncommitted"] = [line[3:] for line in (status or "").splitlines() if line[3:] and not line[3:].startswith(".relay")]
     if chosen and chosen.files:
@@ -74,7 +83,7 @@ def recover(relay: Relay, checkpoint_id: str | None = None, coord=None) -> dict:
     report["sessions"], report["conflicts"] = [], []
     if coord is not None:
         report["sessions"] = [f"{s.provider} {s.session_id} [{coord.observed(s)}] {s.current_task or 'no task declared'}"
-                              for s in coord.sessions()]
+                              for s in coord.sessions() if s.session_id != me]
         report["conflicts"] = [f"{c.severity}: {c.explanation}" for c in coord.conflicts()]
     report["known"], report["uncertain"] = known, uncertain
     return report
@@ -92,6 +101,14 @@ def brief(report: dict) -> str:
         for label, key in (("Done", "done"), ("In progress", "in_progress"), ("Next actions", "next_actions"),
                            ("Tests reported", "tests")):
             lines += [f"{label}: {x}" for x in c.get(key) or []]
+    w = report.get("last_written")
+    if w:
+        lines.append(f"Last checkpoint written by a session: {w['id']} ({local(w['timestamp']):%Y-%m-%d %H:%M}): {w['note']}")
+        for label, key in (("Objective", "objective"), ("Next", "next_task")):
+            if w.get(key):
+                lines.append(f"{label}: {w[key]}")
+        for label, key in (("Done", "done"), ("In progress", "in_progress"), ("Next actions", "next_actions")):
+            lines += [f"{label}: {x}" for x in w.get(key) or []]
     for label, key in (("Known", "known"), ("Uncertain", "uncertain"), ("Changed since", "changed"),
                        ("Added since", "added"), ("Deleted since", "deleted"), ("Uncommitted", "uncommitted"),
                        ("Open task", "open_tasks"), ("Check again", "doubtful_facts"), ("Failed before", "failures"),

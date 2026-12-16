@@ -276,10 +276,24 @@ def impact(file: str):
 
 
 @command
-def benchmark(quick: bool = typer.Option(False, "--quick"), full: bool = typer.Option(False, "--full"),
+def benchmark(suite: str = typer.Argument(None, help="coordination: measure the coordination layer on a synthetic project"),
+              quick: bool = typer.Option(False, "--quick"), full: bool = typer.Option(False, "--full"),
               verify: bool = typer.Option(False, "--verify", help="Also check the handoff against the code."),
-              report: str = typer.Option(None, help="Write a Markdown report to this path.")):
-    """Compare reading every file with reading the handoff."""
+              report: str = typer.Option(None, help="Write a Markdown report to this path."),
+              trials: int = typer.Option(3, help="coordination: trials per case"),
+              json_out: bool = typer.Option(False, "--json", help="coordination: print the measurements as JSON")):
+    """Compare reading every file with reading the handoff; or `relay benchmark coordination`."""
+    if suite is not None:
+        if suite != "coordination":
+            raise ValueError(f"unknown benchmark {suite}: the only one is coordination")
+        from . import bench_coord
+        typer.echo("Measuring on a synthetic project in a temporary folder (simulated sessions)...", err=True)
+        result = bench_coord.run(trials=max(1, trials))
+        text = bench_coord.markdown(result)
+        typer.echo(json.dumps(result, indent=2) if json_out else text)
+        if report:
+            _write(Path(report), text)
+        return
     relay = _ready()
     r = reports.benchmark(relay, full)
     lines = [f"files watched: {r['files']}", f"all watched files: about {r['all_files_tokens']} tokens",
@@ -802,11 +816,21 @@ def hook(event: str):
             return
         if event == "session-start":
             brief(level="tiny")
+            typer.echo(SESSION_START_GUIDE)
         elif event == "session-end":
             relay.update()
         cli_coord.hook(event, relay, data)
     except Exception as error:  # a hook must never break the session
         typer.echo(f"relay hook: {error}", err=True)
+
+
+# Printed by the SessionStart hook: in a real session the agent read the docs by itself instead of Relay's memory.
+SESSION_START_GUIDE = (
+    "This project keeps its memory in Relay (use the relay skill). When the user asks to resume or pick up "
+    "(\"let's pick up\", \"riprendiamo\", \"where were we?\"), run relay resume, then relay brief, before reading files. "
+    "To save (\"save everything\", \"salva tutto\"), run relay update, then record what this session learned or changed. "
+    "Before changing a file, run relay preflight <file>. Run one relay command at a time."
+)
 
 
 @command

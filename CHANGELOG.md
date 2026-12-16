@@ -8,6 +8,13 @@
 - `relay doctor` checks that the `relay` on PATH is this version, that every dependency loads, that the dashboard files are present, that Relay's settings folder is writable and that SQLite supports WAL, with the command that fixes each problem for your system.
 - Dashboard: Guide page, a step-by-step tutorial of the whole skill with progress from the project's stored state. Linked from the "No project yet" screen.
 - CI: an `install` job on Windows, macOS and Linux runs install.py with each method and checks the wheel's contents.
+- `relay benchmark coordination`: measures the coordination layer on a synthetic project with simulated sessions (conflict detection against fixed expected results, simultaneous claims under the strict policy, the event log under concurrent writers, time per command and hook, recovery, stale handoff). Real measurements only, no score. Results from one machine in docs/BENCHMARK.md.
+- `relay session start --simulated` marks a test or demo session.
+
+### Fixed (found in real Claude Code sessions)
+- Asked to resume ("riprendiamo il lavoro"), the agent read the docs itself instead of using Relay. The SessionStart hook now says when to run `relay resume` and `relay brief`, and the skill's description names resume and save phrases.
+- Asked to save, the agent recorded only a checkpoint. The skill now says to record what the session learned as facts, even when no code changed.
+- After compaction, the recovery brief opened on Relay's automatic "Before compaction" checkpoint and hid the note the agent had saved; it now also shows the last checkpoint a session wrote. The session itself is no longer listed as "Other session".
 
 ### Fixed (found by running Relay on its own repository)
 - Windows: a wildcard argument such as `--scope "docs/**"` was expanded into file names before Relay saw it, so the command failed. The `relay` command now receives it unchanged.
