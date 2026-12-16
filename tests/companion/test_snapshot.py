@@ -1,4 +1,5 @@
 """The companion's read-only view of a project, against the real engine and coordination code."""
+import pytest
 import json
 
 from typer.testing import CliRunner
@@ -74,3 +75,32 @@ def test_uninstall_keeps_project_memory(tmp_path, monkeypatch):
     result = CliRunner().invoke(app, ["companion", "uninstall"])
     assert result.exit_code == 0 and not (home / "settings.json").exists()
     assert (project / ".relay" / "state.db").read_bytes() == b"keep"
+
+
+def test_dashboard_companion_routes_need_the_token(tmp_path, monkeypatch):
+    import threading
+    import urllib.error
+    import urllib.request
+
+    from relay.dashboard.api import Dashboard
+    from relay.dashboard.server import Server
+
+    monkeypatch.setenv("RELAY_COMPANION_HOME", str(tmp_path))
+    server = Server(0, Dashboard(None, False))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://{server.host}"
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        for path in ("/api/companion", "/companion-viewer/preview.html"):
+            with pytest.raises(urllib.error.HTTPError) as refused:
+                opener.open(base + path, timeout=10)
+            assert refused.value.code in (401, 404)
+        cookie = {"Cookie": f"{server.cookie}={server.token}"}
+        reply = opener.open(urllib.request.Request(base + "/api/companion", headers=cookie), timeout=10)
+        assert "registered" in json.load(reply)
+        with pytest.raises(urllib.error.HTTPError) as outside:
+            opener.open(urllib.request.Request(base + "/companion-viewer/../package.json", headers=cookie), timeout=10)
+        assert outside.value.code == 404
+    finally:
+        server.shutdown()
+        server.server_close()

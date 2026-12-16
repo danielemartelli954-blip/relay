@@ -1,3 +1,4 @@
+import "./preview.css";
 /** Standalone 3D viewer: the same GLB and the same runtime as the desktop pet. */
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { Character } from "./pet/character.ts";

@@ -101,6 +101,43 @@ def processes() -> list[psutil.Process]:
     return found
 
 
+def launch(root: Path, hidden: bool = False) -> bool:
+    """Start the registered app for one project. False if it is already running."""
+    target = binary()
+    if not target:
+        raise ValueError("the companion app is not registered: relay companion install <path to relay-companion>")
+    if processes():
+        return False
+    args = [str(target), "--project", str(root)] + (["--hidden"] if hidden else [])
+    detached = {"creationflags": 0x00000008 | 0x00000200} if sys.platform == "win32" else {"start_new_session": True}
+    subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **detached)
+    return True
+
+
+def shut_down() -> bool:
+    """Close every running companion. False if none was running."""
+    running = processes()
+    for process in running:
+        process.terminate()
+    psutil.wait_procs(running, timeout=5)
+    return bool(running)
+
+
+def viewer_files() -> dict[str, Path]:
+    """The built 3D viewer, by served name. Empty unless companion-desktop was built in this checkout."""
+    dist = Path(__file__).resolve().parents[2] / "companion-desktop" / "dist"
+    if not (dist / "preview.html").is_file():
+        return {}
+    found = [dist / "preview.html", dist / "relay_companion.glb", *(dist / "assets").glob("*.js"), *(dist / "assets").glob("*.css")]
+    return {f.relative_to(dist).as_posix(): f for f in found if f.is_file()}
+
+
+def describe() -> dict:
+    target, running = binary(), processes()
+    return {"registered": bool(target), "app": str(target) if target else None, "running": bool(running),
+            "pids": [p.pid for p in running], "settings_dir": str(config_dir()), "viewer": bool(viewer_files())}
+
+
 app = typer.Typer(help="The optional 3D desktop mascot.", no_args_is_help=True)
 
 
@@ -133,29 +170,20 @@ def install(app_path: Path = typer.Argument(..., help="The relay-companion execu
 @app.command()
 def start(hidden: bool = typer.Option(False, "--hidden", help="Start in the tray, without showing the mascot.")):
     """Start the mascot for the project in this folder."""
-    target = binary()
-    if not target:
-        _fail("the companion app is not registered: relay companion install <path to relay-companion>")
-    if processes():
+    try:
+        started = launch(Coord(Path.cwd()).root, hidden)
+    except ValueError as error:
+        _fail(str(error))
+    if not started:
         typer.echo("The companion is already running.")
         return
-    args = [str(target), "--project", str(Coord(Path.cwd()).root)] + (["--hidden"] if hidden else [])
-    detached = {"creationflags": 0x00000008 | 0x00000200} if sys.platform == "win32" else {"start_new_session": True}
-    subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **detached)
     typer.echo("Companion started. Quit it from its tray icon or with: relay companion stop")
 
 
 @app.command()
 def stop():
     """Close the mascot. Project memory and the Relay engine are not touched."""
-    running = processes()
-    if not running:
-        typer.echo("The companion is not running.")
-        return
-    for process in running:
-        process.terminate()
-    psutil.wait_procs(running, timeout=5)
-    typer.echo("Companion stopped.")
+    typer.echo("Companion stopped." if shut_down() else "The companion is not running.")
 
 
 @app.command()

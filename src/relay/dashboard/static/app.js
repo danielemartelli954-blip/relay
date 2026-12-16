@@ -8,7 +8,7 @@ const NAV = [
   ["Project intelligence", [["memory", "Memory"], ["tasks", "Tasks"], ["decisions", "Decisions"], ["lessons", "Lessons"], ["knowledge", "Knowledge graph"], ["insights", "Insights"], ["mesh", "Mesh"]]],
   ["Continuity", [["handoffs", "Handoffs"], ["context", "Context Inspector"]]],
   ["Help", [["guide", "Guide"]]],
-  ["Settings", [["system", "System"]]],
+  ["Settings", [["companion", "Companion"], ["system", "System"]]],
 ];
 
 const store = (key, value) => {

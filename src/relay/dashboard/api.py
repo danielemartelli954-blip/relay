@@ -424,6 +424,12 @@ class Dashboard:
             return value.strip()
 
         relay = self.relay(pid)
+        if action == "companion_start":
+            from .. import companion
+            return {"started": companion.launch(relay.root)}
+        if action == "companion_stop":
+            from .. import companion
+            return {"stopped": companion.shut_down()}
         if action == "update":
             return relay.update()
         if action == "task_add":
