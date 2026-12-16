@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 
 from .engine import Relay, atomic_write
-from .models import Decision, Event, EventType, Fact, Task, now
+from .models import Decision, Event, EventType, Fact, Task, decided, now
 from .services import DOUBT
 
 LEVELS = ("tiny", "standard", "deep")
@@ -84,7 +84,7 @@ def build(relay: Relay, level: str = "standard", budget: int | None = None) -> d
     active = [d for d in relay.items("decision", Decision) if not d.superseded_by]
     for i, d in enumerate(active):
         latest = i >= len(active) - 5
-        add(f"decision:{d.id}", "decision", f"decided: {d.title}, because {d.reason}", f"decision {d.id}",
+        add(f"decision:{d.id}", "decision", f"decided: {decided(d)}", f"decision {d.id}",
             level != "tiny" and latest, "one of the 5 latest decisions",
             "left out at the tiny level" if level == "tiny" else "older than the 5 latest decisions", 5)
 

@@ -10,13 +10,13 @@ Event names and payload fields follow the official hooks reference, https://code
 
 | Capability | Hook | What Relay does | Status |
 |---|---|---|---|
-| Session registration | `SessionStart` (startup, resume, clear, compact) | Registers the session with Claude Code's `session_id`; prints the brief, the session id, other live sessions and overlaps | Tested with the documented payload. `SessionStart` + brief verified in the product with `claude -p` in 0.2; the coordination part not yet |
-| Active | `UserPromptSubmit` | status `active` | Tested with the documented payload |
-| Idle | `Stop` | status `idle` | Tested with the documented payload |
-| Waiting for approval | `Notification` with matcher `permission_prompt` | status `waiting_for_approval` | Tested with the documented payload |
-| Checkpoint before compaction | `PreCompact` (manual, auto) | Automatic checkpoint, trigger `pre_compact` | Tested with the documented payload |
-| Recovery after compaction | `SessionStart` with source `compact` | Prints the recovery brief | Tested with the documented payload |
-| Session end | `SessionEnd` | Updates the state, checkpoints if anything happened, ends the session and releases its claims | Tested with the documented payload. State update verified in the product in 0.2 |
+| Session registration | `SessionStart` (startup, resume, clear, compact) | Registers the session with Claude Code's `session_id`; prints the brief, the session id, other live sessions and overlaps | Tested with the documented payload. `SessionStart` + brief verified in the product with `claude -p` in 0.2. Registration, other live sessions and overlaps also run in real headless Claude Code 2.1.334 sessions ([BENCHMARK.md](BENCHMARK.md)) |
+| Active | `UserPromptSubmit` | status `active` | Tested with the documented payload. Also run in real headless Claude Code 2.1.334 sessions (BENCHMARK.md) |
+| Idle | `Stop` | status `idle` | Tested with the documented payload. Also run in real headless Claude Code 2.1.334 sessions (BENCHMARK.md) |
+| Waiting for approval | `Notification` with matcher `permission_prompt` | status `waiting_for_approval` | Tested with the documented payload only: it does not fire in `claude -p`, so not verified in a real session |
+| Checkpoint before compaction | `PreCompact` (manual, auto) | Automatic checkpoint, trigger `pre_compact` | Tested with the documented payload. Verified with `/compact` in a real session |
+| Recovery after compaction | `SessionStart` with source `compact` | Prints the recovery brief | Tested with the documented payload. Verified with `/compact` in a real session |
+| Session end | `SessionEnd` | Updates the state, checkpoints if anything happened, ends the session and releases its claims | Tested with the documented payload. State update verified in the product in 0.2. Also run in real headless Claude Code 2.1.334 sessions (BENCHMARK.md) |
 | Deny edits to claimed files | `PreToolUse` matcher `Edit\|Write`, opt-in | Under `strict` policy only, returns `permissionDecision: "deny"` with the reason | Tested with the documented payload; not installed by default |
 
 Hooks run only in projects initialized and trusted on this machine (`relay init`). A hook never calls a

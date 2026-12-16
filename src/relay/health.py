@@ -54,6 +54,12 @@ def deep_checks(relay: Relay) -> list[tuple[bool, str, str]]:
     if not state.exists():
         return [(False, "project state exists", "run relay init")]
     result = _integrity(state)
+    if result != "ok" and (relay.dir / "state.db-journal").exists():
+        # A write was interrupted (crash, killed process). SQLite undoes it the next time the state is opened for
+        # writing; this check opens it read-only, so it cannot. That is not damage: never advise a restore for it.
+        checks.append((False, "an interrupted write is waiting to be undone",
+                       "run any relay command, such as relay status, then check again"))
+        return checks
     checks.append((result == "ok", "state database integrity" + ("" if result == "ok" else f": {result}"),
                    "relay restore <backup> (the current file is kept in .relay/backups/ first)"))
     if result != "ok":

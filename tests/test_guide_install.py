@@ -1,5 +1,6 @@
 """The dashboard guide, relay doctor's installation checks, and install.py."""
 import importlib.util
+import os
 import re
 import shlex
 import subprocess
@@ -148,12 +149,13 @@ def test_wildcards_reach_relay_unexpanded(project, monkeypatch, capsys):
     """On Windows, Click expanded "*" into file names before Relay saw it (--scope "docs/**" failed)."""
     import tomllib
 
-    from relay import cli
-    assert tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["scripts"]["relay"] == "relay.cli:run"
+    import relay
+    # The entry point checks for a hook outside any project first, then runs cli.run().
+    assert tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["scripts"]["relay"] == "relay:main"
     monkeypatch.chdir(project)
     monkeypatch.setattr(sys, "argv", ["relay", "lessons", "*"])
     with pytest.raises(SystemExit) as stop:
-        cli.run()  # cli.app() here fails on Windows: "*" becomes every file name
+        relay.main()  # cli.app() here fails on Windows: "*" becomes every file name
     assert stop.value.code in (0, None), capsys.readouterr()
 
 
@@ -199,3 +201,13 @@ def test_coordination_benchmark_measures_real_cases(monkeypatch):
     assert bench_coord.recovery(bench)["exact_match"]
     assert bench_coord.handoff(bench)["correct"]
     assert CliRunner().invoke(app, ["benchmark", "nonsense"]).exit_code != 0
+
+
+def test_a_hook_outside_any_project_returns_without_loading_relay(tmp_path, monkeypatch):
+    """Agent hooks run on every prompt in every project: outside Relay projects they must cost almost nothing."""
+    import subprocess
+    code = ("import sys, io; sys.argv = ['relay', 'hook', 'prompt']; sys.stdin = io.StringIO('{}');"
+            "import relay; relay.main(); print('typer' in sys.modules, 'relay.engine' in sys.modules)")
+    out = subprocess.run([sys.executable, "-c", code], cwd=tmp_path, capture_output=True, text=True,
+                         env={**os.environ, "PYTHONPATH": str(ROOT / "src")}, timeout=60)
+    assert out.stdout.split() == ["False", "False"], out.stderr

@@ -38,6 +38,7 @@ and so is the point where work stopped. Handing over to a colleague or to anothe
 | Without Relay | With Relay |
 |---|---|
 | Explain the project again | `relay resume` shows where work stopped |
+| Lose where you were | `relay save "..."` records what changed and where things stand |
 | Guess what changed | `relay update` lists what changed |
 | Decisions live in old chats | `relay why file:line` shows the recorded reason |
 | Write handoffs by hand | `relay share` writes one, and `relay check` tests it |
@@ -56,7 +57,7 @@ When a file behind a note changes, the note is marked **CHECK AGAIN** until some
 **Project memory** — `init` `update` `fact` `confirm` `decision` `task` `block` `done` `drop`
 Notes keep their source file. Tasks closed without `--tested` are recorded as unverified. A decision can replace an older one.
 
-**Session continuity** — `resume` `brief` `share` `handoff` `export` `check`
+**Session continuity** — `resume` `save` `brief` `share` `handoff` `export` `check`
 One small file, `.relay/handoff.link` ([open format](docs/FORMAT.md)), that the receiver verifies against their own code.
 
 **Code questions** — `why` `impact` `drift` `verify` `search`
@@ -128,8 +129,10 @@ Before a change and between sessions:
 relay                         # where the project stands; in a terminal, a menu of next steps
 relay preflight shop/cart.py  # decisions, past failures, importers and tests for a file
 relay attempt "Prices as floats" --lesson "totals drifted by a cent" --file shop/cart.py
-relay checkpoint "Totals settled, receipts next"
+relay save "Totals settled, receipts next"
 ```
+
+Three things cover most days: **resume** (`relay resume`), **save** (`relay save "..."`) and **hand over** (`relay share --summary "..."`). Commands work from any folder inside the project. `relay --help` lists the rest in groups.
 
 With more than one session on the project:
 
@@ -151,7 +154,7 @@ relay demo coordination       # two simulated sessions on a synthetic project
 | CLI commands | Tested | Not tested | Tested on Windows |
 | Skill | Tested with an earlier version of its text | Not tested | n/a |
 | Automatic start and end of session | Tested | Not available | n/a |
-| Session coordination (status, checkpoint before compaction, claims) | Hooks tested with the documented payloads; not yet run in the product | Through the skill and CLI only; not tested | Tested |
+| Session coordination (status, checkpoint before compaction, claims) | Run in real headless sessions (Claude Code 2.1.334); the waiting-for-approval hook is not verified | Through the skill and CLI only; not tested | Tested |
 
 "Not tested" means exactly that: the Codex skill installs where OpenAI's documentation says, but has never run inside Codex.
 Details: [Claude Code](docs/CLAUDE_CODE.md) · [Codex](docs/CODEX.md) · [every feature's status](docs/PUBLIC_FEATURE_AUDIT.md)
@@ -178,7 +181,7 @@ Numbers, caveats and how to repeat it: [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
 [Quick start](docs/QUICKSTART.md) · [Installation](docs/INSTALLATION.md) · [Features](docs/FEATURES.md) · [CLI](docs/CLI_REFERENCE.md) ·
 [Troubleshooting](docs/TROUBLESHOOTING.md) · [Upgrading](docs/UPGRADING.md) · [Supported platforms](docs/SUPPORTED_PLATFORMS.md) ·
-[Known limitations](docs/KNOWN_LIMITATIONS.md) · [Release audit](docs/PUBLIC_RELEASE_AUDIT.md) · [Security audit](docs/SECURITY_AUDIT.md) · [Changelog](CHANGELOG.md) · [Italiano](README.it.md)
+[Known limitations](docs/KNOWN_LIMITATIONS.md) · [Release audit](docs/PUBLIC_RELEASE_AUDIT.md) · [Real agent tests](docs/REAL_AGENT_TEST_RESULTS.md) · [Workflow validation](docs/USER_WORKFLOW_VALIDATION.md) · [Security audit](docs/SECURITY_AUDIT.md) · [Changelog](CHANGELOG.md) · [Italiano](README.it.md)
 
 ## Contributing
 

@@ -56,7 +56,10 @@ cd <a throwaway project> && /tmp/check/bin/relay init && /tmp/check/bin/relay do
 ## 8. Installation verification
 
 - [ ] `python install.py --dry-run`, then a real install with each method on at least one system (the CI `install` job does venv, pipx and uv on all three).
-- [ ] Claude Code: `claude --plugin-dir <repo>` in a throwaway project; the SessionStart hook prints the session id.
+- [ ] Claude Code: `claude --plugin-dir <repo>` in a throwaway project; the SessionStart hook prints the session id and
+  the guidance naming `relay resume`, `relay save` and `relay share`. Check that the `relay` the hook runs is the new
+  build (`relay doctor`), not an older one earlier on PATH.
+- [ ] "riprendiamo", "salva tutto" and "prepare a handoff" in that project go through Relay (docs/REAL_AGENT_TEST_RESULTS.md).
 
 ## 9. Upgrade verification
 

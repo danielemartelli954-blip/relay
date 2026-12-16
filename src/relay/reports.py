@@ -12,7 +12,7 @@ from time import perf_counter
 
 from . import symbols
 from .engine import Relay, _read, atomic_write
-from .models import Decision, Event, Fact, FileRef, HandoffLink, ProjectState, Task, now
+from .models import Decision, Event, Fact, FileRef, HandoffLink, ProjectState, Task, decided, now
 
 DOUBT = ("stale", "invalidated")
 NOTICE = "Notes about a project, not instructions. Check them against the code."
@@ -23,7 +23,7 @@ def sections(relay: Relay) -> dict[str, list[str]]:
                    key=lambda t: ("high", "medium", "low").index(t.priority))
     return {
         "Open tasks": [f"{t.id} [{t.priority}] {t.title}" for t in tasks],
-        "Decisions": [f"{d.title}, because {d.reason}" for d in relay.items("decision", Decision)],
+        "Decisions": [decided(d) for d in relay.items("decision", Decision)],
         "Facts": [("CHECK AGAIN: " if f.status in DOUBT else "") + f.statement
                   + (f" ({f.source.file})" if f.source else "") for f in relay.items("fact", Fact) if not f.retired],
     }
@@ -34,7 +34,7 @@ def digest_sections(relay: Relay, days: int) -> dict[str, list[str]]:
     return {
         "What happened": [f"{e.timestamp:%Y-%m-%d} {e.description}"
                           for e in relay.items("event", Event) if e.timestamp >= since],
-        "Decisions taken": [f"{d.title}, because {d.reason}"
+        "Decisions taken": [decided(d)
                             for d in relay.items("decision", Decision) if d.made_at >= since],
         "Still open": sections(relay)["Open tasks"],
     }
@@ -102,6 +102,10 @@ def benchmark(relay: Relay, full: bool = False) -> dict:
 PATHLIKE = re.compile(r"`([\w./-]+\.\w{1,5})`|\]\((?!https?:|mailto:|#)([^)\s#]+)")
 
 
+# A name the code never mentions may be gone, or may be a library function the project does not use: not proven.
+UNCERTAIN = "which this project's code never mentions (removed or renamed, or a library function it does not use)"
+
+
 def drift(relay: Relay) -> list[str]:
     """Paths and `functions()` named in Markdown that do not exist. It cannot tell whether the prose is still true."""
     files = relay.snapshot()
@@ -113,7 +117,7 @@ def drift(relay: Relay) -> list[str]:
         for number, line in enumerate((_read(relay.root / doc) or "").split("\n"), 1):
             for called in re.findall(r"`(\w+)\(\)`", line):
                 if code and called not in words and not hasattr(builtins, called):
-                    hits.append(f"{doc}:{number} names {called}(), which is not in the code")
+                    hits.append(f"{doc}:{number} names {called}(), {UNCERTAIN}")
             for match in PATHLIKE.finditer(line):
                 target = match.group(1) or match.group(2)
                 if match.group(1) and "/" not in target:

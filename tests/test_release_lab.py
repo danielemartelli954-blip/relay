@@ -28,7 +28,7 @@ needs_git = pytest.mark.skipif(not HAS_GIT, reason="git is not installed")
 
 def run(*args, code=0):
     result = CliRunner().invoke(app, list(args))
-    assert result.exit_code == code, result.output
+    assert code is None or result.exit_code == code, result.output
     return result.output
 
 
@@ -245,8 +245,13 @@ def test_interrupted_write_is_rolled_back(home, monkeypatch):
              "db.execute(\"INSERT INTO items VALUES ('t99', 'task', '{half')\")\n"
              "os._exit(9)\n")
     assert subprocess.run([sys.executable, "-c", crash, str(root / ".relay" / "state.db")]).returncode == 9
-    run("verify", "--full")
+    report = run("verify", "--full", code=None)
+    # Read-only checks cannot undo the write: they must say so, never call the state damaged or advise a restore.
+    assert "relay restore" not in report, report
+    # A leftover journal is either harmless (integrity ok) or reported as an interrupted write, never as damage.
+    assert "ok   state database integrity" in report or "interrupted write is waiting" in report
     assert "0 open tasks" in run("status")
+    assert "relay restore" not in run("verify", "--full", code=None)
 
 
 def test_concurrent_relay_processes_lose_nothing(home, monkeypatch):
@@ -368,3 +373,113 @@ def test_init_reads_each_file_once_and_still_finds_every_marker(home, monkeypatc
     assert any("SQLite" in t for t in decisions), decisions
     assert any("round half up" in t for t in facts), facts
     assert not any("not source" in t for t in facts)
+
+
+def test_commands_work_from_a_subfolder_and_never_start_a_second_memory(home, monkeypatch):
+    root = build(home / "proj", {"shop/cart.py": "def total(x):\n    return sum(x)\n", "main.py": "import shop\n"})
+    monkeypatch.chdir(root)
+    run("init")
+    monkeypatch.chdir(root / "shop")
+    assert "f1 saved" in run("fact", "totals are sums", "--file", "cart.py")
+    assert Relay(root).items("fact", Fact)[-1].source.file == "shop/cart.py"
+    assert "totals are sums" in run("brief")
+    assert "already a Relay project" in run("init", code=1)
+    assert not (root / "shop" / ".relay").exists()
+    if HAS_GIT:  # a separate repository inside the project keeps its own memory
+        inner = build(root / "shop" / "vendor", {"lib.py": "X = 1\n"})
+        monkeypatch.chdir(inner)
+        run("init")
+        assert (inner / ".relay").is_dir()
+
+
+def test_a_file_that_grows_too_large_is_not_reported_deleted(home, monkeypatch):
+    root = build(home / "proj", {"big.py": "def f():\n    return 1\n"}, use_git=False)
+    monkeypatch.chdir(root)
+    run("init")
+    run("fact", "f returns one", "--file", "big.py")
+    original = (root / "big.py").read_text()
+    (root / "big.py").write_text(original + "#" + "x" * 600_000 + "\n")
+    out = run("update")
+    assert "deleted" not in out.replace("not deleted", "")
+    assert "too large or binary to watch now" in out and "cannot be checked" in out
+    assert Relay(root).items("fact", Fact)[0].status not in ("stale", "invalidated")
+    (root / "big.py").write_text(original)
+    out = run("update")
+    assert "added" not in out and "nothing new" in out
+
+
+def test_autopilot_counters_lose_nothing_with_concurrent_writers(home, monkeypatch):
+    root = build(home / "proj", {"a.py": "X = 1\n"}, use_git=False)
+    monkeypatch.chdir(root)
+    run("init")
+    script = ("import sys; from relay.engine import Relay; from relay import autopilot\n"
+              "r = Relay(sys.argv[1])\n"
+              "for _ in range(20): autopilot._beat(r, add={'batches': 1})\n")
+    env = {**os.environ, "PYTHONPATH": SRC}
+    procs = [subprocess.Popen([sys.executable, "-c", script, str(root)], env=env) for _ in range(8)]
+    assert all(p.wait(timeout=120) == 0 for p in procs)
+    state = json.loads((root / ".relay" / "autopilot.json").read_text())
+    assert state["batches"] == 160
+    assert not (root / ".relay" / "autopilot.lock").exists()
+
+
+def test_more_secret_files_are_skipped_and_more_token_formats_masked():
+    from relay.engine import _is_secret
+    from relay.models import clean
+    for name in ("kubeconfig", ".kube/config", "deploy/.docker/config.json", "gcp-key.json", "my-service-account.json"):
+        assert _is_secret(name), name
+    for name in ("package.json", "config.json", "src/config.py", "tsconfig.json"):
+        assert not _is_secret(name), name
+    for secret in ("Authorization: Bearer abcdefgh12345678", "xoxb-123456789012-abcdefghij", "DB_PASS=hunter2",
+                   "-----BEGIN OPENSSH PRIVATE KEY----- b3Blbn -----END OPENSSH PRIVATE KEY-----",
+                   "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.c2lnbmF0dXJlXzEy"):
+        assert "redacted" in clean(secret), secret
+    assert clean("max_tokens = 4096") == "max_tokens = 4096"
+
+
+def test_drift_separates_missing_files_from_unproven_names(home, monkeypatch):
+    root = build(home / "proj", {"a.py": "def real():\n    return 1\n",
+                                 "README.md": "Call `real()` and `dumps()`; see `docs/gone.md`.\n"}, use_git=False)
+    monkeypatch.chdir(root)
+    run("init")
+    out = run("drift")
+    assert "Files the docs name that are not there" in out and "docs/gone.md" in out
+    assert "not proven wrong" in out and "dumps()" in out and "real()" not in out
+
+
+def test_save_updates_then_checkpoints_and_never_repeats_itself(home, monkeypatch):
+    root = build(home / "proj", {"a.py": "X = 1\n"}, use_git=False)
+    monkeypatch.chdir(root)
+    run("init")
+    assert "Add one line" in run("save")
+    first = run("save", "settled X", "--next", "add Y")
+    assert "c1 saved: settled X" in first and "relay resume" in first
+    assert "already saved as c1" in run("save", "settled X")
+    (root / "a.py").write_text("X = 2\n")
+    out = run("save", "settled X")
+    assert "changed: a.py" in out and "c2 saved" in out
+    assert len(Relay(root).items("checkpoint", __import__("relay.models", fromlist=["Checkpoint"]).Checkpoint)) == 2
+    resumed = run("resume")
+    assert "last saved: c2" in resumed and "settled X" in resumed
+    run("save", "Y started", "--next", "finish Y")
+    assert "next (from the last save): finish Y" in run("resume")
+
+
+def test_help_groups_every_command_and_keeps_old_ones():
+    from relay import cli
+    cli._group_help()  # run() does this before parsing; CliRunner calls the app directly
+    out = run("--help")
+    for panel in ("Everyday", "Project knowledge", "Questions about the code", "Several sessions and projects",
+                  "Setup and care"):
+        assert panel in out, panel
+    for name in ("resume", "save", "share", "checkpoint", "update", "brief", "context", "digest", "preflight"):
+        assert name in out, name
+
+
+def test_dashboard_starts_on_the_project_it_was_opened_in(home, monkeypatch):
+    from relay.dashboard.api import Dashboard, project_id
+    root = build(home / "proj", {"a.py": "X = 1\n"}, use_git=False)
+    monkeypatch.chdir(root)
+    run("init")
+    assert Dashboard(extra=[root]).meta()["started_in"] == project_id(str(root.resolve()))
+    assert Dashboard().meta()["started_in"] is None

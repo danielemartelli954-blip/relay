@@ -42,7 +42,7 @@ pythonpath = ["src"]
 testpaths = ["tests"]
 
 [project.scripts]
-relay = "relay.cli:run"
+relay = "relay:main"
 
 [tool.hatch.build.targets.wheel.force-include]
 "codex/project-relay/SKILL.md" = "relay/codex_skill.md"

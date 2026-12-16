@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 
+from . import models
 from . import why as timetravel
 from .engine import Relay, atomic_write
 from .models import Activity, Attempt, Checkpoint, Decision, Event, EventType, Fact, Proof, Task, now
@@ -235,9 +236,9 @@ def import_handoff(relay: Relay, name: str, write: bool = False) -> list[str]:
         raise ValueError("unknown received handoff")
     link = HandoffLink.model_validate_json(path.read_text(encoding="utf-8"))
     titles = {t.title.strip().lower() for t in relay.items("task", Task)}
-    decided = {d.title.strip().lower() for d in relay.items("decision", Decision)}
+    known = {d.title.strip().lower() for d in relay.items("decision", Decision)}
     plan = [("task", t) for t in link.open_tasks if t.title.strip().lower() not in titles]
-    plan += [("decision", d) for d in link.recent_decisions if d.title.strip().lower() not in decided]
+    plan += [("decision", d) for d in link.recent_decisions if d.title.strip().lower() not in known]
     done = []
     for kind, item in plan:
         if kind == "task":
@@ -245,7 +246,7 @@ def import_handoff(relay: Relay, name: str, write: bool = False) -> list[str]:
             if write:
                 add_task(relay, item.title, item.priority)
         else:
-            line = f"decision: {item.title}, because {item.reason}"
+            line = f"decision: {models.decided(item)}"
             if write:
                 add_decision(relay, item.title, item.reason, author=f"handoff {name}")
         done.append(line)

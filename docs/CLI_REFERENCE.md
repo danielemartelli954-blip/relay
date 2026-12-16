@@ -3,7 +3,9 @@
 Generated from the program. Add `--help` to any command.
 
 ## `relay`
-With no command: the project's open tasks, facts to check, next task and last checkpoint, then the commands to type next. In a terminal it then offers a numbered menu (resume, context, preflight, checkpoint, attempt, search, verify); Enter quits. In a folder without Relay state it says so and creates nothing. `relay --help` lists every command.
+With no command: the project's open tasks, facts to check, next task and last checkpoint, then the commands to type next. In a terminal it then offers a numbered menu (resume, context, preflight, save, attempt, search, verify); Enter quits. In a folder without Relay state it says so and creates nothing. `relay --help` lists every command, in groups (Everyday, Project knowledge, Questions about the code, Several sessions and projects, Setup and care).
+
+Every command works from any folder inside a project: Relay uses the nearest parent folder with `.relay/state.db`, and stops looking at a Git repository's root or your home folder. File arguments are read relative to where you are. `relay init` refuses to start a second memory inside a project, unless the folder is a separate Git repository.
 
 ## `relay agents-md`
 Preview, then add, the Codex instructions. Existing text is never changed.
@@ -126,7 +128,7 @@ Close a task. Without --tested it is recorded as unverified.
 - `--tested` How you checked it works.
 
 ## `relay drift`
-Documentation that names files which no longer exist.
+Documentation that names files which do not exist (certain), and `functions()` the project's code never mentions (not proven wrong: the name may come from a library). It cannot tell whether the prose is still true.
 
 ## `relay drop <task_id>`
 Close a task that will not be done.
@@ -186,7 +188,13 @@ Put a backup back. The backup is checked first, and the state it replaces (even 
 - `--yes` Replace the current state.
 
 ## `relay resume`
-Where work stopped and what to do next, from what is recorded.
+Where work stopped and what to do next, from what is recorded: the last recorded change, the last save (its note, next steps and reported tests), files changed since, facts to check, open tasks, recent decisions and the next task. With no task ready, the next step from the last save is shown.
+
+## `relay save [note]`
+Save where work stands in one step: what changed in the files since the last save (as `relay update`), then a checkpoint the next session resumes from. Without a note it only updates and asks for one line. Saving the same note again with nothing changed adds no new checkpoint.
+- `--next` The next step; repeat
+- `--test` A test you ran and its result; repeat
+- `--session` Your session id, when several sessions share the project
 
 ## `relay search <query>`
 Find facts, decisions, tasks, events and symbols that contain every word.

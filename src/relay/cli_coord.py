@@ -15,9 +15,24 @@ import typer
 
 from . import recovery, reports, services
 from .coord import POLICIES, ConflictRefused, Coord
-from .engine import Relay
+from .engine import Relay, find_root
 from .models import Checkpoint, Event, Proof, local, now
 from .protocol import EVENT_TYPES, schemas
+
+
+def _root() -> Path:
+    """The Relay project containing the current folder, so coordination works from any subfolder."""
+    return find_root(Path.cwd()) or Path.cwd()
+
+
+def _proj(name: str) -> str:
+    """A path named from the current folder, as a path inside the project."""
+    root, here = _root().resolve(), Path.cwd().resolve()
+    if here == root or any(c in name for c in "*?["):
+        return name
+    path = (here / name).resolve()
+    return path.relative_to(root).as_posix() if path.is_relative_to(root) else name
+
 
 LIVE = ("starting", "active", "idle", "waiting_for_approval", "paused")
 
@@ -58,7 +73,7 @@ def register(app: typer.Typer, command) -> None:
                  prune: bool = typer.Option(False, "--prune", help="Forget sessions silent past expire_hours"),
                  json_out: bool = typer.Option(False, "--json")):
         """Sessions working on this project, with their task, scope, claims and true status."""
-        coord = Coord(Path.cwd())
+        coord = Coord(_root())
         if prune:
             gone = coord.prune()
             typer.echo(f"forgot {len(gone['sessions'])} session(s), {gone['claims']} closed claim(s), "
@@ -93,7 +108,8 @@ def register(app: typer.Typer, command) -> None:
               simulated: bool = typer.Option(False, "--simulated", help="Mark it as a test or demo session"),
               json_out: bool = typer.Option(False, "--json")):
         """Register a session (or refresh one that exists)."""
-        session, created = Coord(Path.cwd()).register(provider, session_id, task, scope, simulated=simulated)
+        scope = [_proj(x) for x in scope or []]
+        session, created = Coord(_root()).register(provider, session_id, task, scope, simulated=simulated)
         if json_out:
             typer.echo(json.dumps({**session.model_dump(mode="json"), "created": created}))
             return
@@ -103,7 +119,7 @@ def register(app: typer.Typer, command) -> None:
     @sub(session_app)
     def show(session_id: str, json_out: bool = typer.Option(False, "--json")):
         """One session: declared work, claims, checkpoints, recent events, conflicts. No conversation content."""
-        coord = Coord(Path.cwd())
+        coord = Coord(_root())
         s = coord.session(session_id)
         claims = coord.claims(everything=True, session_id=session_id)
         events = coord.events(session_id=session_id, limit=10000)[-20:]
@@ -135,7 +151,7 @@ def register(app: typer.Typer, command) -> None:
         allowed = ("starting", "active", "idle", "waiting_for_approval", "paused")
         if value and value not in allowed:
             raise ValueError(f"status is one of {', '.join(allowed)} (end a session with relay session end)")
-        coord = Coord(Path.cwd())
+        coord = Coord(_root())
         s = coord.touch(_sid(session_id), value, source="agent_signal" if value else "heartbeat")
         typer.echo(json.dumps({"session_id": s.session_id, "status": s.status, "observed_status": coord.observed(s)})
                    if json_out else f"{s.session_id} {coord.observed(s)}")
@@ -145,7 +161,7 @@ def register(app: typer.Typer, command) -> None:
             completed: bool = typer.Option(False, "--completed", help="The work is finished, not just stopped"),
             by_user: bool = typer.Option(False, "--by-user", help="A person marks it ended (recorded as such)")):
         """End a session. Its claims are released."""
-        coord = Coord(Path.cwd())
+        coord = Coord(_root())
         s = coord.end(_sid(session_id), "completed" if completed else "stopped",
                       source="user" if by_user else "agent_signal")
         typer.echo(f"{s.session_id} {s.status}; its claims were released")
@@ -161,7 +177,9 @@ def register(app: typer.Typer, command) -> None:
               accept: bool = typer.Option(False, "--accept-conflict", help="Take it even if it overlaps"),
               json_out: bool = typer.Option(False, "--json")):
         """Tell other sessions you are working on something. Advisory: it warns, it does not lock files."""
-        coord = Coord(Path.cwd())
+        coord = Coord(_root())
+        if type in ("file", "directory", "glob"):
+            resource = _proj(resource)
         found, conflicts, renewed = coord.claim(_sid(session), type, resource, reason, minutes, priority, accept,
                                                 dependents=_dependents(coord))
         if json_out:
@@ -177,14 +195,14 @@ def register(app: typer.Typer, command) -> None:
                 force: bool = typer.Option(False, "--force", help="Release another session's claim (logged)")):
         """Give a claim back."""
         sid = session or os.environ.get("RELAY_SESSION")
-        found = Coord(Path.cwd()).release(claim_id, sid, force)
+        found = Coord(_root()).release(claim_id, sid, force)
         typer.echo(f"{claim_id} {found.status}")
 
     @root
     def claims(everything: bool = typer.Option(False, "--all", help="Include released and expired"),
                session: str = typer.Option(None, "--session"), json_out: bool = typer.Option(False, "--json")):
         """Claims held by sessions on this project."""
-        found = Coord(Path.cwd()).claims(everything, session)
+        found = Coord(_root()).claims(everything, session)
         if json_out:
             typer.echo(json.dumps([c.model_dump(mode="json") for c in found], indent=2))
             return
@@ -200,7 +218,7 @@ def register(app: typer.Typer, command) -> None:
                   note: str = typer.Option("", help="How it was handled"),
                   json_out: bool = typer.Option(False, "--json")):
         """Where live sessions may get in each other's way, with evidence and a suggestion."""
-        coord = Coord(Path.cwd())
+        coord = Coord(_root())
         if resolve:
             coord.resolve(resolve, note or "resolved")
             typer.echo(f"{resolve} marked as handled; it reappears if the claims or scopes change")
@@ -217,11 +235,11 @@ def register(app: typer.Typer, command) -> None:
     def recover(checkpoint_id: str = typer.Option(None, "--from", help="A checkpoint id; default the newest"),
                 json_out: bool = typer.Option(False, "--json")):
         """After a crash, a compaction or a break: what is known, what changed since the checkpoint, what is uncertain."""
-        relay = Relay(Path.cwd())
+        relay = Relay(_root())
         if not relay.initialized():
             raise ValueError("not initialized: run relay init")
         relay.update()
-        report = recovery.recover(relay, checkpoint_id, Coord(Path.cwd()))
+        report = recovery.recover(relay, checkpoint_id, Coord(_root()))
         typer.echo(json.dumps(report, indent=2) if json_out else recovery.brief(report))
 
     @root
@@ -235,7 +253,7 @@ def register(app: typer.Typer, command) -> None:
               verified_by: str = typer.Option(None, "--verified-by", help="The person who checked it"),
               json_out: bool = typer.Option(False, "--json")):
         """Record what backs a finished task: implemented, tested or verified. Relay never runs your tests."""
-        relay = Relay(Path.cwd())
+        relay = Relay(_root())
         if not relay.initialized():
             raise ValueError("not initialized: run relay init")
         if not any([criterion, test, evidence, limitation, verified_by]):
@@ -248,7 +266,7 @@ def register(app: typer.Typer, command) -> None:
             return
         found = services.proof(relay, task, criterion or [], test_required or [], test or [], evidence or [],
                                limitation or [], file or [], verified_by)
-        coord = Coord(Path.cwd())
+        coord = Coord(_root())
         if coord.exists():  # log it only where sessions are coordinating already
             payload = {"task": task, "proof": found.id, "status": found.status}
             try:
@@ -268,7 +286,7 @@ def register(app: typer.Typer, command) -> None:
                      value: str = typer.Argument(None)):
         """Show or change coordination settings. Policies: advisory (warn), review (ask before a conflicting
         claim), strict (also deny edits to claimed files through Claude Code's PreToolUse hook, if installed)."""
-        coord = Coord(Path.cwd())
+        coord = Coord(_root())
         if key:
             if value is None:
                 raise ValueError("give a value")
@@ -290,7 +308,7 @@ def register(app: typer.Typer, command) -> None:
             raise ValueError("payload must be JSON")
         if not isinstance(data, dict):
             raise ValueError("payload must be a JSON object")
-        event, duplicate = Coord(Path.cwd()).emit(type, session, data, source, key, evidence or [])
+        event, duplicate = Coord(_root()).emit(type, session, data, source, key, evidence or [])
         typer.echo(json.dumps({"duplicate": True} if duplicate else {"duplicate": False, "seq": event.seq,
                                                                        "event_id": event.event_id}))
 
@@ -301,7 +319,7 @@ def register(app: typer.Typer, command) -> None:
             interval: float = typer.Option(2.0, help="Seconds between checks with --follow"),
             json_out: bool = typer.Option(False, "--json")):
         """Events in order. Adapters can subscribe with --since and --follow."""
-        coord = Coord(Path.cwd())
+        coord = Coord(_root())
         while True:
             found = coord.events(since, session)
             for e in found:
@@ -487,7 +505,7 @@ def _strict_guard(coord: Coord, sid: str, data: dict) -> None:
 
 def intent(task: str | None, scope: list[str], session: str | None, json_out: bool) -> dict:
     """Declare work intent, then report overlapping sessions, claims and scopes."""
-    coord = Coord(Path.cwd())
+    coord = Coord(_root())
     sid = _sid(session)
     current = coord.session(sid)
     declared = coord.declare(sid, task or current.current_task or "not described", scope)
@@ -511,7 +529,7 @@ def intent(task: str | None, scope: list[str], session: str | None, json_out: bo
 
 def record_checkpoint(found: Checkpoint) -> None:
     """Log a checkpoint in the coordination log, only where sessions are coordinating already."""
-    coord = Coord(Path.cwd())
+    coord = Coord(_root())
     if not coord.exists():
         return
     try:

@@ -25,14 +25,23 @@ Compatibility by platform and agent is in [SUPPORTED_PLATFORMS.md](SUPPORTED_PLA
 
 ## Current limits
 
-- Secret protection is by file name plus a few text patterns; it is not a secret scanner. Read a handoff before sharing it.
-- Files over 500 KB and binary files are not watched; facts cannot point at them.
+- Secret protection is by file name and location (`.env`, keys, credentials, kubeconfig, `.docker/config.json`, cloud
+  service-account keys) plus text patterns (common API tokens, bearer tokens, JWTs, private-key blocks,
+  `PASSWORD=`-style assignments); it is not a secret scanner. Read a handoff before sharing it.
+- Files over 500 KB and binary files are not watched; facts cannot point at them. A watched file that grows past the
+  limit is reported as "too large or binary to watch now" with its last known content kept, not as deleted, and facts
+  on it are left as they were until it can be read again.
 - Symbols and imports are parsed for Python, JavaScript, TypeScript, Go, Rust and Java; other languages are watched as text only.
-- Every command starts a Python process, about 0.5 s before any work; the Claude Code hooks pay this on every prompt.
+- Every command starts a Python process, about 0.5 s before any work. Inside a project each Claude Code hook takes about
+  0.7 s on the measured machine; outside Relay projects a hook returns in about 0.17 s without loading Relay.
+- Claude Code gives all `SessionEnd` hooks together 1.5 s. On a large project the update at session end can be cut
+  short; the next session start or `relay update` catches up.
+- If `relay` is not on PATH, Claude Code shows one hook error at session start, in your shell's words.
 - `relay init` on a large project is slow the first time (about 11 s for 2,300 files on the measured machine) and keeps
   up to 64 MB of source text in memory while it runs.
 - SQLite on network drives or cloud-synced folders (OneDrive, Dropbox, iCloud) can be unreliable with several writers.
-- `relay drift` reports library functions your code never calls.
+- `relay drift` lists `functions()` that the code never mentions separately, as "not proven wrong": a library function
+  the project does not use appears there.
 - Preflight matching by name is broad for very short file names.
 - The type checker (mypy) reports 61 errors, mostly plain strings passed where the models expect a fixed set of words;
   the models validate these at run time.
@@ -41,3 +50,5 @@ Compatibility by platform and agent is in [SUPPORTED_PLATFORMS.md](SUPPORTED_PLA
 ## Not part of Relay core
 
 - The Companion (desktop mascot) is a separate project. Relay core neither includes nor needs it, and it is not covered by this release's audit.
+
+Ideas noticed but not built: [FUTURE_IDEAS.md](FUTURE_IDEAS.md).

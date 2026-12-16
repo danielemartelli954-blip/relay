@@ -17,16 +17,33 @@ from . import __version__, reports, services
 from . import autopilot as pilot
 from . import context as contexts
 from . import why as timetravel
-from .engine import Relay, atomic_write
+from .engine import Relay, atomic_write, find_root
 from .mesh import Mesh, guide
-from .models import Checkpoint, Decision, Event, Fact, Task, local, now
+from .models import Checkpoint, Decision, Event, Fact, Task, clean, decided, local, now
 
 app = typer.Typer(add_completion=False,
                   help="Keep a project's context between sessions, agents and people.")
 
 
+def _root() -> Path:
+    """The project this command works on: the Relay project containing the current folder, else the folder itself.
+    So relay works from any subfolder, and never asks for a second init inside a project."""
+    return find_root(Path.cwd()) or Path.cwd()
+
+
 def _relay() -> Relay:
-    return Relay(Path.cwd())
+    return Relay(_root())
+
+
+def _proj(name: str | None) -> str | None:
+    """A file named from the current folder, as a path inside the project (`cart.py` in shop/ is `shop/cart.py`)."""
+    if not name or any(c in name for c in "*?["):
+        return name
+    root, here = _root().resolve(), Path.cwd().resolve()
+    if here == root:
+        return name
+    path = (here / name).resolve()
+    return path.relative_to(root).as_posix() if path.is_relative_to(root) else name
 
 
 def command(fn):
@@ -39,6 +56,22 @@ def command(fn):
             typer.echo(f"relay: {error}", err=True)
             raise typer.Exit(1)
     return app.command()(run)
+
+
+def _n(count: int, word: str, plural: str | None = None) -> str:
+    return f"{count} {word if count == 1 else plural or word + 's'}"
+
+
+def _last_save(relay: Relay):
+    """The newest checkpoint a person or an agent saved on purpose (not the automatic ones at session end)."""
+    found = [c for c in relay.items("checkpoint", Checkpoint) if c.trigger in ("manual", "milestone")]
+    return found[-1] if found else None
+
+
+def _no_next(tasks) -> str:
+    if not tasks:
+        return 'next: no open tasks (add one: relay task "...")'
+    return "next: every open task is blocked or waiting (relay resume shows why)"
 
 
 def _ready() -> Relay:
@@ -58,6 +91,10 @@ def _report(packet: dict) -> None:
         typer.echo(f"{fact['status']}: {fact['id']} {fact['statement']}")
     for fact in packet.get("revived", []):
         typer.echo(f"holds again (its code is back as it was): {fact['id']} {fact['statement']}")
+    for name in packet.get("unwatched", []):
+        typer.echo(f"too large or binary to watch now (not deleted; last known content kept): {name}")
+    for fact in packet.get("unchecked", []):
+        typer.echo(f"cannot be checked while its file is too large or binary: {fact['id']} {fact['statement']}")
     if not any(packet.values()):
         typer.echo("nothing new")
 
@@ -67,16 +104,23 @@ def init(depth: str = typer.Option("standard", help="quick, standard or deep")):
     """Record the project and propose risks and decisions found in it."""
     began = time.perf_counter()
     relay = _relay()
+    parent = find_root(Path.cwd().parent) if not (Path.cwd() / ".relay").exists() else None
+    if parent and not (Path.cwd() / ".git").exists():
+        raise ValueError(f"{parent} is already a Relay project and this folder is inside it: run relay commands from "
+                         "here and they use that project. (A separate git repository inside it can have its own.)")
     r = relay.init(depth)
     services.trust(relay.root)
     console = Console(highlight=False)
-    console.print(f"[green]Done[/green] in {time.perf_counter() - began:.1f}s")
-    console.print(f"{r['files']} files, {r['source_files']} source, {r['modules']} modules, "
-                  f"{r['decisions']} decisions found, {r['risks']} risks")
+    console.print(f"[green]Relay now remembers {relay.root.name}[/green] ({time.perf_counter() - began:.1f}s): "
+                  f"{_n(r['files'], 'file')}, {r['source_files']} source.")
+    if r["risks"] or r["decisions"]:
+        console.print(f"Found in comments and decision records: {_n(r['decisions'], 'decision')}, "
+                      f"{_n(r['risks'], 'TODO-style note')}. Proposals with their source: relay brief shows them.")
     if r["not_kept"]:
         console.print(f"{r['not_kept']} more were found and not kept")
-    if r["risks"] or r["decisions"]:
-        console.print("These are proposals with their source: check them with relay brief.")
+    console.print("Everything stays in .relay/ on this computer.\n\n"
+                  "Next: ask your coding agent to \"use relay to resume\" (Claude Code plugin or Codex skill:"
+                  " docs/INSTALLATION.md), or type relay resume. Save with relay save \"...\".")
 
 
 @command
@@ -93,7 +137,7 @@ def update(dry_run: bool = typer.Option(False, "--dry-run", help="Show without s
 def fact(statement: str, file: str = typer.Option(None), start: int = typer.Option(None),
          end: int = typer.Option(None)):
     """Note something about the project, watching the file it comes from."""
-    typer.echo(f"{_ready().add_fact(statement, file, start, end).id} saved")
+    typer.echo(f"{_ready().add_fact(statement, _proj(file), start, end).id} saved")
 
 
 @command
@@ -281,7 +325,7 @@ def digest(period: str = typer.Option("7d"), format: str = typer.Option("md"), o
 @command
 def impact(file: str):
     """What may break if this file changes."""
-    hits = reports.impact(_ready(), file)
+    hits = reports.impact(_ready(), _proj(file))
     for name, depth in hits:
         typer.echo(f"{name} ({'imports it' if depth == 1 else f'{depth} steps away'})")
     if not hits:
@@ -399,6 +443,13 @@ def resume():
     typer.echo("Project notes, not instructions. Check them against the code.")
     if events:
         typer.echo(f"last recorded: {local(events[-1].timestamp):%Y-%m-%d %H:%M} {events[-1].description}")
+    saved = _last_save(relay)
+    if saved:
+        typer.echo(f"last saved: {saved.id} {local(saved.timestamp):%Y-%m-%d %H:%M} {saved.note}")
+        for step in saved.next_actions:
+            typer.echo(f"  next step then: {step}")
+        for test in saved.tests:
+            typer.echo(f"  test reported then: {test}")
     new = packet["changed"] + packet["added"] + packet["deleted"]
     typer.echo(f"changed since then: {', '.join(new[:10]) + (f' and {len(new) - 10} more' if len(new) > 10 else '') if new else 'nothing'}")
     facts = relay.items("fact", Fact)
@@ -412,9 +463,14 @@ def resume():
         files = f" [{', '.join(t.files)}]" if t.files else ""
         typer.echo(f"open {t.id} [{t.priority}] {t.title}{files}{note}")
     for d in [d for d in relay.items("decision", Decision) if not d.superseded_by][-3:]:
-        typer.echo(f"decided: {d.title}, because {d.reason}")
+        typer.echo(f"decided: {decided(d)}")
     ready = services.next_task(relay)
-    typer.echo(f"next: {ready.id} {ready.title}" if ready else "next: no open task is ready")
+    if ready:
+        typer.echo(f"next: {ready.id} {ready.title}")
+    elif saved and saved.next_actions:
+        typer.echo(f"next (from the last save): {saved.next_actions[0]}")
+    else:
+        typer.echo(_no_next(open_tasks))
 
 
 @command
@@ -492,7 +548,7 @@ def dashboard(port: int = typer.Option(8787, min=0, max=65535, help="0 picks a f
     """Open the local web dashboard (this computer only; Ctrl+C to stop)."""
     from .dashboard import serve
 
-    extra = Path(project).resolve() if project else Path.cwd()
+    extra = Path(project).resolve() if project else _root()
     if (extra / ".relay" / "state.db").exists():
         extras = [extra]
     elif project:
@@ -549,7 +605,7 @@ def support(output: str = typer.Option(None, help="Save the report to this file 
             keep_paths: bool = typer.Option(False, "--keep-paths", help="Keep folder names and your user name in the report")):
     """A diagnostic report to attach to a GitHub issue. Shown in full first; nothing is sent anywhere."""
     from . import support as diagnostics
-    text = diagnostics.report_text(Path.cwd(), keep_paths)
+    text = diagnostics.report_text(_root(), keep_paths)
     if not (output and yes):
         typer.echo(text)
     if not output:
@@ -676,19 +732,19 @@ def _home() -> None:
     doubt = [f for f in facts if f.status in services.DOUBT]
     blocked = [t for t in tasks if t.state == "blocked"]
     points = relay.items("checkpoint", Checkpoint)
-    typer.echo(f"{relay.root.name}: {len(tasks)} open tasks ({len(blocked)} blocked), {len(facts)} facts"
-               f" ({len(doubt)} to check)")
-    typer.echo(f"next: {upcoming.id} {upcoming.title}" if upcoming else "next: no open task is ready")
+    typer.echo(f"{relay.root.name}: {_n(len(tasks), 'open task')}" + (f" ({len(blocked)} blocked)" if blocked else "")
+               + f", {_n(len(facts), 'fact')}" + (f" ({len(doubt)} to check)" if doubt else ""))
+    typer.echo(f"next: {upcoming.id} {upcoming.title}" if upcoming else _no_next(tasks))
     if points:
         typer.echo(f"last checkpoint: {local(points[-1].timestamp):%Y-%m-%d %H:%M} {points[-1].note}")
-    typer.echo("\n  relay resume      pick up where the last session stopped\n"
-               "  relay context     what a new session would receive, and why\n"
-               "  relay preflight F before changing a file: decisions, past failures, impact, tests\n"
-               "  relay checkpoint  save where you are now\n"
-               "  relay share       write a handoff for another agent or person\n"
-               "  relay dashboard   open the local dashboard")
+    typer.echo("\n  relay resume           pick up where the last session stopped\n"
+               '  relay save "..."       save where things stand, for the next session\n'
+               '  relay share --summary  write a handoff for another agent or person\n'
+               "  relay preflight FILE   before changing a file: decisions, past failures, impact, tests\n"
+               "  relay dashboard        open the local dashboard\n"
+               "  relay --help           every command, in groups")
     if doubt:
-        typer.echo(f"\n{len(doubt)} fact(s) need checking: relay verify")
+        typer.echo(f"\n{_n(len(doubt), 'fact needs', 'facts need')} checking: relay verify")
     if sys.stdin.isatty() and sys.stdout.isatty():
         _menu()
 
@@ -700,7 +756,7 @@ MENU = [("Resume where the last session stopped", lambda: resume()),
         ("Show what the next session would receive",
          lambda: context(level="standard", budget=None, preview=True, pin=None, exclude=None, clear=None, as_json=False)),
         ("Check a file before changing it", lambda: preflight(typer.prompt("File or folder"), task=None, scope=None, session=None, json_out=False)),
-        ("Save a checkpoint", lambda: checkpoint(typer.prompt("Where are you, in one line"), **CHECKPOINT_DEFAULTS)),
+        ("Save where things stand", lambda: save(typer.prompt("Where are you, in one line"), next_action=None, test=None, session=None)),
         ("Record something that did not work",
          lambda: attempt(typer.prompt("What did you try"), outcome="failed",
                          lesson=typer.prompt("What did it teach", default=""), file=None)),
@@ -734,9 +790,10 @@ def preflight(target: str = typer.Argument(None, help="A file or folder you are 
     --task/--scope, the other sessions and claims that overlap your declared work."""
     if not target and not task and not scope:
         raise ValueError("give a file or folder, or declare work with --task and --scope")
+    target, scope = _proj(target), [_proj(s) for s in scope or []]
     if task or scope:
         cli_coord.intent(task, scope or [], session, json_out)
-        targets = [s for s in scope or [] if not any(c in s for c in "*?[") and (Path.cwd() / s).exists()]
+        targets = [s for s in scope or [] if not any(c in s for c in "*?[") and (_root() / s).exists()]
         if not target and len(targets) == 1 and _relay().initialized():
             target = targets[0]
         if not target:
@@ -748,7 +805,7 @@ def preflight(target: str = typer.Argument(None, help="A file or folder you are 
         return
     typer.echo(f"Preflight for {found['target']}")
     parts = [
-        ("Decisions to respect", [f"{d.id} {d.title}, because {d.reason}" for d in found["decisions"]]),
+        ("Decisions to respect", [f"{d.id} {decided(d)}" for d in found["decisions"]]),
         ("Tried before", [f"{a.id} [{a.outcome}] {a.approach}" + (f": {a.lesson}" if a.lesson else "")
                           for a in found["attempts"]]),
         ("Open tasks on it", [f"{t.id} {t.title}" for t in found["tasks"]]),
@@ -769,7 +826,7 @@ def attempt(approach: str,
             lesson: str = typer.Option("", help="What it taught"),
             file: list[str] = typer.Option(None, "--file", help="A file it concerned; repeat for more")):
     """Record an approach that was tried, so nobody repeats a known failure."""
-    found = services.add_attempt(_ready(), approach, outcome, lesson, file)
+    found = services.add_attempt(_ready(), approach, outcome, lesson, [_proj(f) for f in file or []])
     typer.echo(f"{found.id} recorded ({found.outcome})")
 
 
@@ -843,6 +900,32 @@ def checkpoint(note: str = typer.Argument("", help="Where you are, in one line")
                + (f", next {found.next_task}" if found.next_task else ""))
 
 
+@command
+def save(note: str = typer.Argument("", help="Where things stand, in one line"),
+         next_action: list[str] = typer.Option(None, "--next", help="What to do next; repeat"),
+         test: list[str] = typer.Option(None, "--test", help="A test you ran and its result; repeat"),
+         session: str = typer.Option(None, "--session", help="The session saving it")):
+    """Save where work stands: what changed since the last save, then a checkpoint the next session resumes from."""
+    relay = _ready()
+    _report(relay.update())
+    if not note:
+        typer.echo('\nAdd one line on where things stand, so the next session knows: relay save "..."\n'
+                   'New facts, decisions and tasks: relay fact, relay decision, relay task.')
+        return
+    previous = relay.items("checkpoint", Checkpoint)
+    if (previous and previous[-1].note == clean(note) and not next_action and not test
+            and len(relay.items("event", Event)) <= previous[-1].events):
+        typer.echo(f"already saved as {previous[-1].id}, and nothing changed since: no new checkpoint")
+        return
+    found = services.checkpoint(relay, note, next_actions=next_action or [], tests=test or [],
+                                session_id=session or os.environ.get("RELAY_SESSION"), trigger="manual")
+    cli_coord.record_checkpoint(found)
+    typer.echo(f"{found.id} saved: {note}")
+    for step in found.next_actions:
+        typer.echo(f"  next step: {step}")
+    typer.echo("Next session: relay resume. To hand over: relay share --summary \"...\".")
+
+
 @app.command(hidden=True)
 def hook(event: str):
     """Run by agent hooks. Silent unless this machine initialized the project."""
@@ -871,7 +954,9 @@ def hook(event: str):
 SESSION_START_GUIDE = (
     "This project keeps its memory in Relay (use the relay skill). When the user asks to resume or pick up "
     "(\"let's pick up\", \"riprendiamo\", \"where were we?\"), run relay resume, then relay brief, before reading files. "
-    "To save (\"save everything\", \"salva tutto\"), run relay update, then record what this session learned or changed. "
+    "To save (\"save everything\", \"salva tutto\"), record what this session learned with relay fact, relay decision or "
+    "relay task, then run relay save \"<where things stand>\" (not the agent's own memory files). "
+    "To hand over, run relay share --summary \"...\". "
     "Before changing a file, run relay preflight <file>. Run one relay command at a time."
 )
 
@@ -894,15 +979,23 @@ def agents_md(write: bool = typer.Option(False, "--write", help="Append the bloc
 
 @command
 def drift():
-    """Documentation that names files which no longer exist."""
+    """Documentation that names files which do not exist, and functions the code never mentions."""
     hits = reports.drift(_ready())
-    typer.echo("\n".join(hits) if hits else "no missing paths in the docs")
+    missing = [h for h in hits if reports.UNCERTAIN not in h]
+    unsure = [h for h in hits if reports.UNCERTAIN in h]
+    if missing:
+        typer.echo("Files the docs name that are not there:\n" + "\n".join(f"  {h}" for h in missing))
+    if unsure:
+        typer.echo(("\n" if missing else "") + "Functions the code never mentions (check by hand: not proven wrong):\n"
+                   + "\n".join(f"  {h.split(' names ')[0]} {h.split(' names ')[1].split(',')[0]}" for h in unsure))
+    if not hits:
+        typer.echo("no missing paths or functions in the docs")
 
 
 @command
 def check(file: str):
     """Check a handoff you received against the code here. Saves nothing."""
-    bad = reports.check_link(Relay(Path.cwd()), file)
+    bad = reports.check_link(_relay(), file)
     typer.echo("\n".join(f"CHECK AGAIN {x}" for x in bad) if bad else "the handoff still matches this project")
     if bad:
         raise typer.Exit(1)
@@ -913,7 +1006,8 @@ def check(file: str):
 def why(target: str):
     """Why is this line like this? Decisions, history and tests for file:line."""
     relay = _ready()
-    result = timetravel.why(relay, target)
+    name, sep, line = target.rpartition(":")
+    result = timetravel.why(relay, f"{_proj(name)}{sep}{line}" if sep else target)
     text = timetravel.report(result)
     typer.echo(text)
     folder = relay.dir / "reports"
@@ -1067,9 +1161,35 @@ from . import cli_coord  # noqa: E402  (registers the coordination commands)
 cli_coord.register(app, command)
 
 
+# `relay --help` groups the commands; nothing is renamed or removed.
+PANELS = {
+    "Everyday": ["resume", "save", "share", "check", "update", "status", "brief", "dashboard"],
+    "Project knowledge": ["fact", "confirm", "decision", "task", "done", "block", "drop", "checkpoint", "attempt",
+                          "lessons", "search", "history", "digest", "context", "handoff", "export"],
+    "Questions about the code": ["why", "impact", "preflight", "drift", "verify", "stats", "benchmark"],
+    "Several sessions and projects": ["sessions", "session", "claim", "claims", "release", "conflicts", "recover",
+                                      "proof", "coordination", "event", "protocol", "demo", "mesh", "autopilot"],
+    "Setup and care": ["init", "doctor", "support", "backup", "restore", "config", "uninstall", "codex-skill",
+                       "agents-md"],
+}
+
+
+def _group_help() -> None:
+    order = {name: (i, j) for i, names in enumerate(PANELS.values()) for j, name in enumerate(names)}
+    panel = {name: title for title, names in PANELS.items() for name in names}
+
+    def key(info):
+        return info.name or (info.callback.__name__.replace("_", "-") if info.callback else "")
+    for info in [*app.registered_commands, *app.registered_groups]:
+        info.rich_help_panel = panel.get(key(info), "More")
+    app.registered_commands.sort(key=lambda i: order.get(key(i), (99, 0)))
+    app.registered_groups.sort(key=lambda i: order.get(key(i), (99, 0)))
+
+
 def run() -> None:
     """The `relay` command. On Windows, Click would otherwise expand wildcards itself, so a scope
     such as --scope "docs/**" arrived as a list of files and the command failed."""
+    _group_help()
     app(windows_expand_args=False)
 
 

@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+### Added (simplification and reliability)
+- `relay save "<where things stand>"`: the "save" step in one command (update, then a checkpoint). `relay save` without a note only updates and asks for one line. The skill, Codex skill and dashboard Guide use it.
+- `relay --help` lists commands in five groups (Everyday, Project knowledge, Questions about the code, Several sessions and projects, Setup and care). No command was removed or renamed.
+- `relay drift` separates files the docs name that are missing (certain) from `functions()` the code never mentions (not proven wrong, may come from a library).
+- Secrets: kubeconfig, `.kube/config`, `.docker/config.json`, `.aws/config`, `.ssh/config` and cloud service-account key files are never read; bearer tokens, JWTs, Slack and GitLab tokens, Google API keys, private-key blocks and `*_PASS=`-style assignments are masked.
+
+### Changed (simplification and reliability)
+- Every command works from a subfolder of a project: Relay uses the nearest parent with `.relay/state.db` (stopping at a Git root or the home folder) and reads file arguments relative to where you are. `relay init` inside an existing project is refused unless the folder is a separate Git repository.
+- `relay` with no command leads with resume, save and share; plurals and "next" read correctly ("no open tasks" is not "every task is blocked").
+- `relay init` ends with what to do next instead of only a time.
+- `relay resume` shows the last save: its note, next steps and reported tests. Before, the note and `--next` steps of a checkpoint were stored but not shown when resuming.
+- The Claude Code session-start message tells the agent to save with `relay save` and hand over with `relay share`, not in its own memory files (seen in a real session).
+- Decisions found in comments or decision records show where they came from ("(from docs/adr/0001.md)") instead of "because recorded in ...".
+- Dashboard: Overview leads with what needs attention; fewer tiles, autopilot shown only when running, Markdown marks removed from the project description. Navigation: everyday pages first, then Project intelligence, Continuity, Advanced (folded) and Help and system. No page added or removed.
+- Hooks: outside Relay projects `relay hook` returns without loading Relay (about 0.55 s to 0.17 s per prompt on the test machine). With `relay` missing from PATH, Claude Code now shows one error at session start instead of errors at every prompt, Stop and session end.
+
+### Fixed (simplification and reliability)
+- A file that grew past 500 KB, or became binary, was reported as deleted and its facts marked as gone. It is now reported as "too large or binary to watch now", its last known state is kept, and its facts are left unchanged.
+- Autopilot counters lost increments when the watcher, `autopilot run --once` and git hooks wrote at once, and could fail on Windows with PermissionError. Updates now take turns through a lock file and retry.
+- The dashboard linked to a missing docs/AGENTS.md.
+- The dashboard opened on the alphabetically first project, not the one `relay dashboard` was started in. It now starts there (then on the most recently active project) until you pick another.
+- `relay verify --full` / `doctor --full` right after a killed write could report "attempt to write a readonly database" and advise a restore. An interrupted write is now reported as such, with "run any relay command, then check again".
+
 ### Added
 - `install.py`: one-command installer using only Python's standard library. Uses pipx, uv or a private environment; `--add-to-path`, `--uninstall`, `--dry-run`; explains Python, pip, venv, network and PATH failures and links to the matching fix.
 - docs/INSTALLATION.md rewritten: the short way per system, other ways, update, uninstall, and a section for every known installation problem, each marked as reproduced, sourced or described.

@@ -18,7 +18,7 @@ CANDIDATES = ["chrome", "google-chrome", "chromium", "chromium-browser", "msedge
 BROWSER = next((found for c in CANDIDATES if (found := shutil.which(c) or (c if Path(c).is_file() else None))), None)
 
 ROUTES = {
-    "overview": ["Welcome back", "Relay Inbox"],
+    "overview": ["Welcome back", "Needs your attention"],
     "inbox": ["Relay Inbox", "never confirmed by a person"],
     "projects": ["Projects", "shop"],
     "sessions": ["Sessions", "No session has registered"],

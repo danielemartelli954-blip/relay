@@ -12,13 +12,15 @@ relay dashboard --project <folder>  # also show an initialized project
 
 Stop it with Ctrl+C. It lists the projects initialized on this computer (`relay init`).
 
+The sidebar lists the everyday pages first (Overview, Inbox, Projects, Activity, Handoffs, Memory), then Project intelligence (Tasks, Decisions, Lessons, Knowledge graph), Continuity (Context Inspector, Sessions, Replay), Advanced (Mesh, Insights; folded until opened) and Help and system (Guide, System).
+
 ## Pages
 | Page | What it does |
 |---|---|
 | Inbox | Facts whose source changed or is gone, decisions whose code changed, blocked tasks, tasks closed without a check, projects the hooks do not trust; each says why. Also unverified (inferred) facts, conflicts (a task waiting for a dropped task, a decision replaced by a missing id, two current decisions with the same title), failed autopilot updates, received handoffs not yet imported, and documentation drift after "Scan docs for drift". Confirm, Review, Resolve, Open project, Dismiss (hidden only while the same reason holds, never deleted; "Show dismissed" restores) |
 | Knowledge graph | Facts, current decisions, open tasks and attempts linked to the files they point at; click or press Enter on a node to see its links (also listed as text) |
 | Replay | Step through Relay's recorded events oldest first, or play them, with running counts. It replays the record, not the code |
-| Overview | Counts from stored state, events chart (24h, 7d, 30d), Relay Inbox (stale facts, changed decision code, blocked or untested tasks), projects, recent activity |
+| Overview | What needs your attention first (stale facts, changed decision code, blocked or untested tasks, received handoffs), then open tasks, facts to check and file updates; the events chart (24h, 7d, 30d), projects and recent activity. Project count and autopilot appear only when they say something |
 | Projects | Filter, sort, pin, grid or list. Each project has tabs: overview (verify and drift, update), architecture (folders, symbols, impact), activity, memory, tasks, decisions, handoffs, configuration (view only) |
 | Memory | Facts, decisions and tasks with provenance; confirm, edit (the source stays, the old wording goes to Activity) or retire facts; add facts, decisions, tasks; close, block, drop tasks |
 | Tasks | Every project's tasks: open, blocked, done without a check, closed; close, block, drop, add |

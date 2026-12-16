@@ -7,6 +7,25 @@ the benchmarks, or a check made for this audit. "Not verified" means exactly tha
 Priorities: **Blocker** (no public release until fixed), **Must fix** (before a stable release), **Should fix**,
 **Nice to have**.
 
+## Update: simplification and validation (same day, later)
+
+The "user value and simplification" pass made after this audit changes no classification. It added `relay save`,
+grouped help, subfolder support and a simpler dashboard Overview, and fixed eight defects found by testing workflows and
+real agent sessions (CHANGELOG.md, "simplification and reliability"). Results:
+
+- Local suite (Windows 11, Python 3.13): ruff clean; **136 passed, 4 skipped** (the same four symlink tests).
+- Real Claude Code sessions, model Haiku: resume, save, hand over and resume again all went through Relay
+  ([REAL_AGENT_TEST_RESULTS.md](REAL_AGENT_TEST_RESULTS.md)). The seven user workflows: [USER_WORKFLOW_VALIDATION.md](USER_WORKFLOW_VALIDATION.md).
+- CI now uses actions/checkout v7.0.1 and actions/setup-python v7.1.0 (Node 24), pinned by SHA. Not run in CI yet.
+
+**Recommended version for the next release: 0.5.0.** It adds a command and changes what several commands print, with
+no removed command, no changed syntax and the same state format (1). Before 1.0, that is a minor version.
+
+**Blockers before any public release**, unchanged in substance:
+
+1. Private vulnerability reporting enabled on the repository, or SECURITY.md pointed at another private channel (owner).
+2. These commits pushed, with every CI job green, including the new action versions and the `security` job.
+
 ## Classification: Alpha
 
 Relay is **alpha**. It is ready for a **public beta** once the one open blocker is closed and these changes are pushed

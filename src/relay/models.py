@@ -9,8 +9,14 @@ from typing import Annotated, Literal
 from pydantic import AfterValidator, BaseModel, Field
 
 SECRETS = [
-    (r"\b(sk-[\w-]{12,}|gh[pousr]_\w{20,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16})", "[redacted]"),
+    (r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(-----END [A-Z ]*PRIVATE KEY-----|$)", "[private key redacted]"),
+    (r"\b(sk-[\w-]{12,}|gh[pousr]_\w{20,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|xox[abposr]-[\w-]{10,}"
+     r"|glpat-[\w-]{20,}|AIza[\w-]{35}|eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,})", "[redacted]"),
+    (r"(?i)\b(bearer\s+)[\w.~+/=-]{8,}", r"\1[redacted]"),
     (r"(?i)((?:password|passwd|secret|token|api[_-]?key)[\"']?\s*[:=]\s*[\"']?)[^\s\"',;]{4,}", r"\1[redacted]"),
+    # Environment-style names: DB_PASS=..., STRIPE_SECRET_KEY=..., only when the value has a letter (not max_tokens=4096).
+    (r"\b([A-Z0-9_]*(?:PASS|PASSWD|PWD|SECRET|TOKEN|APIKEY|API_KEY|PRIVATE_KEY)[A-Z0-9_]*\s*=\s*[\"']?)"
+     r"(?=[^\s\"',;]*[A-Za-z])[^\s\"',;]{4,}", r"\1[redacted]"),
     (r"(?i)(\b[a-z][a-z0-9+.-]*://[^\s:/@]+:)[^\s/@]+@", r"\1[redacted]@"),
     (r"([A-Za-z]:\\Users\\|/home/|/Users/)[^\\/\s\"']+", r"\1[user]"),
 ]
@@ -198,3 +204,12 @@ class HandoffLink(BaseModel):
     estimated_context_tokens: int = 0
     generated_at: datetime = Field(default_factory=now)
     project_hash: str
+
+
+def decided(d) -> str:
+    """A decision in one line. Decisions init found in a comment or a decision record have no stated reason:
+    show where they came from, never the location as if it were the reason."""
+    for prefix in ("recorded in ", "comment in "):
+        if d.reason.startswith(prefix):
+            return f"{d.title} (from {d.reason[len(prefix):]})"
+    return f"{d.title}, because {d.reason}" if d.reason else d.title

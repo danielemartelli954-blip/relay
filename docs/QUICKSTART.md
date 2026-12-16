@@ -8,8 +8,9 @@
    relay task "Add retries" --priority high
    relay decision "SQLite, not Postgres" --reason "single user" --alternative Postgres
    ```
-4. Work, then `relay update`: it lists what changed and which notes to check. `relay confirm f1` once you have checked one.
-5. Next session: `relay resume`.
+4. Work, then `relay save "where things stand"`: it lists what changed, which notes to check, and saves a checkpoint.
+   `relay confirm f1` once you have checked a note. (`relay update` lists changes without saving a checkpoint.)
+5. Next session: `relay resume`. Commands work from any folder inside the project.
 6. Handing over: `relay share --summary "..."`, send `.relay/handoff.link`; the receiver runs `relay check <file>`.
 
 To remove everything: `relay uninstall` (shows what it will delete), then `relay uninstall --yes`.

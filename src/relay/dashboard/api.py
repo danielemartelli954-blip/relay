@@ -112,7 +112,9 @@ class Dashboard:
     def meta(self) -> dict:
         projects = [self.summary(pid, path) for pid, path in self.paths().items()]
         projects.sort(key=lambda p: (not p["favorite"], p["state"] != "ok", p["name"].lower()))
-        return {"version": __version__, "readonly": self.readonly, "projects": projects}
+        # The project `relay dashboard` was started in is the current one until the user picks another.
+        started = project_id(self.extra[0]) if self.extra else None
+        return {"version": __version__, "readonly": self.readonly, "projects": projects, "started_in": started}
 
     def _ready_projects(self):
         for pid, path in self.paths().items():
@@ -173,7 +175,9 @@ class Dashboard:
                     add("handoff", r["name"], r["summary"], "received, not reviewed or imported yet (Handoffs page)")
             if scan:
                 for line in reports.drift(relay):
-                    add("drift", line.split(" ", 1)[0], line, "documentation names something the code does not have")
+                    add("drift", line.split(" ", 1)[0], line,
+                        "a function the code never mentions: maybe removed, maybe from a library; check by hand"
+                        if reports.UNCERTAIN in line else "documentation names a file that is not there")
             if str(relay.root) not in services.trusted():
                 add("integration", relay.root.name, "hooks do not trust this project",
                     "it was added with --project; run relay init in it on this machine")
@@ -291,7 +295,7 @@ class Dashboard:
         home = Path.home() / ".agents" / "skills" / "project-relay" / "SKILL.md"
         integrations = [
             {"name": "Claude Code", "state": "found on PATH" if shutil.which("claude") else "not found",
-             "note": "Relay ships a Claude Code Skill and hooks; see docs/AGENTS.md."},
+             "note": "Relay ships a Claude Code Skill and hooks; see docs/CLAUDE_CODE.md."},
             {"name": "Codex", "state": "skill installed" if home.exists() else "skill not installed",
              "note": "Not tested live with Codex. Install with relay codex-skill --write."},
         ]

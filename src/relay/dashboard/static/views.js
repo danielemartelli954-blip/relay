@@ -66,6 +66,16 @@ function inboxList(app, items) {
     items.length > 8 ? h("p", { class: "small muted" }, `${items.length - 8} more: see Memory, Needs checking.`) : null];
 }
 
+// What to show as "next" when no task is ready: none at all is not the same as all blocked.
+const noNext = (p) => (p.open_tasks ? "every open task is blocked or waiting" : "no open tasks");
+// The project description is the first line of its README: show it as text, without Markdown marks.
+const plain = (text) => String(text || "").replace(/[`*_#>]/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").trim();
+// A decision found in a comment or a decision record has no stated reason: show where it came from.
+const decided = (d) => {
+  const m = /^(recorded in|comment in) (.*)$/.exec(d.reason || "");
+  return m ? `${d.title} (from ${m[2]})` : d.reason ? `${d.title}, because ${d.reason}` : d.title;
+};
+
 function projectCard(app, p) {
   const star = app.meta.readonly ? null : action(icon("star"), () => change(app, "favorite", { on: !p.favorite }, p.favorite ? "Unpinned" : "Pinned", p.id),
     { class: "quiet", "aria-label": p.favorite ? `Unpin ${p.name}` : `Pin ${p.name}`, "aria-pressed": String(p.favorite) });
@@ -75,11 +85,11 @@ function projectCard(app, p) {
   }
   return h("article", { class: "panel card" },
     h("div", { class: "title" }, h("h3", {}, h("a", { href: `#/project/${p.id}`, onclick: () => app.select(p.id) }, p.name)), star),
-    p.description ? h("p", { class: "small muted" }, p.description) : null,
+    p.description ? h("p", { class: "small muted" }, plain(p.description)) : null,
     h("div", { class: "row" }, p.technologies.map((t) => chip(t)),
       p.to_check ? chip(`${p.to_check} to check`, "warn") : chip(`${p.facts} facts`),
       p.autopilot ? chip("autopilot running", "ok") : null),
-    meta([["Open tasks", `${p.open_tasks}${p.blocked ? ` (${p.blocked} blocked)` : ""}`], ["Next", p.next_task || "no open task is ready"],
+    meta([["Open tasks", `${p.open_tasks}${p.blocked ? ` (${p.blocked} blocked)` : ""}`], ["Next", p.next_task || noNext(p)],
       ["Last activity", p.last_event ? `${p.last_event.text} · ${when(p.last_event.time)}` : "none"], ["Handoff", p.handoff ? "written" : "none yet"]]));
 }
 
@@ -93,16 +103,19 @@ async function overview(app) {
   const stat = (value, label) => h("div", { class: "stat" }, h("b", {}, String(value)), h("span", { class: "muted small" }, label));
   const unreadable = app.meta.projects.length - ready.length;
   const summary = !last ? "Add a project with relay init."
-    : `${last.name}: ${last.next_task ? `next is “${last.next_task}”` : "no open task is ready"}.${last.last_event ? ` Last recorded ${when(last.last_event.time)}.` : ""}`;
+    : `${last.name}: ${last.next_task ? `next is “${last.next_task}”` : noNext(last)}.${last.last_event ? ` Last recorded ${when(last.last_event.time)}.` : ""}`;
+  const running = ready.filter((p) => p.autopilot).length;
   return [
     head("Welcome back", summary, last ? h("a", { class: "btn primary", href: "#/context" }, "Resume: see the context") : null),
-    h("div", { class: "stats" }, stat(app.meta.projects.length, unreadable ? `projects (${unreadable} unreadable)` : "projects"),
-      stat(data.changes_7d, "file updates, 7 days"), stat(sum("open_tasks"), "open tasks"), stat(data.inbox.length, "items to review"),
-      stat(data.handoffs_7d, "handoffs, 7 days"), stat(sum("to_check"), "facts marked stale"), stat(ready.filter((p) => p.autopilot).length, "autopilot running")),
+    h("div", { class: "stats" }, stat(data.inbox.length, "need your attention"), stat(sum("open_tasks"), "open tasks"),
+      stat(sum("to_check"), "facts to check"), stat(data.changes_7d, "file updates, 7 days"),
+      app.meta.projects.length > 1 ? stat(app.meta.projects.length, unreadable ? `projects (${unreadable} unreadable)` : "projects") : null,
+      running ? stat(running, "autopilot running") : null),
     h("div", { class: "split" },
+      panel(`Needs your attention (${data.inbox.length})`, data.inbox.length ? inboxList(app, data.inbox)
+        : h("p", { class: "muted" }, "Nothing to review. Facts whose code changed, unchecked tasks and received handoffs appear here.")),
       panel("Activity", h("div", { class: "segment", role: "group", "aria-label": "Period" },
-        ["24h", "7d", "30d"].map((r) => h("button", { class: "btn", "aria-pressed": String(r === range), onclick: () => { app.filter.range = r; app.go("#/overview"); } }, r))), chart(data.activity, range)),
-      panel(`Relay Inbox (${data.inbox.length})`, inboxList(app, data.inbox))),
+        ["24h", "7d", "30d"].map((r) => h("button", { class: "btn", "aria-pressed": String(r === range), onclick: () => { app.filter.range = r; app.go("#/overview"); } }, r))), chart(data.activity, range))),
     section("Projects", h("div", { class: "cards" }, ready.map((p) => projectCard(app, p)))),
     section("Recent activity", data.recent.length ? feed(app, data.recent) : h("p", { class: "muted" }, "Nothing recorded yet.")),
   ];
@@ -417,7 +430,7 @@ async function project(app, [id, tab = ""]) {
   const p = data.summary;
   const bodies = {
     "": () => [meta([["Folder", p.path], ["Languages", p.technologies.join(", ") || "none detected"], ["Watched files", String(p.files)],
-      ["Current handoff", p.handoff ? "written" : "none yet"], ["Next", p.next_task || "no open task is ready"]]),
+      ["Current handoff", p.handoff ? "written" : "none yet"], ["Next", p.next_task || noNext(p)]]),
     h("div", { class: "stats" }, [[p.open_tasks, "open tasks"], [p.facts, "facts"], [p.to_check, "marked stale"], [p.decisions, "current decisions"]]
       .map(([v, t]) => h("div", { class: "stat" }, h("b", {}, String(v)), h("span", { class: "small muted" }, t)))),
     checks(p),
@@ -548,7 +561,7 @@ async function lessons(app) {
       const r = await api(`/api/preflight?id=${p.id}&target=${encodeURIComponent(app.filter.preflight)}`);
       const part = (title, lines) => h("div", {}, h("h3", {}, title), lines.length ? rows(lines.map((l) => h("li", {}, l))) : h("p", { class: "small muted" }, "none recorded"));
       out.replaceChildren(
-        part("Decisions to respect", r.decisions.map((d) => `${d.id} ${d.title}, because ${d.reason}`)),
+        part("Decisions to respect", r.decisions.map((d) => `${d.id} ${decided(d)}`)),
         part("Tried before", r.attempts.map((a) => `${a.id} [${a.outcome}] ${a.approach}${a.lesson ? `: ${a.lesson}` : ""}`)),
         part("Open tasks on it", r.tasks.map((t) => `${t.id} ${t.title}`)),
         part("Evidence to check again", r.stale.map((f) => `${f.id} ${f.statement} (${f.source.file})`)),

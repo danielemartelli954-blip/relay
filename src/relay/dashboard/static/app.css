@@ -178,3 +178,9 @@ dialog form > p { white-space: pre-line; max-height: 50vh; overflow: auto; }
 .guide-step h3 { margin: var(--s3) 0 var(--s2); font-size: 0.95em; }
 .command { margin-bottom: var(--s2); flex-wrap: nowrap; align-items: stretch; }
 .command pre { max-height: none; }
+/* Advanced pages are folded in the sidebar until opened, or while one of them is shown. */
+.fold > summary { cursor: pointer; list-style: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { content: " \25B8"; }
+.fold[open] > summary::after { content: " \25BE"; }
+.collapsed .fold > summary { display: none; }

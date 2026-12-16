@@ -23,7 +23,9 @@ SKIP_DIRS = {".git", ".relay", "node_modules", "dist", "build", ".venv", "venv",
 SECRET_SUFFIXES = (".pem", ".key", ".p12", ".pfx", ".keystore", ".jks", ".ppk", ".kdbx", ".tfstate", ".tfvars")
 SECRET_NAMES = {".netrc", "_netrc", ".npmrc", ".pypirc", ".pgpass", ".git-credentials", ".htpasswd",
                 "credentials", "credentials.json", "service-account.json", "secrets.json", "secrets.yaml",
-                "secrets.yml", "secrets.toml"}
+                "secrets.yml", "secrets.toml", "kubeconfig", "keyfile.json", "client_secret.json"}
+# Secrets known by where they live rather than by their name alone.
+SECRET_PATHS = (".kube/config", ".docker/config.json", ".aws/config", ".ssh/config")
 SCHEMA = 1
 MAX_BYTES = 500_000
 KEEP_BYTES = 64_000_000  # text init keeps in memory between reading files and parsing them
@@ -49,6 +51,12 @@ def _git(root: Path, *args: str) -> str | None:
 
 def _is_secret(name: str) -> bool:
     base = name.rsplit("/", 1)[-1].lower()
+    path = "/" + name.replace("\\", "/").lower()
+    if path.endswith(tuple("/" + p for p in SECRET_PATHS)):
+        return True
+    if base.endswith(".json") and ("service-account" in base or "serviceaccount" in base
+                                   or base.endswith(("-key.json", "_key.json", "-credentials.json"))):
+        return True
     if base.startswith(".env"):
         return not base.endswith((".example", ".sample", ".template"))
     return (base in SECRET_NAMES or base.endswith(SECRET_SUFFIXES)
@@ -101,6 +109,18 @@ def atomic_write(path: Path, text: str) -> None:
 
 def _digest(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
+def find_root(start: Path) -> Path | None:
+    """The Relay project that contains `start`: the nearest folder at or above it with .relay/state.db.
+    The search stops at the top of a git repository, so a separate repository inside another is never mixed up with it."""
+    folder = start.resolve()
+    for candidate in (folder, *folder.parents):
+        if (candidate / ".relay" / "state.db").is_file():
+            return candidate
+        if (candidate / ".git").exists() or candidate == Path.home():
+            return None
+    return None
 
 
 class Relay:
@@ -206,11 +226,14 @@ class Relay:
         return SourceRef(file=path.relative_to(self.root).as_posix(), start=start, end=end, hash=_digest(text))
 
     def _holds(self, ref: SourceRef) -> str:
-        """'same', 'changed' or 'gone'."""
+        """'same', 'changed', 'gone', or 'unreadable' for a file that is there but too large or binary to read."""
         try:
             return "same" if self.source(ref.file, ref.start, ref.end).hash == ref.hash else "changed"
         except ValueError:
-            return "changed" if (self.root / ref.file).is_file() else "gone"
+            path = self.root / ref.file
+            if not path.is_file():
+                return "gone"
+            return "unreadable" if self.inside(ref.file) and _read(path) is None else "changed"
 
     def _moved(self, ref: SourceRef) -> bool:
         """The watched lines only shifted: follow them, if they are in exactly one place."""
@@ -257,7 +280,7 @@ class Relay:
     def _doubt(self, facts: list[Fact]) -> list[Fact]:
         """Mark facts whose source moved, then everything that depends on them. Facts Relay doubted by itself
         whose code is back exactly as it was get their status back (self.revived)."""
-        hit, self.revived = [], []
+        hit, self.revived, self.unchecked = [], [], []
         before = {f.id: (f.status, f.doubted_from) for f in facts}
         for fact in facts:
             if fact.status in ("stale", "invalidated") and fact.doubted_from and (not fact.source or self._holds(fact.source) == "same"):
@@ -267,6 +290,9 @@ class Relay:
             if fact.status in ("stale", "invalidated") or not fact.source:
                 continue
             holds = self._holds(fact.source)
+            if holds == "unreadable":  # too large or binary now: it cannot be checked, which is not the same as changed
+                self.unchecked.append(fact)
+                continue
             if holds == "changed" and self._moved(fact.source):
                 continue
             if holds != "same":
@@ -382,12 +408,18 @@ class Relay:
     def update(self, dry_run: bool = False) -> dict:
         """Only what is new since the last update."""
         if not self.initialized():
-            raise ValueError("not initialized: run init")
+            raise ValueError("not initialized: run relay init")
         with self._db(write=not dry_run) as db:
             current = self.snapshot()
             before = dict(db.execute("SELECT path, hash FROM files"))
             added = sorted(current.keys() - before.keys())
             deleted = sorted(before.keys() - current.keys())
+            # Still there but no longer readable (grew past MAX_BYTES, became binary): not deleted. Keep the last
+            # known content, so nothing is reported deleted now and nothing is reported added when it shrinks back.
+            unwatched = [n for n in deleted if (self.root / n).is_file()]
+            for name in unwatched:
+                current[name] = before[name]
+            deleted = [n for n in deleted if n not in unwatched]
             changed = sorted(f for f in current.keys() & before.keys() if current[f] != before[f])
             renamed = {}
             for old_name in deleted:
@@ -410,7 +442,9 @@ class Relay:
             packet = {"added": added, "changed": changed, "deleted": deleted,
                       "renamed": [f"{a} -> {b}" for a, b in renamed.items()],
                       "doubted": [{"id": f.id, "status": f.status, "statement": f.statement} for f in doubted],
-                      "revived": [{"id": f.id, "status": f.status, "statement": f.statement} for f in self.revived]}
+                      "revived": [{"id": f.id, "status": f.status, "statement": f.statement} for f in self.revived],
+                      "unwatched": unwatched,
+                      "unchecked": [{"id": f.id, "statement": f.statement} for f in self.unchecked]}
             now_symbols = self._symbols(added + changed + list(renamed.values()))
             old = {p: json.loads(n) for p, n in db.execute("SELECT path, names FROM symbols")}
             for a, b in renamed.items():
@@ -439,7 +473,7 @@ class Relay:
     def backup(self, target: Path) -> Path:
         """A consistent copy of the state, safe while others write."""
         if not self.initialized():
-            raise ValueError("not initialized: run init")
+            raise ValueError("not initialized: run relay init")
         source, copy = sqlite3.connect(self.dir / "state.db"), sqlite3.connect(target)
         try:
             source.backup(copy)

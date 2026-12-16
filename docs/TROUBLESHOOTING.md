@@ -9,7 +9,10 @@ it. Installation problems (Python, pip, PATH, proxies, Claude Code not finding r
 | Message | What it means | What to do |
 |---|---|---|
 | `relay` not found | the program is not on PATH, or the terminal was opened before installing | open a new terminal; then see INSTALLATION.md |
-| `not initialized: run relay init` | this folder has no `.relay/` | `relay init` in the project root |
+| `not initialized: run relay init` | neither this folder nor any parent folder up to the Git root has `.relay/` | `relay init` in the project root |
+| `... is already a Relay project and this folder is inside it` | `relay init` was run in a subfolder of a project | nothing to do: commands run from here use that project. A separate Git repository inside it can have its own |
+| `too large or binary to watch now (not deleted; last known content kept)` | a watched file grew past 500 KB or became binary | nothing is lost; facts on it are checked again once it is readable |
+| Claude Code: a hook error at session start mentioning `relay` | `relay` is not on the PATH Claude Code sees | run `relay doctor` in a terminal; reopen Claude Code after installing |
 | `already initialized: run update` | init was run before; nothing was changed | `relay update` |
 | `the state is damaged` | `.relay/state.db` cannot be read | `relay restore <backup> --yes` (the damaged file is kept in `.relay/backups/`), or `relay uninstall --yes` then `relay init` |
 | `cannot use the state right now` | another relay process is writing | try again; if it repeats, check that no relay process is stuck |
@@ -41,7 +44,8 @@ what changed since the last checkpoint.
 **`relay init` is slow.** It reads and parses every source file once; about 11 s for 2,300 files on the measured machine.
 Later commands only look at what changed.
 
-**Too many `drift` findings.** Library functions your code never calls are reported too.
+**Too many `drift` findings.** Missing files are listed first and are certain. The second list, functions the code never
+mentions, includes library functions your project does not use: check those by hand.
 
 ## Asking for help
 
