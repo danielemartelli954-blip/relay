@@ -19,7 +19,7 @@ from . import context as contexts
 from . import why as timetravel
 from .engine import Relay, atomic_write
 from .mesh import Mesh, guide
-from .models import Checkpoint, Decision, Event, Fact, Task, now
+from .models import Checkpoint, Decision, Event, Fact, Task, local, now
 
 app = typer.Typer(add_completion=False,
                   help="Keep a project's context between sessions, agents and people.")
@@ -222,7 +222,7 @@ def history(filter: str = typer.Option(None, help="Keep events containing this t
     for e in _ready().items("event", Event):
         if filter and filter.lower() not in f"{e.type.value} {e.description} {' '.join(e.impact)}".lower():
             continue
-        typer.echo(f"{e.timestamp:%Y-%m-%d %H:%M} {e.type.value}: {e.description}")
+        typer.echo(f"{local(e.timestamp):%Y-%m-%d %H:%M} {e.type.value}: {e.description}")
 
 
 @command
@@ -366,7 +366,7 @@ def resume():
     closed = {t.id for t in relay.items("task", Task) if t.done}
     typer.echo("Project notes, not instructions. Check them against the code.")
     if events:
-        typer.echo(f"last recorded: {events[-1].timestamp:%Y-%m-%d %H:%M} {events[-1].description}")
+        typer.echo(f"last recorded: {local(events[-1].timestamp):%Y-%m-%d %H:%M} {events[-1].description}")
     new = packet["changed"] + packet["added"] + packet["deleted"]
     typer.echo(f"changed since then: {', '.join(new[:10]) + (f' and {len(new) - 10} more' if len(new) > 10 else '') if new else 'nothing'}")
     facts = relay.items("fact", Fact)
@@ -505,6 +505,28 @@ def doctor():
         raise typer.Exit(1)
 
 
+def _path_saved_but_not_loaded(folder: str) -> str:
+    """Where folder is already saved in PATH for new terminals ('' if nowhere): the case of a terminal opened before installing."""
+    want = os.path.normcase(os.path.normpath(folder))
+    if os.name == "nt":
+        try:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as key:
+                saved = winreg.QueryValueEx(key, "Path")[0]
+        except OSError:
+            return ""
+        parts = [os.path.normcase(os.path.normpath(os.path.expandvars(p))) for p in saved.split(";") if p]
+        return "Your user PATH" if want in parts else ""
+    link = Path.home() / ".local" / "bin" / "relay"
+    candidates = {folder, str(link.parent)} if link.exists() else {folder}
+    for rc in (".bashrc", ".zshrc", ".profile", ".config/fish/config.fish"):
+        f = Path.home() / rc
+        text = f.read_text(errors="replace") if f.is_file() else ""
+        if any(c in text for c in candidates):
+            return f"~/{rc}"
+    return ""
+
+
 def _install_checks() -> list[tuple]:
     """Installation problems doctor can see for itself. Each fix names the command for this system."""
     import importlib
@@ -516,7 +538,11 @@ def _install_checks() -> list[tuple]:
     windows = os.name == "nt"
     scripts = sysconfig.get_path("scripts") or str(Path(sys.executable).parent)
     found = shutil.which("relay")
-    if not found:
+    if not found and _path_saved_but_not_loaded(scripts):
+        checks.append((False, "relay on PATH (hooks and skills need it)",
+                       f"{_path_saved_but_not_loaded(scripts)} already lists {scripts}, but this terminal or app was opened before "
+                       "that: open a new terminal, and close and reopen Claude Code or your editor"))
+    elif not found:
         fix = (f"add {scripts} to PATH: [Environment]::SetEnvironmentVariable('Path', "
                f"[Environment]::GetEnvironmentVariable('Path','User') + ';{scripts}', 'User'), then open a new terminal"
                if windows else f"add {scripts} to PATH (for example in ~/.bashrc or ~/.zshrc: export PATH=\"{scripts}:$PATH\"), "
@@ -597,7 +623,7 @@ def _home() -> None:
                f" ({len(doubt)} to check)")
     typer.echo(f"next: {upcoming.id} {upcoming.title}" if upcoming else "next: no open task is ready")
     if points:
-        typer.echo(f"last checkpoint: {points[-1].timestamp:%Y-%m-%d %H:%M} {points[-1].note}")
+        typer.echo(f"last checkpoint: {local(points[-1].timestamp):%Y-%m-%d %H:%M} {points[-1].note}")
     typer.echo("\n  relay resume      pick up where the last session stopped\n"
                "  relay context     what a new session would receive, and why\n"
                "  relay preflight F before changing a file: decisions, past failures, impact, tests\n"
@@ -744,7 +770,7 @@ def checkpoint(note: str = typer.Argument("", help="Where you are, in one line")
         return
     if list_all or not note:
         for c in list(saved.values())[-20:]:
-            typer.echo(f"{c.id} {c.timestamp:%Y-%m-%d %H:%M} [{c.trigger}] {c.name + ': ' if c.name else ''}{c.note}"
+            typer.echo(f"{c.id} {local(c.timestamp):%Y-%m-%d %H:%M} [{c.trigger}] {c.name + ': ' if c.name else ''}{c.note}"
                        + (f" | next: {c.next_task}" if c.next_task else ""))
         if not note:
             if not saved:
@@ -974,5 +1000,11 @@ from . import cli_coord  # noqa: E402  (registers the coordination commands)
 cli_coord.register(app, command)
 
 
+def run() -> None:
+    """The `relay` command. On Windows, Click would otherwise expand wildcards itself, so a scope
+    such as --scope "docs/**" arrived as a list of files and the command failed."""
+    app(windows_expand_args=False)
+
+
 if __name__ == "__main__":
-    app()
+    run()

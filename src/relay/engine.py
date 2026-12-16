@@ -29,6 +29,8 @@ MAX_BYTES = 500_000
 LIMIT = 20
 SOURCE_SUFFIXES = (".py", ".js", ".ts", ".tsx", ".jsx", ".mjs", ".rs", ".go", ".java", ".kt", ".rb", ".php", ".cs", ".c", ".h", ".cpp", ".swift", ".sh", ".sql")
 MARKER = re.compile(r"(?:#|//|/\*|<!--|--)\s*(TODO|FIXME|HACK|XXX|DECISION)\b[:\s-]*(.*)")
+# Sample code bundled with a project: indexed, but its TODOs and decisions are not the project's own.
+SAMPLE_DIRS = {"examples", "example", "samples", "sample", "fixtures", "__fixtures__", "testdata", "test_data"}
 ADR = re.compile(r"(^|/)(adr|adrs|decisions)/[^/]+\.md$", re.I)
 WHY = re.compile(r"\b(because|instead of|decid\w*|switch(?:ed)? to)\b", re.I)
 
@@ -316,6 +318,8 @@ class Relay:
         """Risks from TODO-style comments; decisions from DECISION comments and decision records."""
         risks, decisions = [], []
         for name in files:
+            if SAMPLE_DIRS.intersection(part.lower() for part in name.split("/")[:-1]):
+                continue
             text = _read(self.root / name) or ""
             if ADR.search(name):
                 title = next((row.lstrip("# ").strip() for row in text.split("\n") if row.startswith("#")), "")

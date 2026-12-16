@@ -16,7 +16,7 @@ import typer
 from . import recovery, reports, services
 from .coord import POLICIES, ConflictRefused, Coord
 from .engine import Relay
-from .models import Checkpoint, Event, Proof, now
+from .models import Checkpoint, Event, Proof, local, now
 from .protocol import EVENT_TYPES, schemas
 
 LIVE = ("starting", "active", "idle", "waiting_for_approval", "paused")
@@ -118,11 +118,11 @@ def register(app: typer.Typer, command) -> None:
                                    "conflicts": [c.model_dump(mode="json") for c in conflicts]}, indent=2))
             return
         _session_block(coord, s, [c for c in claims if c.status == "active"])
-        typer.echo(f"  Started: {s.started_at:%Y-%m-%d %H:%M} UTC; latest event: {s.last_event or 'none'}")
+        typer.echo(f"  Started: {local(s.started_at):%Y-%m-%d %H:%M}; latest event: {s.last_event or 'none'}")
         for c in points:
             typer.echo(f"  Checkpoint {c.id}: {c.note}")
         for e in events:
-            typer.echo(f"  {e.timestamp:%H:%M:%S} {e.type} {json.dumps(e.payload)[:120]}")
+            typer.echo(f"  {local(e.timestamp):%H:%M:%S} {e.type} {json.dumps(e.payload)[:120]}")
         for c in conflicts:
             typer.echo(f"  Conflict [{c.severity}] {c.explanation}")
 
@@ -168,7 +168,7 @@ def register(app: typer.Typer, command) -> None:
                                    "conflicts": [c.model_dump(mode="json") for c in conflicts]}, indent=2))
             return
         typer.echo(f"{found.claim_id} {'renewed' if renewed else 'claimed'}: {found.type} {found.resource} "
-                   f"until {found.expires_at:%H:%M} UTC")
+                   f"until {local(found.expires_at):%H:%M}")
         _print_conflicts(conflicts)
 
     @root
@@ -189,7 +189,7 @@ def register(app: typer.Typer, command) -> None:
             return
         for c in found:
             typer.echo(f"{c.claim_id} [{c.status}] {c.type} {c.resource} by {c.session_id}, "
-                       f"expires {c.expires_at:%Y-%m-%d %H:%M} UTC" + (f" - {c.reason}" if c.reason else ""))
+                       f"expires {local(c.expires_at):%Y-%m-%d %H:%M}" + (f" - {c.reason}" if c.reason else ""))
         if not found:
             typer.echo("no claims")
 
@@ -305,7 +305,7 @@ def register(app: typer.Typer, command) -> None:
             found = coord.events(since, session)
             for e in found:
                 typer.echo(e.model_dump_json() if json_out else
-                           f"{e.seq} {e.timestamp:%Y-%m-%d %H:%M:%S} {e.type} {e.session_id or '-'} "
+                           f"{e.seq} {local(e.timestamp):%Y-%m-%d %H:%M:%S} {e.type} {e.session_id or '-'} "
                            f"{json.dumps(e.payload)[:140]}")
                 since = e.seq
             if not follow:
@@ -386,7 +386,7 @@ def _session_block(coord: Coord, s, claims) -> None:
     typer.echo(f"  Status: {label}")
     typer.echo(f"  Last seen: {_ago(now() - s.last_seen_at)}")
     for c in claims:
-        typer.echo(f"  Claim {c.claim_id}: {c.type} {c.resource} (until {c.expires_at:%H:%M} UTC)")
+        typer.echo(f"  Claim {c.claim_id}: {c.type} {c.resource} (until {local(c.expires_at):%H:%M})")
 
 
 def _print_conflicts(found) -> None:

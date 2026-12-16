@@ -142,3 +142,41 @@ def test_installer_parses_on_old_pythons():
     source = (ROOT / "install.py").read_text(encoding="utf-8")
     ast.parse(source, feature_version=(3, 6))
     assert "f\"" not in source and "f'" not in source  # f-strings would be fine from 3.6, but keep it plain
+
+
+def test_wildcards_reach_relay_unexpanded(project, monkeypatch, capsys):
+    """On Windows, Click expanded "*" into file names before Relay saw it (--scope "docs/**" failed)."""
+    import tomllib
+
+    from relay import cli
+    assert tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["scripts"]["relay"] == "relay.cli:run"
+    monkeypatch.chdir(project)
+    monkeypatch.setattr(sys, "argv", ["relay", "lessons", "*"])
+    with pytest.raises(SystemExit) as stop:
+        cli.run()  # cli.app() here fails on Windows: "*" becomes every file name
+    assert stop.value.code in (0, None), capsys.readouterr()
+
+
+def test_doctor_says_open_a_new_terminal_when_path_is_already_saved(project, monkeypatch):
+    import relay.cli as cli
+    monkeypatch.setattr(cli.shutil, "which", lambda name: None)
+    monkeypatch.setattr(cli, "_path_saved_but_not_loaded", lambda folder: "Your user PATH")
+    out = CliRunner().invoke(app, ["doctor"]).output
+    assert "already lists" in out and "close and reopen Claude Code" in out and "SetEnvironmentVariable" not in out
+
+
+def test_audit_skips_decisions_in_bundled_examples(tmp_path, monkeypatch):
+    """Found on Relay's own repository: its examples/demo shop's decisions showed up as Relay's."""
+    monkeypatch.setenv("RELAY_HOME", str(tmp_path / "home"))
+    root = tmp_path / "app"
+    (root / "examples" / "demo" / "docs" / "adr").mkdir(parents=True)
+    (root / "examples" / "demo" / "docs" / "adr" / "0001-cents.md").write_text("# Keep prices in cents\n")
+    (root / "examples" / "demo" / "shop.py").write_text("# TODO demo only\n")
+    (root / "docs" / "adr").mkdir(parents=True)
+    (root / "docs" / "adr" / "0001-sqlite.md").write_text("# Store state in SQLite\n")
+    (root / "main.py").write_text("# TODO real work\n")
+    monkeypatch.chdir(root)
+    assert CliRunner().invoke(app, ["init"]).exit_code == 0
+    brief = CliRunner().invoke(app, ["brief"]).output
+    assert "Store state in SQLite" in brief and "real work" in brief
+    assert "cents" not in brief and "demo only" not in brief

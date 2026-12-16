@@ -9,7 +9,7 @@ from pydantic import ValidationError
 
 from . import services
 from .engine import Relay, _git
-from .models import Attempt, Checkpoint, Event, Fact
+from .models import Attempt, Checkpoint, Event, Fact, local
 
 DOUBT = ("stale", "invalidated")
 
@@ -55,7 +55,7 @@ def recover(relay: Relay, checkpoint_id: str | None = None, coord=None) -> dict:
     if chosen and report["commit_then"] and report["commit_now"] and report["commit_then"] != report["commit_now"]:
         known.append(f"Git moved from {report['commit_then'][:8]} to {report['commit_now'][:8]}")
     events = relay.items("event", Event)
-    report["events_since"] = [f"{e.timestamp:%Y-%m-%d %H:%M} {e.description}" for e in events[chosen.events if chosen else 0:]][-30:]
+    report["events_since"] = [f"{local(e.timestamp):%Y-%m-%d %H:%M} {e.description}" for e in events[chosen.events if chosen else 0:]][-30:]
     tasks = services.open_tasks(relay)
     report["open_tasks"] = [f"{t.id} [{t.priority}] {t.title}" + (f" (blocked: {t.blocker})" if t.state == "blocked" else "")
                             for t in tasks]
@@ -85,7 +85,7 @@ def brief(report: dict) -> str:
     lines = ["Recovery brief: rebuilt from Relay's records and the files as they are now.",
              "It is not the previous conversation; check anything marked uncertain.", ""]
     if c:
-        lines += [f"Checkpoint {c['id']} ({c['timestamp'][:16].replace('T', ' ')}, {c['trigger']}): {c['note']}"]
+        lines += [f"Checkpoint {c['id']} ({local(c['timestamp']):%Y-%m-%d %H:%M}, {c['trigger']}): {c['note']}"]
         for label, key in (("Objective", "objective"), ("Next", "next_task")):
             if c.get(key):
                 lines.append(f"{label}: {c[key]}")

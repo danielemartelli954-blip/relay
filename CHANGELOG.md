@@ -9,6 +9,13 @@
 - Dashboard: Guide page, a step-by-step tutorial of the whole skill with progress from the project's stored state. Linked from the "No project yet" screen.
 - CI: an `install` job on Windows, macOS and Linux runs install.py with each method and checks the wheel's contents.
 
+### Fixed (found by running Relay on its own repository)
+- Windows: a wildcard argument such as `--scope "docs/**"` was expanded into file names before Relay saw it, so the command failed. The `relay` command now receives it unchanged.
+- `relay doctor` no longer asks you to add a folder that is already in your PATH: it says the terminal or app was opened before the change and must be reopened.
+- `relay init` no longer proposes TODOs and decisions found in bundled sample code (`examples/`, `samples/`, `fixtures/`, `testdata/`) as the project's own.
+- The command line shows times in your local time, like the dashboard; before, some were UTC and some were labelled UTC.
+- install.py: if pipx or uv fails, it tries the next method; pipx refusing a shared folder has its own fix in the guide.
+
 ## 0.4.0 (2026-12-16, not on PyPI)
 
 ### Added

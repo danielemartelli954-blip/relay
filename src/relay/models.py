@@ -35,6 +35,15 @@ def now() -> datetime:
     return datetime.now(timezone.utc).replace(microsecond=0)
 
 
+def local(moment: datetime | str) -> datetime:
+    """A stored time (UTC) as this computer's local time, for what people read. Naive values are taken as UTC."""
+    if isinstance(moment, str):
+        moment = datetime.fromisoformat(moment.replace("Z", "+00:00"))
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return moment.astimezone()
+
+
 class SourceRef(BaseModel):
     """Where a fact comes from. With a line range, only those lines are watched."""
 
