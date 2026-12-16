@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<title>Relay Companion</title>
+<style>
+  :root { --bg: #171d27; --raised: #1c2431; --border: #293343; --text: #f1f5f9; --muted: #98a4b5; --accent: #6ea8fe; --cyan: #22d3ee; --warn: #f2b45a; color-scheme: dark; }
+  @media (prefers-color-scheme: light) { :root:not([data-theme=dark]) { --bg: #ffffff; --raised: #f0f3f8; --border: #e2e7ef; --text: #172033; --muted: #5b667a; --accent: #2563b8; --cyan: #0891b2; --warn: #9a6200; color-scheme: light; } }
+  :root[data-theme=light] { --bg: #ffffff; --raised: #f0f3f8; --border: #e2e7ef; --text: #172033; --muted: #5b667a; --accent: #2563b8; --cyan: #0891b2; --warn: #9a6200; color-scheme: light; }
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+  body { font: 13px/1.45 system-ui; color: var(--text); }
+  main { box-sizing: border-box; height: 100%; display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--border); border-radius: 16px; padding: 14px; gap: 10px; }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header b { font-size: 14px; }
+  section { display: flex; flex-direction: column; gap: 10px; min-height: 0; flex: 1; overflow-y: auto; }
+  section[hidden], .warn[hidden], pre[hidden] { display: none; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; padding: 10px; background: var(--raised); border-radius: 12px; }
+  dt { color: var(--muted); } dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+  .warn { color: var(--warn); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  button, input, select { font: inherit; color: inherit; background: var(--raised); border: 1px solid var(--border); border-radius: 9px; padding: 7px; box-sizing: border-box; }
+  button { cursor: pointer; transition: border-color .15s; } button:hover, button:focus-visible { border-color: var(--cyan); outline: none; }
+  button.primary { background: var(--cyan); border-color: var(--cyan); color: #06222a; font-weight: 600; }
+  input[type=text], input[type=time], select { width: 100%; }
+  pre { margin: 0; padding: 10px; background: var(--raised); border-radius: 12px; font: 11px/1.45 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow: auto; flex: 1; min-height: 60px; user-select: text; }
+  label.row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  label.col { display: flex; flex-direction: column; gap: 4px; }
+  h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 8px 0 0; }
+  small { color: var(--muted); }
+</style>
+<main>
+  <header><b id="title">Relay Companion</b><button id="close" aria-label="Chiudi">✕</button></header>
+
+  <section id="home">
+    <dl>
+      <dt>Progetto</dt><dd id="project">—</dd>
+      <dt>Relay</dt><dd id="relay">—</dd>
+      <dt>Sessioni</dt><dd id="sessions">—</dd>
+      <dt>Task</dt><dd id="task">—</dd>
+      <dt>Autopilot</dt><dd id="autopilot">—</dd>
+    </dl>
+    <div class="warn" id="warnings" hidden></div>
+    <div class="grid">
+      <button data-action="resume">Riprendi</button>
+      <button data-action="status">Stato</button>
+      <button data-action="update">Aggiorna</button>
+      <button data-action="handoff">Handoff</button>
+      <button id="dashboard">Dashboard</button>
+      <button data-go="settings">Impostazioni</button>
+    </div>
+    <label class="col">Salva un checkpoint
+      <input type="text" id="note" maxlength="300" placeholder="Dove sei arrivato, in una riga">
+    </label>
+    <button data-action="save">Salva</button>
+    <button id="pick">Cambia progetto…</button>
+    <pre id="output" hidden></pre>
+  </section>
+
+  <section id="settings" hidden>
+    <h2>Aspetto</h2>
+    <label class="col">Dimensione<select data-key="scale" data-number><option value="0.75">Piccola</option><option value="1">Media</option><option value="1.25">Grande</option></select></label>
+    <label class="col">Qualità 3D<select data-key="quality"><option value="low">Bassa</option><option value="balanced">Bilanciata</option><option value="high">Alta</option></select></label>
+    <label class="col">Tema del pannello<select data-key="theme"><option value="auto">Automatico</option><option value="dark">Scuro</option><option value="light">Chiaro</option></select></label>
+    <label class="row">Sempre in primo piano<input type="checkbox" data-key="always_on_top"></label>
+    <label class="row">Passeggia sul desktop<input type="checkbox" data-key="wander"></label>
+    <h2>Comportamento</h2>
+    <label class="row">Reazioni agli eventi<input type="checkbox" data-key="reactions"></label>
+    <label class="row">Fumetti<input type="checkbox" data-key="bubbles"></label>
+    <label class="row">Piccole azioni da fermo<input type="checkbox" data-key="idle_actions"></label>
+    <label class="row">Movimento ridotto<input type="checkbox" data-key="reduced_motion"></label>
+    <label class="row">Non disturbare<input type="checkbox" data-key="dnd"></label>
+    <label class="col">Si addormenta dopo<select data-key="sleep_minutes" data-number><option value="0">Mai</option><option value="5">5 minuti</option><option value="10">10 minuti</option><option value="30">30 minuti</option></select></label>
+    <label class="col">Ore silenziose, da<input type="time" data-key="quiet_from"></label>
+    <label class="col">Ore silenziose, a<input type="time" data-key="quiet_to"></label>
+    <label class="row">Avvisi critici anche in silenzio<input type="checkbox" data-key="critical_in_quiet"></label>
+    <h2>Avvio</h2>
+    <label class="row">Avvia con il sistema<input type="checkbox" id="autostart"></label>
+    <label class="col">Eseguibile di Relay<input type="text" data-key="relay_bin" placeholder="relay (dal PATH)"></label>
+    <h2>Privacy</h2>
+    <small>Legge da Relay: nome del progetto, numero di sessioni per stato, tipi di evento, numero di conflitti e fatti obsoleti, titoli dei task aperti, se Autopilot è attivo. Legge la posizione del puntatore per occhi e click. Non legge codice o conversazioni, non cattura lo schermo, non usa microfono né rete, niente telemetria.</small>
+    <small>Impostazioni salvate in: <span id="config"></span></small>
+    <button data-go="home">Indietro</button>
+  </section>
+
+  <section id="welcome" hidden>
+    <p><b>Ciao, sono il Companion di Relay.</b></p>
+    <p>Resto sul desktop e reagisco a quello che Relay sa già del tuo progetto: sessioni che lavorano o aspettano te, checkpoint, task, conflitti.</p>
+    <p>Trascinami dove vuoi. Clic: azioni rapide. Doppio clic: dashboard. Clic destro: menu. Se mi perdi, <b>Ctrl+Alt+R</b> o l'icona nella barra di sistema.</p>
+    <label class="row">Mostra le notifiche del progetto<input type="checkbox" data-key="bubbles"></label>
+    <label class="col">Dimensione<select data-key="scale" data-number><option value="0.75">Piccola</option><option value="1">Media</option><option value="1.25">Grande</option></select></label>
+    <button id="pick2">Scegli il progetto…</button>
+    <button class="primary" id="done">Resta sul desktop</button>
+    <button id="skip">Salta</button>
+    <button id="off">Non ora, nascondi</button>
+  </section>
+</main>
+<script type="module" src="/src/panel.ts"></script>
+</html>

@@ -1,0 +1,11 @@
+{
+  "identifier": "default",
+  "description": "The two companion windows. No shell, no filesystem, no http access from the webview.",
+  "windows": ["pet", "panel"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging",
+    "core:window:allow-set-size",
+    "core:window:allow-set-position"
+  ]
+}
