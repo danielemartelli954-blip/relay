@@ -1,13 +1,38 @@
 [project]
 name = "project-relay"
 version = "0.4.0"
+description = "Local project memory and coordination for AI coding agents: facts checked against the code, handoffs, preflight."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "danielemartelli954-blip" }]
 requires-python = ">=3.11"
+keywords = ["ai", "agents", "claude-code", "codex", "handoff", "developer-tools"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development",
+]
 dependencies = ["pydantic>=2", "typer", "rich",
   "tree-sitter>=0.25", "tree-sitter-python", "tree-sitter-javascript", "tree-sitter-typescript", "watchdog", "psutil", "tree-sitter-go", "tree-sitter-rust", "tree-sitter-java"]
 
+[project.urls]
+Homepage = "https://github.com/danielemartelli954-blip/relay"
+Issues = "https://github.com/danielemartelli954-blip/relay/issues"
+Changelog = "https://github.com/danielemartelli954-blip/relay/blob/main/CHANGELOG.md"
+
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.sdist]
+# The demo videos and screenshots stay in the repository: the source package does not need 25 MB of media.
+exclude = ["assets/demo", "assets/screenshots"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/relay"]

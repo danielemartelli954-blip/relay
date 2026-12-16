@@ -56,6 +56,8 @@ def _report(packet: dict) -> None:
         typer.echo(f"symbol {change}")
     for fact in packet["doubted"]:
         typer.echo(f"{fact['status']}: {fact['id']} {fact['statement']}")
+    for fact in packet.get("revived", []):
+        typer.echo(f"holds again (its code is back as it was): {fact['id']} {fact['statement']}")
     if not any(packet.values()):
         typer.echo("nothing new")
 
@@ -153,8 +155,20 @@ def status():
 
 
 @command
-def verify(as_json: bool = typer.Option(False, "--json")):
+def verify(as_json: bool = typer.Option(False, "--json"),
+           full: bool = typer.Option(False, "--full", help="Also check the databases, every stored item and the handoff")):
     """Exit with an error if any fact or decision can no longer be trusted."""
+    if full:
+        from . import health
+        checks = health.deep_checks(_relay())
+        if as_json:
+            typer.echo(json.dumps([{"ok": ok, "check": text, "fix": fix} for ok, text, fix in checks]))
+        else:
+            for ok, text, fix in checks:
+                typer.echo(f"{'ok  ' if ok else 'FIX '} {text}" + ("" if ok or not fix else f" -> {fix}"))
+        if not all(ok for ok, _, _ in checks):
+            raise typer.Exit(1)
+        return
     found = services.verify(_ready())
     bad, unverified = found["to_check"], found["done_but_untested"]
     if as_json:
@@ -329,6 +343,10 @@ def uninstall(yes: bool = typer.Option(False, "--yes", help="Really delete .rela
         pass
     if not yes:
         typer.echo(f"This deletes {relay.dir} ({sum(f.is_file() for f in relay.dir.rglob('*'))} files).")
+        backups = sorted((relay.dir / "backups").glob("*.db")) if (relay.dir / "backups").is_dir() else []
+        if backups:
+            typer.echo(f"That includes {len(backups)} backup(s) in {relay.dir / 'backups'}: copy them somewhere else first "
+                       "if you may want them back.")
         for action in hooked:
             typer.echo(action)
         typer.echo("Run again with --yes.")
@@ -429,8 +447,10 @@ def restore(file: str, yes: bool = typer.Option(False, "--yes", help="Replace th
     if (relay.dir / "state.db").exists() and not yes:
         typer.echo("This replaces the current state. Run again with --yes.")
         return
-    relay.restore(Path(file))
+    kept = relay.restore(Path(file))
     services.trust(relay.root)
+    if kept:
+        typer.echo(f"the previous state was kept in {kept}")
     typer.echo("restored; run relay update")
 
 
@@ -483,7 +503,7 @@ def dashboard(port: int = typer.Option(8787, min=0, max=65535, help="0 picks a f
 
 
 @command
-def doctor():
+def doctor(full: bool = typer.Option(False, "--full", help="Also check every stored item, backups, the handoff and Git")):
     """Check the installation and this project, and say how to repair problems."""
     relay = _relay()
     problems = []
@@ -515,8 +535,31 @@ def doctor():
             line(True, "configuration readable")
         except ValueError as error:
             line(False, str(error))
+        if full:
+            from . import health
+            for check in health.deep_checks(relay)[1:]:  # integrity was checked above
+                line(*check)
     if problems:
         raise typer.Exit(1)
+
+
+@command
+def support(output: str = typer.Option(None, help="Save the report to this file (after you have read it)"),
+            yes: bool = typer.Option(False, "--yes", help="Save without showing it again"),
+            keep_paths: bool = typer.Option(False, "--keep-paths", help="Keep folder names and your user name in the report")):
+    """A diagnostic report to attach to a GitHub issue. Shown in full first; nothing is sent anywhere."""
+    from . import support as diagnostics
+    text = diagnostics.report_text(Path.cwd(), keep_paths)
+    if not (output and yes):
+        typer.echo(text)
+    if not output:
+        typer.echo("Nothing was saved or sent. To save it: relay support --output relay-report.md --yes, "
+                   "then attach that file to an issue at https://github.com/danielemartelli954-blip/relay/issues")
+        return
+    if not yes:
+        typer.echo(f"This is everything that would be written to {output}. Run again with --yes to save it.")
+        return
+    _write(Path(output), text)
 
 
 def _path_saved_but_not_loaded(folder: str) -> str:

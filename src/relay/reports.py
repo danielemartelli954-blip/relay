@@ -146,6 +146,9 @@ def check_text(relay: Relay, text: str, name: str = "the text") -> list[str]:
     for f in link.facts:
         if f.status in ("stale", "invalidated"):
             out.append(f"{f.id} was already marked {f.status} by the sender: {f.statement}")
+        elif f.source and not relay.inside(f.source.file):
+            # A received file is untrusted: never look outside the project, not even to say whether a file exists.
+            out.append(f"{f.id} points outside this project ({f.source.file}): ignored: {f.statement}")
         elif f.source and relay._holds(f.source) != "same":
             gone = not (relay.root / f.source.file).is_file()
             out.append(f"{f.id} {'file deleted' if gone else 'code changed'} ({f.source.file}): {f.statement}")

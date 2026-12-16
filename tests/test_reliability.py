@@ -53,7 +53,7 @@ def test_damaged_state_is_explained_and_restored(project):
 
 
 def test_interrupted_init_can_be_retried(project, monkeypatch):
-    def stop(self, files):
+    def stop(self, *args):
         raise KeyboardInterrupt
     with monkeypatch.context() as patch:
         patch.setattr(Relay, "_detect", stop)

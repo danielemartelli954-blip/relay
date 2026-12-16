@@ -137,7 +137,7 @@ def retire_fact(relay: Relay, fact_id: str) -> Fact:
         fact = next((f for f in relay._rows(db, "fact", Fact) if f.id == fact_id), None)
         if fact is None:
             raise ValueError(f"unknown fact: {fact_id}")
-        fact.status, fact.retired = "invalidated", True
+        fact.status, fact.retired, fact.doubted_from = "invalidated", True, None
         relay._put(db, "fact", fact)
     log(relay, "verification", f"fact {fact.id} retired: {fact.statement}")
     return fact
@@ -259,7 +259,9 @@ def verify(relay: Relay) -> dict:
     """What can no longer be trusted. Reads every watched file; saves nothing."""
     facts = relay.items("fact", Fact)
     bad = {f.id for f in facts if f.status in DOUBT}
-    bad |= {f["id"] for f in relay.update(dry_run=True)["doubted"]}
+    packet = relay.update(dry_run=True)
+    bad |= {f["id"] for f in packet["doubted"]}
+    bad -= {f["id"] for f in packet.get("revived", [])}  # their code is back as it was
     bad -= {f.id for f in facts if f.retired}
     bad |= {d.id for d in relay.items("decision", Decision) if not d.superseded_by
             and any(relay._holds(r) != "same" for r in d.evidence)}

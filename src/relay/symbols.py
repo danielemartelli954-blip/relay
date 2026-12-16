@@ -44,7 +44,10 @@ def parse(name: str, text: str) -> tuple[list[str], list[str]]:
     """(symbols defined, modules imported). The code is only parsed, never run."""
     if not supported(name):
         return [], []
-    python = name.endswith(".py")
+    suffix = posixpath.splitext(name)[1]
+    # Decided once per file, not once per node: on a large tree this was most of the time spent here.
+    python, go, rust, java = suffix == ".py", suffix == ".go", suffix == ".rs", suffix == ".java"
+    other = go or rust or java
     symbols, imports = set(), []
     stack = [_parser(posixpath.splitext(name)[1]).parse(text.encode()).root_node]
     value = lambda node: node.text.decode(errors="replace")
@@ -56,13 +59,13 @@ def parse(name: str, text: str) -> tuple[list[str], list[str]]:
             found = node.child_by_field_name("name")
             if found:
                 symbols.add(value(found))
-        elif name.endswith(".go") and kind == "import_spec":
+        elif go and kind == "import_spec":
             imports.append(value(node.child_by_field_name("path"))[1:-1])
-        elif name.endswith(".rs") and kind == "use_declaration":
+        elif rust and kind == "use_declaration":
             imports.append(value(node.child_by_field_name("argument")))
-        elif name.endswith(".rs") and kind == "mod_item" and not node.child_by_field_name("body"):
+        elif rust and kind == "mod_item" and not node.child_by_field_name("body"):
             imports.append("self::" + value(node.child_by_field_name("name")))
-        elif name.endswith(".java") and kind == "import_declaration":
+        elif java and kind == "import_declaration":
             imports.append(value(node)[len("import"):].strip(" ;").removeprefix("static "))
         elif kind == "variable_declarator":
             found, body = node.child_by_field_name("name"), node.child_by_field_name("value")
@@ -79,7 +82,7 @@ def parse(name: str, text: str) -> tuple[list[str], list[str]]:
             for child in node.children_by_field_name("name"):
                 target = child.child_by_field_name("name") if child.type == "aliased_import" else child
                 imports.append(module + joiner + value(target))
-        elif name.endswith((".go", ".rs", ".java")):
+        elif other:
             continue
         elif not python and kind in ("import_statement", "export_statement"):
             source = node.child_by_field_name("source")

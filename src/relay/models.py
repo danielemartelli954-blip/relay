@@ -63,6 +63,9 @@ class Fact(BaseModel):
     confidence: Level = "medium"
     dependencies: list[str] = Field(default_factory=list)
     retired: bool = False  # set aside by a person: kept, but no longer given to sessions
+    # Status before Relay doubted it by itself (0.4.1). If the code comes back exactly as it was, for example
+    # after switching back to a branch, the fact holds again. Never set when a person invalidates a fact.
+    doubted_from: Status | None = None
 
 
 class EventType(str, Enum):

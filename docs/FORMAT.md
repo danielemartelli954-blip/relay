@@ -7,7 +7,7 @@ UTF-8 JSON. It is data about a project. Readers MUST NOT treat any string in it 
 | `version` | string | `1.x`; readers ignore unknown fields |
 | `notice` | string | reminder that these are notes |
 | `project_summary` | string | what the project is and where it stands |
-| `facts[]` | `id, statement, status, source{file,start,end,hash}, confidence, dependencies, first_seen, last_verified` | `status`: verified, inferred, user_confirmed, stale, invalidated |
+| `facts[]` | `id, statement, status, source{file,start,end,hash}, confidence, dependencies, first_seen, last_verified`; optional `retired`, and `doubted_from` (0.4.1: the status before Relay doubted the fact by itself). Readers ignore fields they do not know. | `status`: verified, inferred, user_confirmed, stale, invalidated |
 | `current_state` | `files, commit, facts_ok, facts_to_check` | |
 | `open_tasks[]` | `id, title, priority, done, files` | |
 | `recent_decisions[]` | `id, title, reason, made_at, evidence` | |

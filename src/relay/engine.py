@@ -26,6 +26,7 @@ SECRET_NAMES = {".netrc", "_netrc", ".npmrc", ".pypirc", ".pgpass", ".git-creden
                 "secrets.yml", "secrets.toml"}
 SCHEMA = 1
 MAX_BYTES = 500_000
+KEEP_BYTES = 64_000_000  # text init keeps in memory between reading files and parsing them
 LIMIT = 20
 SOURCE_SUFFIXES = (".py", ".js", ".ts", ".tsx", ".jsx", ".mjs", ".rs", ".go", ".java", ".kt", ".rb", ".php", ".cs", ".c", ".h", ".cpp", ".swift", ".sh", ".sql")
 MARKER = re.compile(r"(?:#|//|/\*|<!--|--)\s*(TODO|FIXME|HACK|XXX|DECISION)\b[:\s-]*(.*)")
@@ -170,14 +171,19 @@ class Relay:
         real = path.resolve()
         return real.is_relative_to(self.root) and not _is_secret(real.name)
 
-    def snapshot(self) -> dict[str, str]:
-        found, folders = {}, {}
+    def snapshot(self, keep: dict | None = None) -> dict[str, str]:
+        """Digest of every readable project file. With `keep`, also keep the text of source files there (up to
+        KEEP_BYTES in all), so init does not open each file three times."""
+        found, folders, kept = {}, {}, 0
         for name in _list_files(self.root):
             if _is_secret(name) or not self.inside(name, folders):
                 continue
             text = _read(self.root / name)
             if text is not None:
                 found[name] = _digest(text)
+                if keep is not None and kept < KEEP_BYTES and (name.endswith(SOURCE_SUFFIXES) or ADR.search(name)):
+                    keep[name] = text
+                    kept += len(text)
         return found
 
     def commit(self) -> str | None:
@@ -244,13 +250,19 @@ class Relay:
             if fact.source:
                 self._moved(fact.source)
                 fact.source = self.source(fact.source.file, fact.source.start, fact.source.end)
-            fact.status, fact.last_verified, fact.retired = "user_confirmed", now(), False
+            fact.status, fact.last_verified, fact.retired, fact.doubted_from = "user_confirmed", now(), False, None
             self._put(db, "fact", fact)
         return fact
 
     def _doubt(self, facts: list[Fact]) -> list[Fact]:
-        """Mark facts whose source moved, then everything that depends on them."""
-        hit = []
+        """Mark facts whose source moved, then everything that depends on them. Facts Relay doubted by itself
+        whose code is back exactly as it was get their status back (self.revived)."""
+        hit, self.revived = [], []
+        before = {f.id: (f.status, f.doubted_from) for f in facts}
+        for fact in facts:
+            if fact.status in ("stale", "invalidated") and fact.doubted_from and (not fact.source or self._holds(fact.source) == "same"):
+                fact.status, fact.doubted_from = fact.doubted_from, None
+                self.revived.append(fact)
         for fact in facts:
             if fact.status in ("stale", "invalidated") or not fact.source:
                 continue
@@ -258,6 +270,7 @@ class Relay:
             if holds == "changed" and self._moved(fact.source):
                 continue
             if holds != "same":
+                fact.doubted_from = fact.status
                 fact.status = "stale" if holds == "changed" else "invalidated"
                 hit.append(fact)
         doubted = {f.id for f in facts if f.status in ("stale", "invalidated")}
@@ -266,14 +279,22 @@ class Relay:
             grew = False
             for fact in facts:
                 if fact.id not in doubted and doubted.intersection(fact.dependencies):
+                    fact.doubted_from = fact.status
                     fact.status = "stale"
                     doubted.add(fact.id)
                     hit.append(fact)
                     grew = True
-        return hit
+        self.revived = [f for f in self.revived if f.status not in ("stale", "invalidated")]
+        # In doubt before and still in doubt (say, through a dependency): leave it exactly as it was, not news.
+        for fact in hit:
+            if before[fact.id][0] in ("stale", "invalidated"):
+                fact.status, fact.doubted_from = before[fact.id]
+        return [f for f in hit if before[f.id][0] not in ("stale", "invalidated")]
 
-    def _symbols(self, names) -> dict[str, list[str]]:
-        return {n: symbols.parse(n, _read(self.root / n) or "")[0] for n in names if symbols.supported(n)}
+    def _symbols(self, names, texts: dict | None = None) -> dict[str, list[str]]:
+        texts = texts or {}
+        return {n: symbols.parse(n, texts[n] if n in texts else _read(self.root / n) or "")[0]
+                for n in names if symbols.supported(n)}
 
     @staticmethod
     def _store_symbols(db, found: dict, gone=()) -> None:
@@ -291,13 +312,15 @@ class Relay:
             raise ValueError("depth must be quick, standard or deep")
         if self.initialized():
             raise ValueError("already initialized: run update")
-        files = self.snapshot()
+        texts: dict[str, str] = {}
+        files = self.snapshot(keep=texts)
         source = [f for f in files if f.endswith(SOURCE_SUFFIXES)]
         modules = {f.split("/")[0] if "/" in f else "." for f in source}
-        risks, decisions = ([], []) if depth == "quick" else self._detect(files)
+        risks, decisions = ([], []) if depth == "quick" else self._detect(files, texts)
         if depth == "deep":
             decisions += self._from_commits()
-        found = self._symbols(files)
+        found = self._symbols(files, texts)
+        texts.clear()
         facts = [(f"Marked in the code: {text}", self.source(file, line)) for file, line, text in risks[:LIMIT]]
         with self._db() as db:
             db.executemany("INSERT OR REPLACE INTO files VALUES (?, ?)", files.items())
@@ -314,19 +337,21 @@ class Relay:
                 "risks": min(len(risks), LIMIT), "decisions": min(len(decisions), LIMIT),
                 "not_kept": max(len(risks) - LIMIT, 0) + max(len(decisions) - LIMIT, 0)}
 
-    def _detect(self, files) -> tuple[list, list]:
+    def _detect(self, files, texts: dict | None = None) -> tuple[list, list]:
         """Risks from TODO-style comments; decisions from DECISION comments and decision records."""
-        risks, decisions = [], []
+        risks, decisions, texts = [], [], texts or {}
         for name in files:
             if SAMPLE_DIRS.intersection(part.lower() for part in name.split("/")[:-1]):
                 continue
-            text = _read(self.root / name) or ""
+            if not (ADR.search(name) or name.endswith(SOURCE_SUFFIXES)):
+                continue  # nothing below reads other files
+            text = texts[name] if name in texts else _read(self.root / name) or ""
             if ADR.search(name):
                 title = next((row.lstrip("# ").strip() for row in text.split("\n") if row.startswith("#")), "")
                 if title:
                     decisions.append((title, f"recorded in {name}", self.source(name)))
-            if not name.endswith(SOURCE_SUFFIXES):
-                continue
+            if not name.endswith(SOURCE_SUFFIXES) or not MARKER.search(text):
+                continue  # no marker anywhere in the file, so none in a comment: skip parsing it
             lines = (symbols.comments(name, text) if symbols.supported(name)
                      else enumerate(text.split("\n"), 1))
             for number, line in lines:
@@ -384,7 +409,8 @@ class Relay:
                         self._moved(ref)
             packet = {"added": added, "changed": changed, "deleted": deleted,
                       "renamed": [f"{a} -> {b}" for a, b in renamed.items()],
-                      "doubted": [{"id": f.id, "status": f.status, "statement": f.statement} for f in doubted]}
+                      "doubted": [{"id": f.id, "status": f.status, "statement": f.statement} for f in doubted],
+                      "revived": [{"id": f.id, "status": f.status, "statement": f.statement} for f in self.revived]}
             now_symbols = self._symbols(added + changed + list(renamed.values()))
             old = {p: json.loads(n) for p, n in db.execute("SELECT path, names FROM symbols")}
             for a, b in renamed.items():
@@ -392,7 +418,7 @@ class Relay:
             packet["symbols"] = [f"{n}: +{s}" for n, found in now_symbols.items() for s in sorted(set(found) - set(old.get(n, [])))]
             packet["symbols"] += [f"{n}: -{s}" for n in changed + deleted for s in sorted(set(old.get(n, [])) - set(now_symbols.get(n, [])))]
             moved = old_places != [(r.file, r.start) for r in sources]
-            if dry_run or not (added or changed or deleted or renamed or doubted or moved):
+            if dry_run or not (added or changed or deleted or renamed or doubted or moved or self.revived):
                 return packet
             db.execute("DELETE FROM files")
             db.executemany("INSERT INTO files VALUES (?, ?)", current.items())
@@ -422,7 +448,9 @@ class Relay:
             copy.close()
         return target
 
-    def restore(self, backup: Path) -> None:
+    def restore(self, backup: Path) -> Path | None:
+        """Put a backup in place. The current state is copied to .relay/backups/ first, even if damaged:
+        a restore never loses what was there. Returns that copy."""
         if not backup.is_file():
             raise ValueError(f"no such backup: {backup}")
         check = sqlite3.connect(backup)
@@ -436,6 +464,23 @@ class Relay:
             check.close()
         self.dir.mkdir(exist_ok=True)
         (self.dir / ".gitignore").write_text("*\n", encoding="utf-8")
+        kept = None
+        current = self.dir / "state.db"
+        if current.exists():
+            (self.dir / "backups").mkdir(exist_ok=True)
+            stamp, n = time.strftime("%Y%m%d-%H%M%S"), 0
+            kept = self.dir / "backups" / f"before-restore-{stamp}.db"
+            while kept.exists() or kept.resolve() == backup.resolve():
+                n += 1
+                kept = self.dir / "backups" / f"before-restore-{stamp}-{n}.db"
+            try:
+                # Opening it also rolls back an interrupted write, so no old journal is applied to the restored file.
+                with self._db():
+                    pass
+                self.backup(kept)
+            except (ValueError, sqlite3.DatabaseError):
+                shutil.copyfile(current, kept)  # damaged: keep the bytes as they are
         temp = self.dir / "state.db.restore"
         shutil.copyfile(backup, temp)
-        os.replace(temp, self.dir / "state.db")
+        os.replace(temp, current)
+        return kept

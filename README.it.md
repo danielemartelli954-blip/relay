@@ -31,7 +31,7 @@ relay share --summary "A che punto è il progetto"
 
 - **Claude Code:** skill e avvio automatico, vedi [docs/CLAUDE_CODE.md](docs/CLAUDE_CODE.md).
 - **Codex:** `relay codex-skill --write`. **Mai provata in un Codex vero.**
-- **Limiti:** usato a mano solo su Windows; i test automatici girano anche su Linux e macOS. Il risparmio di token non è dimostrato. Vedi [l'elenco completo](docs/PUBLIC_FEATURE_AUDIT.md).
+- **Limiti:** usato a mano solo su Windows; i test automatici girano anche su Linux e macOS. Il risparmio di token non è dimostrato. Vedi [l'elenco completo](docs/PUBLIC_FEATURE_AUDIT.md), [piattaforme supportate](docs/SUPPORTED_PLATFORMS.md) e [limiti noti](docs/KNOWN_LIMITATIONS.md) (in inglese).
 
 ## Dashboard
 

@@ -11,6 +11,24 @@
 - `relay benchmark coordination`: measures the coordination layer on a synthetic project with simulated sessions (conflict detection against fixed expected results, simultaneous claims under the strict policy, the event log under concurrent writers, time per command and hook, recovery, stale handoff). Real measurements only, no score. Results from one machine in docs/BENCHMARK.md.
 - `relay session start --simulated` marks a test or demo session.
 
+- `relay doctor --full` and `relay verify --full`: integrity of both databases, the state format version, every stored item (unreadable ones are named), files left by an interrupted write, the newest backup, the handoff, facts against their sources, and the Git branch and worktree. Read-only.
+- `relay support`: a diagnostic report for bug reports, shown in full before it is saved, with no source code, notes, environment variables or credentials, and paths replaced by placeholders.
+- Compatibility lab (`tests/test_release_lab.py`): unicode and long names, large and binary files, secrets, symlinks, branches, worktrees, a monorepo, a 1,500-file tree, idempotent init and share, restore, a corrupted database, an unreadable item, an interrupted write, 12 concurrent processes, hostile handoffs and a repository fsmonitor program.
+- `tools/perf_measure.py` and measured speed, memory and size in docs/BENCHMARK.md.
+- Docs: PUBLIC_RELEASE_AUDIT, SECURITY_AUDIT, SUPPORTED_PLATFORMS, KNOWN_LIMITATIONS, UPGRADING, RELEASE_CHECKLIST; TROUBLESHOOTING rewritten.
+- Package metadata (description, readme, license, URLs, classifiers); the source package no longer includes the 25 MB of demo media.
+- CI: GitHub Actions pinned to commit SHAs without persisted credentials; `twine check --strict`; a `security` job running pip-audit.
+
+### Changed
+- A fact Relay doubted because its code changed holds again when the code is back exactly as it was, for example after switching back to a branch (`relay update` says "holds again"). Facts a person retired are never brought back. Stored as an optional `doubted_from` field; older versions ignore it.
+- `relay init` reads each file once and parses comments only in files that contain a TODO-style marker: 16.4 s to 11.3 s on a 2,316-file project, same result, up to 64 MB more memory while it runs.
+
+### Fixed (release review)
+- `relay restore` replaced the state without keeping it: restoring the wrong backup lost data. The replaced state, even a damaged one, is now copied to `.relay/backups/before-restore-*.db` first.
+- Coordination ran `git` without disabling `core.fsmonitor`, so a repository unpacked with its own `.git/config` could make git start a program. Disabled, as elsewhere in Relay.
+- `relay check` no longer reveals whether a file outside the project exists when a received handoff points there.
+- `relay uninstall` says that it also deletes `.relay/backups/`.
+
 ### Fixed (found in real Claude Code sessions)
 - Asked to resume ("riprendiamo il lavoro"), the agent read the docs itself instead of using Relay. The SessionStart hook now says when to run `relay resume` and `relay brief`, and the skill's description names resume and save phrases.
 - Asked to save, the agent recorded only a checkpoint. The skill now says to record what the session learned as facts, even when no code changed.

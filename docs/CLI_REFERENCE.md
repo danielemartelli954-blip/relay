@@ -113,6 +113,13 @@ What happened in a period, such as 1d, 7d or 30d.
 
 ## `relay doctor`
 Check the installation and this project, and say how to repair problems.
+- `--full` Also check every stored item, backups, the handoff and Git
+
+### `relay support`
+A diagnostic report to attach to a GitHub issue. Shown in full first; nothing is sent anywhere. It holds versions, the system, how Relay was installed, which agents it sees, the state's health, size and settings, and the result of `relay doctor --full`; never source code, project notes, conversations, environment variables or credentials. Folder names and your user name are replaced with `<project>`, `<home>`, `<user>`.
+- `--output` Save the report to this file (after you have read it)
+- `--yes` Save without showing it again
+- `--keep-paths` Keep folder names and your user name in the report
 
 ## `relay done <task_id>`
 Close a task. Without --tested it is recorded as unverified.
@@ -175,7 +182,7 @@ Before a significant change: current decisions that mention it or point at it, a
 - `--json` Machine-readable output
 
 ## `relay restore <file>`
-Put a backup back.
+Put a backup back. The backup is checked first, and the state it replaces (even a damaged one) is kept in `.relay/backups/before-restore-*.db`.
 - `--yes` Replace the current state.
 
 ## `relay resume`
@@ -203,7 +210,7 @@ Add an open task.
 - `--after` A task id that must close first. Repeatable.
 
 ## `relay uninstall`
-Delete everything Relay stored in this project, and its git hook lines.
+Delete everything Relay stored in this project, and its git hook lines. The preview says how many backups `.relay/backups/` holds: copy them elsewhere first if you may want them.
 - `--yes` Really delete .relay/
 
 ## `relay update`
@@ -214,6 +221,7 @@ Show only what changed since the last update.
 ## `relay verify`
 Exit with an error if any fact or decision can no longer be trusted.
 - `--json`
+- `--full` Also check the databases, every stored item and the handoff. Read-only; exits 1 if any check fails.
 
 ## `relay why <target>`
 Why is this line like this? Decisions, history and tests for file:line.

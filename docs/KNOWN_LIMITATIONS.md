@@ -1,0 +1,43 @@
+# Known limitations
+
+What Relay does not do, or does not do well yet. Each item is a known fact about the current code, not a guess.
+Compatibility by platform and agent is in [SUPPORTED_PLATFORMS.md](SUPPORTED_PLATFORMS.md).
+
+## Not verified
+
+- **Codex.** The Codex skill and AGENTS.md block install and preview correctly, but Relay has never been used inside a
+  real Codex session.
+- **macOS and Linux by hand.** The test suite and installers run there in CI on every push; nobody has used Relay there
+  day to day. Apple silicon is not in CI.
+- **Claude Code's Notification hook** (permission prompts): it does not fire in headless mode, so it was only tested with a
+  simulated payload.
+- **Repositories larger than about 2,500 files** have not been measured.
+
+## By design
+
+- Relay keeps notes, it does not understand code. A fact is "checked" when the lines it points at are unchanged, not
+  when it is true.
+- Coordination is advisory: claims warn other sessions, they do not lock files. The `strict` policy can make Claude Code
+  refuse edits to claimed files through its PreToolUse hook; other agents are not stopped.
+- Relay never runs your tests. `relay done --tested` and `relay proof` record what you or an agent say was run.
+- Memory is per checkout: each Git worktree has its own `.relay/`. Coordination is shared between worktrees of one repository.
+- Nothing is synchronised between machines. Move memory with `relay backup` and `relay restore`, or share a handoff file.
+
+## Current limits
+
+- Secret protection is by file name plus a few text patterns; it is not a secret scanner. Read a handoff before sharing it.
+- Files over 500 KB and binary files are not watched; facts cannot point at them.
+- Symbols and imports are parsed for Python, JavaScript, TypeScript, Go, Rust and Java; other languages are watched as text only.
+- Every command starts a Python process, about 0.5 s before any work; the Claude Code hooks pay this on every prompt.
+- `relay init` on a large project is slow the first time (about 11 s for 2,300 files on the measured machine) and keeps
+  up to 64 MB of source text in memory while it runs.
+- SQLite on network drives or cloud-synced folders (OneDrive, Dropbox, iCloud) can be unreliable with several writers.
+- `relay drift` reports library functions your code never calls.
+- Preflight matching by name is broad for very short file names.
+- The type checker (mypy) reports 61 errors, mostly plain strings passed where the models expect a fixed set of words;
+  the models validate these at run time.
+- Not on PyPI yet: install from the GitHub archive (see INSTALLATION.md).
+
+## Not part of Relay core
+
+- The Companion (desktop mascot) is a separate project. Relay core neither includes nor needs it, and it is not covered by this release's audit.

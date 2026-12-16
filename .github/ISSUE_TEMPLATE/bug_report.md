@@ -7,6 +7,8 @@ labels: bug
 
 **What you expected**
 
-**`relay doctor` output**
+**Diagnostic report**
+Run `relay support`, read it, then `relay support --output relay-report.md --yes` and attach `relay-report.md` here.
+It contains no source code, notes or credentials, and folder names are replaced with placeholders.
 
 **Project size and languages**

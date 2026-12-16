@@ -171,13 +171,14 @@ Numbers, caveats and how to repeat it: [docs/BENCHMARK.md](docs/BENCHMARK.md).
 ## Roadmap
 
 - **Done:** memory, handoffs, checks, mesh, autopilot, Claude Code plugin, dashboard, session coordination.
-- **Next:** run the coordination hooks in a real Claude Code session, a live Codex test, a PyPI release, a benchmark with several tasks and runs. [Details](docs/RELAY_3_ROADMAP.md)
+- **Next:** a live Codex test, use on macOS and Linux by hand, a PyPI release with Trusted Publishing, a benchmark with several tasks and runs. [Details](docs/RELAY_3_ROADMAP.md)
 - **Maybe:** more languages in mesh, comparing two handoffs.
 
 ## Documentation
 
 [Quick start](docs/QUICKSTART.md) · [Installation](docs/INSTALLATION.md) · [Features](docs/FEATURES.md) · [CLI](docs/CLI_REFERENCE.md) ·
-[Troubleshooting](docs/TROUBLESHOOTING.md) · [Audit and known weaknesses](docs/RELAY_2_AUDIT.md) · [Changelog](CHANGELOG.md) · [Italiano](README.it.md)
+[Troubleshooting](docs/TROUBLESHOOTING.md) · [Upgrading](docs/UPGRADING.md) · [Supported platforms](docs/SUPPORTED_PLATFORMS.md) ·
+[Known limitations](docs/KNOWN_LIMITATIONS.md) · [Release audit](docs/PUBLIC_RELEASE_AUDIT.md) · [Security audit](docs/SECURITY_AUDIT.md) · [Changelog](CHANGELOG.md) · [Italiano](README.it.md)
 
 ## Contributing
 
