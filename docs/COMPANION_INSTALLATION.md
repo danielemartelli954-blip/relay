@@ -82,8 +82,11 @@ Checked on Windows 11 on 2026-12-16, one monitor:
 - [x] single click waves and opens the quick panel; a checkpoint saved from the panel reaches Relay
 - [x] right click opens the native menu; `Ctrl+Alt+R` brings back a hidden mascot
 - [x] reacts to real events: session start, waiting, checkpoint, claim conflict
-- [x] reacts to `handoff_created` and failed `verification_completed` recorded with `relay event emit`
+- [x] reacts to `handoff_created` and passed and failed `verification_completed` recorded with `relay event emit`
 - [x] missing `relay` binary is reported as offline; reconnecting does not replay old events
+
+- [x] the first-run welcome appears with empty settings
+- [x] `relay companion uninstall` leaves the project's `.relay/` databases byte-identical
 
 Not checked yet:
 
@@ -93,7 +96,6 @@ Not checked yet:
 - [ ] two monitors, unplugging a monitor, display scaling other than the test machine's
 - [ ] desktop wandering, quiet hours, sleep after inactivity, over a long session
 - [ ] behavior next to full-screen apps and games
-- [ ] the first-run flow on a clean profile
 - [ ] a machine without WebGL
 
 ### macOS (never run)

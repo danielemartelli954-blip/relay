@@ -438,7 +438,8 @@ fn main() {
                 api.prevent_close();
                 let _ = window.hide();
             }
-            WindowEvent::Focused(false) if window.label() == "panel" => {
+            // The first-run welcome stays until it is answered, even if another window has the focus.
+            WindowEvent::Focused(false) if window.label() == "panel" && flag(window.app_handle(), "welcomed") => {
                 let _ = window.hide();
             }
             WindowEvent::Moved(p) if window.label() == "pet" => {

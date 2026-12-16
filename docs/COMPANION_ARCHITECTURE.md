@@ -48,7 +48,7 @@ closed, the CLI, the skills and the dashboard behave as before.
 | checkpoint created | happy |
 | handoff created | handoff |
 | resource conflict detected | attention |
-| verification failed | concern |
+| verification passed / failed | celebrate / concern |
 | no active sessions | idle, then sleep if enabled |
 
 `handoff_created` and `verification_completed` appear only when something records them in the
