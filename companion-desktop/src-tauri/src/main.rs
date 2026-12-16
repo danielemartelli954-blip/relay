@@ -480,6 +480,11 @@ fn main() {
                 dashboard: Mutex::new(None),
                 position_dirty: Mutex::new(false),
             });
+            // Windows are created only now: a webview can call a command while it is being built,
+            // and every command needs the state managed above.
+            for window in app.config().app.windows.clone() {
+                tauri::WebviewWindowBuilder::from_config(app.handle(), &window)?.build()?;
+            }
             let pet = app.get_webview_window("pet").unwrap();
             let _ = pet.set_always_on_top(flag(&handle, "always_on_top"));
             place(&handle, &pet);

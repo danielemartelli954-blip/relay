@@ -98,7 +98,7 @@ async function poll() {
   asking = true;
   asked = now;
   try {
-    const next = await invoke<Snapshot>("snapshot", { since: previous ? previous.seq : -1 });
+    const next = await invoke<Snapshot>("snapshot", { since: previous?.initialized ? previous.seq : -1 });
     stamp = current;
     if (online === false) { previous = null; say("Relay è di nuovo raggiungibile."); }
     online = true;

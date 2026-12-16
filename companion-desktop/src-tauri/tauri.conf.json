@@ -12,13 +12,13 @@
   "app": {
     "windows": [
       {
-        "label": "pet", "url": "index.html", "title": "Relay Companion",
+        "label": "pet", "create": false, "url": "index.html", "title": "Relay Companion",
         "width": 300, "height": 360, "visible": false, "transparent": true, "decorations": false,
         "shadow": false, "alwaysOnTop": true, "skipTaskbar": true, "resizable": false, "maximizable": false,
         "minimizable": false, "focus": false
       },
       {
-        "label": "panel", "url": "panel.html", "title": "Relay Companion panel",
+        "label": "panel", "create": false, "url": "panel.html", "title": "Relay Companion panel",
         "width": 340, "height": 500, "visible": false, "transparent": true, "decorations": false,
         "shadow": false, "alwaysOnTop": true, "skipTaskbar": true, "resizable": false, "maximizable": false
       }
