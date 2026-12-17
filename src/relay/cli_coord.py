@@ -15,7 +15,7 @@ import typer
 
 from . import recovery, reports, services
 from .coord import POLICIES, ConflictRefused, Coord
-from .engine import Relay, find_root
+from .engine import Relay, find_root, not_initialized
 from .models import Checkpoint, Event, Proof, local, now
 from .protocol import EVENT_TYPES, schemas
 
@@ -237,7 +237,7 @@ def register(app: typer.Typer, command) -> None:
         """After a crash, a compaction or a break: what is known, what changed since the checkpoint, what is uncertain."""
         relay = Relay(_root())
         if not relay.initialized():
-            raise ValueError("not initialized: run relay init")
+            raise ValueError(not_initialized(Path.cwd()))
         relay.update()
         report = recovery.recover(relay, checkpoint_id, Coord(_root()))
         typer.echo(json.dumps(report, indent=2) if json_out else recovery.brief(report))
@@ -255,13 +255,13 @@ def register(app: typer.Typer, command) -> None:
         """Record what backs a finished task: implemented, tested or verified. Relay never runs your tests."""
         relay = Relay(_root())
         if not relay.initialized():
-            raise ValueError("not initialized: run relay init")
+            raise ValueError(not_initialized(Path.cwd()))
         if not any([criterion, test, evidence, limitation, verified_by]):
-            found = [p for p in relay.items("proof", Proof) if p.task == task]
-            for p in found:
+            earlier = [p for p in relay.items("proof", Proof) if p.task == task]
+            for p in earlier:
                 typer.echo(f"{p.id} {p.timestamp:%Y-%m-%d} [{p.status}] tests: {'; '.join(p.tests_run) or 'none'}"
                            + (f"; limits: {'; '.join(p.limitations)}" if p.limitations else ""))
-            if not found:
+            if not earlier:
                 typer.echo(f"no proof for {task}: add --criterion, --test or --evidence")
             return
         found = services.proof(relay, task, criterion or [], test_required or [], test or [], evidence or [],
@@ -308,8 +308,8 @@ def register(app: typer.Typer, command) -> None:
             raise ValueError("payload must be JSON")
         if not isinstance(data, dict):
             raise ValueError("payload must be a JSON object")
-        event, duplicate = Coord(_root()).emit(type, session, data, source, key, evidence or [])
-        typer.echo(json.dumps({"duplicate": True} if duplicate else {"duplicate": False, "seq": event.seq,
+        event, _ = Coord(_root()).emit(type, session, data, source, key, evidence or [])
+        typer.echo(json.dumps({"duplicate": True} if event is None else {"duplicate": False, "seq": event.seq,
                                                                        "event_id": event.event_id}))
 
     @sub(event_app)
@@ -478,7 +478,9 @@ def _strict_guard(coord: Coord, sid: str, data: dict) -> None:
     """Strict policy only: deny an edit to a file another live session in this checkout has claimed."""
     if coord.settings()["policy"] != "strict":
         return
-    tool_input = data.get("tool_input") if isinstance(data.get("tool_input"), dict) else {}
+    tool_input = data.get("tool_input")
+    if not isinstance(tool_input, dict):
+        return
     target = tool_input.get("file_path") or tool_input.get("notebook_path")
     if not isinstance(target, str):
         return

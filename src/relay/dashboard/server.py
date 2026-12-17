@@ -78,7 +78,7 @@ class Handler(BaseHTTPRequestHandler):
             morsel = SimpleCookie(self.headers.get("Cookie", "")).get(self.server.cookie)
         except CookieError:
             return False
-        return bool(morsel) and hmac.compare_digest(morsel.value.encode(), self.server.token.encode())
+        return morsel is not None and hmac.compare_digest(morsel.value.encode(), self.server.token.encode())
 
     def _run(self, work) -> None:
         try:

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Fixed (security)
+- Relay used the memory of **any** parent folder with `.relay/state.db`, including one never set up on this computer. Someone able to write to a parent folder (a shared folder, a drive root, `/tmp`) could choose what `relay resume` and `relay brief` showed an agent, and receive what `relay save` and `relay share` recorded. A parent folder is now used only if the project was set up on this computer; otherwise Relay says it ignored it. Introduced with subfolder support (7e0f6ef), never in a tagged release. Hooks were not affected.
+
+### Added
+- Type checking in CI (`mypy`, baseline configuration in `pyproject.toml`).
+
 ### Added (simplification and reliability)
 - Documentation in Italian, French and Spanish: `README.it.md`, `README.fr.md`, `README.es.md` and the user guides in `docs/it/`, `docs/fr/`, `docs/es/` (quick start, installation, CLI reference, dashboard, Claude Code, Codex, troubleshooting, upgrading, supported platforms, known limitations, privacy, security). English stays the reference; audits, reports and the changelog are English only. Command output and the dashboard are not translated.
 - `relay save "<where things stand>"`: the "save" step in one command (update, then a checkpoint). `relay save` without a note only updates and asks for one line. The skill, Codex skill and dashboard Guide use it.

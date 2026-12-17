@@ -7,7 +7,7 @@ Tirée du programme. Ajoutez `--help` à n'importe quelle commande.
 ## `relay`
 Sans commande : les tâches ouvertes du projet, les faits à revérifier, la prochaine tâche et le dernier checkpoint, puis les commandes à taper ensuite. Dans un terminal, il propose ensuite un menu numéroté (reprendre, contexte, preflight, sauvegarder, tentative, chercher, vérifier) ; Entrée quitte. Dans un dossier sans données Relay, il le dit et ne crée rien. `relay --help` liste toutes les commandes, par groupes (Everyday, Project knowledge, Questions about the code, Several sessions and projects, Setup and care).
 
-Chaque commande fonctionne depuis n'importe quel dossier d'un projet : Relay utilise le dossier parent le plus proche qui contient `.relay/state.db`, et arrête de chercher à la racine d'un dépôt Git ou à votre dossier personnel. Les arguments de type fichier sont lus par rapport à l'endroit où vous êtes. `relay init` refuse de créer une deuxième mémoire dans un projet, sauf si le dossier est un dépôt Git séparé.
+Chaque commande fonctionne depuis n'importe quel dossier d'un projet : Relay utilise le dossier parent le plus proche qui contient `.relay/state.db`, et arrête de chercher à la racine d'un dépôt Git ou à votre dossier personnel. Un dossier parent n'est utilisé que si le projet a été initialisé sur cet ordinateur (`relay init` ou `relay restore` dans ce dossier) : une mémoire placée au-dessus de vous par quelqu'un d'autre est ignorée. Les arguments de type fichier sont lus par rapport à l'endroit où vous êtes. `relay init` refuse de créer une deuxième mémoire dans un projet, sauf si le dossier est un dépôt Git séparé.
 
 ## `relay agents-md`
 Prévisualise, puis ajoute, les instructions pour Codex. Le texte existant n'est jamais modifié.

@@ -12,7 +12,7 @@
    ```
 4. Travaillez, puis `relay save "où vous en êtes"` : il liste ce qui a changé et les notes à revérifier, et enregistre un checkpoint.
    `relay confirm f1` une fois une note revérifiée. (`relay update` liste les changements sans enregistrer de checkpoint.)
-5. Session suivante : `relay resume`. Les commandes fonctionnent depuis n'importe quel dossier du projet.
+5. Session suivante : `relay resume`. Les commandes fonctionnent depuis n'importe quel dossier d'un projet que vous avez initialisé sur cet ordinateur.
 6. Pour passer le relais : `relay share --summary "..."`, envoyez `.relay/handoff.link` ; le destinataire lance `relay check <fichier>`.
 
 Pour tout supprimer : `relay uninstall` (montre ce qui sera supprimé), puis `relay uninstall --yes`.

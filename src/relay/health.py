@@ -41,7 +41,7 @@ def unreadable_items(relay: Relay) -> list[str]:
         if model is None:
             continue  # kinds this version does not know (written by a newer Relay): left alone
         try:
-            model.model_validate_json(body)
+            model.model_validate_json(body)  # type: ignore[attr-defined]
         except (ValidationError, ValueError):
             bad.append(f"{item_id} ({kind})")
     return bad

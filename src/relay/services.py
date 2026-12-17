@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+from typing import Any
 
 from . import models
 from . import why as timetravel
@@ -240,6 +241,7 @@ def import_handoff(relay: Relay, name: str, write: bool = False) -> list[str]:
     plan = [("task", t) for t in link.open_tasks if t.title.strip().lower() not in titles]
     plan += [("decision", d) for d in link.recent_decisions if d.title.strip().lower() not in known]
     done = []
+    item: Any
     for kind, item in plan:
         if kind == "task":
             line = f"task: {item.title} [{item.priority}]"

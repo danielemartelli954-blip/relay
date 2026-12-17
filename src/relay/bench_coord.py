@@ -33,7 +33,7 @@ FILES = {
 
 # (name, steps of session A, steps of session B, the conflict kinds Relay should report). Fixed before measuring.
 # A step is ("scope", path-or-glob), ("claim", type, resource), ("release",) or ("end",).
-SCENARIOS = [
+SCENARIOS: list[tuple] = [
     ("same file claimed by both", [("claim", "file", "app/cart.py")], [("claim", "file", "app/cart.py")], {"exact"}),
     ("file inside a declared folder", [("scope", "app")], [("claim", "file", "app/cart.py")], {"directory"}),
     ("glob covering a claimed file", [("scope", "docs/**")], [("claim", "file", "docs/guide.md")], {"scope"}),

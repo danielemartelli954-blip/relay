@@ -10,6 +10,7 @@ it. Installation problems (Python, pip, PATH, proxies, Claude Code not finding r
 |---|---|---|
 | `relay` not found | the program is not on PATH, or the terminal was opened before installing | open a new terminal; then see INSTALLATION.md |
 | `not initialized: run relay init` | neither this folder nor any parent folder up to the Git root has `.relay/` | `relay init` in the project root |
+| `There is Relay memory in ..., but it was not set up on this machine, so it was ignored` | a parent folder has a `.relay/` that was not created or restored on this computer; Relay does not read or write it | if it is not yours, `relay init` here. If it is yours and you trust it, run relay from that folder |
 | `... is already a Relay project and this folder is inside it` | `relay init` was run in a subfolder of a project | nothing to do: commands run from here use that project. A separate Git repository inside it can have its own |
 | `too large or binary to watch now (not deleted; last known content kept)` | a watched file grew past 500 KB or became binary | nothing is lost; facts on it are checked again once it is readable |
 | Claude Code: a hook error at session start mentioning `relay` | `relay` is not on the PATH Claude Code sees | run `relay doctor` in a terminal; reopen Claude Code after installing |

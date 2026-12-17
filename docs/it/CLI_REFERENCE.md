@@ -7,7 +7,7 @@ Ricavato dal programma. Aggiungi `--help` a qualsiasi comando.
 ## `relay`
 Senza comando: i task aperti del progetto, i fatti da ricontrollare, il prossimo task e l'ultimo checkpoint, poi i comandi da scrivere dopo. In un terminale offre poi un menu numerato (riprendi, contesto, preflight, salva, tentativo, cerca, verifica); Invio esce. In una cartella senza dati di Relay lo dice e non crea nulla. `relay --help` elenca tutti i comandi, divisi in gruppi (Everyday, Project knowledge, Questions about the code, Several sessions and projects, Setup and care).
 
-Ogni comando funziona da qualunque cartella dentro un progetto: Relay usa la cartella superiore più vicina che contiene `.relay/state.db`, e smette di cercare alla radice di un repository Git o alla tua cartella utente. Gli argomenti che sono file vengono letti rispetto a dove ti trovi. `relay init` si rifiuta di creare una seconda memoria dentro un progetto, a meno che la cartella sia un repository Git separato.
+Ogni comando funziona da qualunque cartella dentro un progetto: Relay usa la cartella superiore più vicina che contiene `.relay/state.db`, e smette di cercare alla radice di un repository Git o alla tua cartella utente. Gli argomenti che sono file vengono letti rispetto a dove ti trovi. `relay init` si rifiuta di creare una seconda memoria dentro un progetto, a meno che la cartella sia un repository Git separato. Una cartella superiore viene usata solo se il progetto è stato inizializzato su questo computer (`relay init` o `relay restore` lì): la memoria messa sopra di te da qualcun altro viene ignorata.
 
 ## `relay agents-md`
 Mostra in anteprima e poi aggiunge le istruzioni per Codex. Il testo esistente non viene mai modificato.

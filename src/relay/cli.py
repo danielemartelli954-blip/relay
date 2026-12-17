@@ -17,7 +17,7 @@ from . import __version__, reports, services
 from . import autopilot as pilot
 from . import context as contexts
 from . import why as timetravel
-from .engine import Relay, atomic_write, find_root
+from .engine import Relay, atomic_write, find_root, not_initialized
 from .mesh import Mesh, guide
 from .models import Checkpoint, Decision, Event, Fact, Task, clean, decided, local, now
 
@@ -77,7 +77,7 @@ def _no_next(tasks) -> str:
 def _ready() -> Relay:
     relay = _relay()
     if not relay.initialized():
-        raise ValueError("not initialized: run relay init")
+        raise ValueError(not_initialized(Path.cwd()))
     return relay
 
 
@@ -1034,7 +1034,7 @@ def mesh_command(name):
 
 def _summary(state: dict) -> None:
     typer.echo(f"{len(state['projects'])} projects: {', '.join(state['projects']) or 'none'}")
-    links = {}
+    links: dict = {}
     for u in state["uses"]:
         links.setdefault((u["user"], u["target"]), set()).add(u["symbol"])
     for (user, target), names in sorted(links.items()):
@@ -1094,7 +1094,7 @@ def autopilot_run(once: bool = typer.Option(False, "--once"), quiet: bool = type
     relay = _relay()
     if not (relay.dir / "state.db").exists():
         if not quiet:
-            typer.echo("relay: not initialized: run relay init", err=True)
+            typer.echo(f"relay: {not_initialized(Path.cwd())}", err=True)
         raise typer.Exit(0 if quiet else 1)
     if once:
         line = pilot.process(relay)
@@ -1181,7 +1181,7 @@ def _group_help() -> None:
     def key(info):
         return info.name or (info.callback.__name__.replace("_", "-") if info.callback else "")
     for info in [*app.registered_commands, *app.registered_groups]:
-        info.rich_help_panel = panel.get(key(info), "More")
+        info.rich_help_panel = panel.get(key(info), "More")  # type: ignore[attr-defined]
     app.registered_commands.sort(key=lambda i: order.get(key(i), (99, 0)))
     app.registered_groups.sort(key=lambda i: order.get(key(i), (99, 0)))
 

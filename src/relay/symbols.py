@@ -102,7 +102,7 @@ def comments(name: str, text: str) -> list[tuple[int, str]]:
     while stack:
         node = stack.pop()
         if "comment" in node.type:
-            body = node.text.decode(errors="replace").split("\n")
+            body = (node.text or b"").decode(errors="replace").split("\n")
             found += [(node.start_point[0] + 1 + i, line) for i, line in enumerate(body)]
         else:
             stack.extend(node.children)

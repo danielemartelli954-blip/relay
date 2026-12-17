@@ -5,7 +5,7 @@ Generated from the program. Add `--help` to any command.
 ## `relay`
 With no command: the project's open tasks, facts to check, next task and last checkpoint, then the commands to type next. In a terminal it then offers a numbered menu (resume, context, preflight, save, attempt, search, verify); Enter quits. In a folder without Relay state it says so and creates nothing. `relay --help` lists every command, in groups (Everyday, Project knowledge, Questions about the code, Several sessions and projects, Setup and care).
 
-Every command works from any folder inside a project: Relay uses the nearest parent folder with `.relay/state.db`, and stops looking at a Git repository's root or your home folder. File arguments are read relative to where you are. `relay init` refuses to start a second memory inside a project, unless the folder is a separate Git repository.
+Every command works from any folder inside a project: Relay uses the nearest parent folder with `.relay/state.db`, and stops looking at a Git repository's root or your home folder. A parent folder is used only if the project was set up on this computer (`relay init` or `relay restore` there): memory placed above you by someone else is ignored. File arguments are read relative to where you are. `relay init` refuses to start a second memory inside a project, unless the folder is a separate Git repository.
 
 ## `relay agents-md`
 Preview, then add, the Codex instructions. Existing text is never changed.

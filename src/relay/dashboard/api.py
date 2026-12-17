@@ -481,13 +481,13 @@ class Dashboard:
             from ..coord import Coord
             coord = Coord(relay.root)
             if action == "claim_release":  # a person in the dashboard; logged as an override
-                found = coord.release(text("claim"), None, force=True, adapter="dashboard")
-                return {"id": found.claim_id, "status": found.status}
+                claim = coord.release(text("claim"), None, force=True, adapter="dashboard")
+                return {"id": claim.claim_id, "status": claim.status}
             if action == "conflict_resolve":
                 coord.resolve(text("conflict"), text("note", "handled in the dashboard"), by="dashboard")
                 return {"id": text("conflict"), "resolved": True}
-            found = coord.end(text("session"), "stopped", source="user", adapter="dashboard")
-            return {"id": found.session_id, "status": found.status}
+            ended = coord.end(text("session"), "stopped", source="user", adapter="dashboard")
+            return {"id": ended.session_id, "status": ended.status}
         if action in ("inbox_dismiss", "inbox_restore"):
             key = text("key", limit=1000)
             keys = [k for k in _dismissed(relay) if k != key] + ([key] if action == "inbox_dismiss" else [])

@@ -1,7 +1,7 @@
 # Contributing
 
 ```
-pip install -e . pytest ruff
+pip install -e . pytest ruff mypy
 ruff check src tests docs
 pytest -q
 ```

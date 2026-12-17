@@ -24,7 +24,7 @@ python -m build --outdir dist .
 ## 3. Test suite
 
 - [ ] CI is green on the release commit: all `test` jobs (Windows, macOS, Ubuntu × Python 3.11, 3.13), `install` jobs and `security`.
-- [ ] Locally: `pip install . pytest ruff && ruff check src tests docs examples/adapters && pytest -q`
+- [ ] Locally: `pip install . pytest ruff mypy && ruff check src tests docs examples/adapters && mypy && pytest -q`
 
 ## 4. Security checks
 

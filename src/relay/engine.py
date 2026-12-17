@@ -111,9 +111,7 @@ def _digest(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
-def find_root(start: Path) -> Path | None:
-    """The Relay project that contains `start`: the nearest folder at or above it with .relay/state.db.
-    The search stops at the top of a git repository, so a separate repository inside another is never mixed up with it."""
+def _nearest_state(start: Path) -> Path | None:
     folder = start.resolve()
     for candidate in (folder, *folder.parents):
         if (candidate / ".relay" / "state.db").is_file():
@@ -121,6 +119,32 @@ def find_root(start: Path) -> Path | None:
         if (candidate / ".git").exists() or candidate == Path.home():
             return None
     return None
+
+
+def _set_up_here(root: Path) -> bool:
+    from .services import trusted
+    return os.path.normcase(str(root)) in {os.path.normcase(p) for p in trusted()}
+
+
+def find_root(start: Path) -> Path | None:
+    """The Relay project that contains `start`: `start` itself if it has .relay/state.db, else the nearest folder
+    above it that has one, up to the top of the git repository or the home folder.
+
+    A folder above is used only if it was set up on this machine. Otherwise anyone who can write to a parent folder
+    could choose what `relay resume` tells an agent and receive what `relay save` records (compare git's safe.directory)."""
+    root = _nearest_state(start)
+    if root and (root == start.resolve() or _set_up_here(root)):
+        return root
+    return None
+
+
+def not_initialized(folder: Path) -> str:
+    """The message for a command that needs a project, naming a memory above that was deliberately not used."""
+    above = _nearest_state(folder)
+    if above and above != Path(folder).resolve() and not _set_up_here(above):
+        return (f"not initialized: run relay init. (There is Relay memory in {above}, but it was not set up on this "
+                "machine, so it was ignored. If it is yours, run relay from that folder.)")
+    return "not initialized: run relay init"
 
 
 class Relay:
@@ -194,7 +218,9 @@ class Relay:
     def snapshot(self, keep: dict | None = None) -> dict[str, str]:
         """Digest of every readable project file. With `keep`, also keep the text of source files there (up to
         KEEP_BYTES in all), so init does not open each file three times."""
-        found, folders, kept = {}, {}, 0
+        found: dict[str, str] = {}
+        folders: dict = {}
+        kept = 0
         for name in _list_files(self.root):
             if _is_secret(name) or not self.inside(name, folders):
                 continue
@@ -408,7 +434,7 @@ class Relay:
     def update(self, dry_run: bool = False) -> dict:
         """Only what is new since the last update."""
         if not self.initialized():
-            raise ValueError("not initialized: run relay init")
+            raise ValueError(not_initialized(self.root))
         with self._db(write=not dry_run) as db:
             current = self.snapshot()
             before = dict(db.execute("SELECT path, hash FROM files"))
@@ -473,7 +499,7 @@ class Relay:
     def backup(self, target: Path) -> Path:
         """A consistent copy of the state, safe while others write."""
         if not self.initialized():
-            raise ValueError("not initialized: run relay init")
+            raise ValueError(not_initialized(self.root))
         source, copy = sqlite3.connect(self.dir / "state.db"), sqlite3.connect(target)
         try:
             source.backup(copy)

@@ -138,7 +138,7 @@ relay attempt "Prices as floats" --lesson "totals drifted by a cent" --file shop
 relay save "Totals settled, receipts next"
 ```
 
-Trois actions couvrent la plupart des journées : **reprendre** (`relay resume`), **sauvegarder** (`relay save "..."`) et **passer le relais** (`relay share --summary "..."`). Les commandes fonctionnent depuis n'importe quel dossier du projet. `relay --help` liste les autres, par groupes.
+Trois actions couvrent la plupart des journées : **reprendre** (`relay resume`), **sauvegarder** (`relay save "..."`) et **passer le relais** (`relay share --summary "..."`). Les commandes fonctionnent depuis n'importe quel dossier d'un projet que vous avez initialisé sur cet ordinateur. `relay --help` liste les autres, par groupes.
 
 Avec plus d'une session sur le projet :
 

@@ -134,7 +134,7 @@ relay attempt "Prices as floats" --lesson "totals drifted by a cent" --file shop
 relay save "Totals settled, receipts next"
 ```
 
-Three things cover most days: **resume** (`relay resume`), **save** (`relay save "..."`) and **hand over** (`relay share --summary "..."`). Commands work from any folder inside the project. `relay --help` lists the rest in groups.
+Three things cover most days: **resume** (`relay resume`), **save** (`relay save "..."`) and **hand over** (`relay share --summary "..."`). Commands work from any folder inside a project you set up on this computer. `relay --help` lists the rest in groups.
 
 With more than one session on the project:
 

@@ -5,6 +5,8 @@ compares it with the files and Git as they are now, and says what is known and w
 """
 from __future__ import annotations
 
+from typing import Any
+
 from pydantic import ValidationError
 
 from . import services
@@ -41,7 +43,7 @@ def recover(relay: Relay, checkpoint_id: str | None = None, coord=None, me: str 
         chosen = found[-1] if found else None
     current = relay.snapshot()
     known, uncertain = [], []
-    report = {"checkpoint": chosen.model_dump(mode="json", exclude={"files"}) if chosen else None,
+    report: dict[str, Any] = {"checkpoint": chosen.model_dump(mode="json", exclude={"files"}) if chosen else None,
               "damaged_checkpoints": damaged, "commit_then": chosen.commit if chosen else None,
               "commit_now": relay.commit(), "branch": _git(relay.root, "rev-parse", "--abbrev-ref", "HEAD")}
     # A checkpoint Relay saved by itself (before compaction, at session end) says nothing about the work: in a real

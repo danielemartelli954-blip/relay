@@ -14,6 +14,7 @@ I messaggi restano in inglese, come li stampa Relay.
 |---|---|---|
 | `relay` not found | il programma non è nel PATH, oppure il terminale è stato aperto prima dell'installazione | apri un nuovo terminale; poi vedi INSTALLATION.md |
 | `not initialized: run relay init` | né questa cartella né le cartelle superiori fino alla radice di Git hanno `.relay/` | `relay init` nella radice del progetto |
+| `There is Relay memory in ..., but it was not set up on this machine, so it was ignored` | una cartella superiore ha una `.relay/` che non è stata creata né ripristinata su questo computer; Relay non la legge e non ci scrive | se non è tua, `relay init` qui. Se è tua e ti fidi, esegui relay da quella cartella |
 | `... is already a Relay project and this folder is inside it` | `relay init` è stato eseguito in una sottocartella di un progetto | niente da fare: i comandi eseguiti da qui usano quel progetto. Un repository Git separato al suo interno può averne uno suo |
 | `too large or binary to watch now (not deleted; last known content kept)` | un file seguito ha superato 500 KB o è diventato binario | non si perde nulla; i fatti su di esso vengono ricontrollati quando torna leggibile |
 | Claude Code: un errore di hook all'avvio della sessione che nomina `relay` | `relay` non è nel PATH visto da Claude Code | esegui `relay doctor` in un terminale; riapri Claude Code dopo l'installazione |

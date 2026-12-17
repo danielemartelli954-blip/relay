@@ -26,6 +26,22 @@ no removed command, no changed syntax and the same state format (1). Before 1.0,
 1. Private vulnerability reporting enabled on the repository, or SECURITY.md pointed at another private channel (owner).
 2. These commits pushed, with every CI job green, including the new action versions and the `security` job.
 
+## Update: second pass of the quality gate (2026-12-17)
+
+The hardening specification was run again against `main` at ade2cb1.
+
+- **One new blocker found and fixed**: commands run below a folder holding someone else's `.relay/` used that memory
+  (SECURITY_AUDIT.md). It was on `main` from 7e0f6ef; no tagged release contains it. It stays open for users of `main`
+  until the fix is pushed.
+- Type checking was the one requested CI job missing: added, with a baseline configuration (five noisy error codes off).
+- Local, Windows 11, Python 3.13: ruff clean, mypy clean, **137 passed, 4 skipped**; wheel and sdist pass
+  `twine check --strict`; the nine onboarding steps of the specification work from a clean install of the wheel; memory
+  written by 0.3.0 (commit 1cb7404) reads correctly with the current code.
+- Measured on that wheel (init once, the rest median of 5): 200 files: init 1.5 s, update 0.58 s, state 44 KB;
+  3,000 files: init 12.8 s, update 1.17 s, state 372 KB; start-up 0.48 s, prompt hook 0.49 s.
+- Of the two blockers listed above, the second (push with green CI) was closed by CI run 50000309456 on ade2cb1. Private
+  vulnerability reporting is still disabled. Classification is unchanged: **Alpha**.
+
 ## Classification: Alpha
 
 Relay is **alpha**. It is ready for a **public beta** once the one open blocker is closed and these changes are pushed
@@ -79,7 +95,7 @@ tested on all three systems in CI, and upgrade and downgrade between 0.4.0 and t
 | Packaging | Alpha | build, twine check, clean install, sdist without media | dependencies have no upper bounds; not on PyPI | pip-audit clean | | Python 3.11, 3.13 | Should fix: tested lower bounds; PyPI with Trusted Publishing |
 | install.py | Alpha | CI on three systems with venv, pipx, uv; by hand on Windows | | no sudo, PATH only with `--add-to-path` | | | none open |
 | Documentation | Alpha | rewritten for this release; every claim tied to a test or run | README images use relative paths, broken on PyPI | | | | Nice to have: absolute image URLs for PyPI |
-| CI/CD | Alpha | tests, lint, packaging, pip-audit, install on three systems | no type checking gate (61 mypy errors) | least privilege, SHA-pinned actions | | | Should fix: mypy clean, then gate |
+| CI/CD | Alpha | tests, lint, packaging, pip-audit, install on three systems | type checking is a baseline (five error codes off) | least privilege, SHA-pinned actions | | | Should fix: enable the remaining mypy codes |
 | Tests | 131 tests (see below) | | Apple silicon not in CI | | Codex, interactive Claude Code | | |
 
 ## Fixed in this audit
