@@ -647,7 +647,7 @@ def support(output: str = typer.Option(None, help="Save the report to this file 
 def _path_saved_but_not_loaded(folder: str) -> str:
     """Where folder is already saved in PATH for new terminals ('' if nowhere): the case of a terminal opened before installing."""
     want = os.path.normcase(os.path.normpath(folder))
-    if os.name == "nt":
+    if sys.platform == "win32":
         try:
             import winreg
             with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as key:
