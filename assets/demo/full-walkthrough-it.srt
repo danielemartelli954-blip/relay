@@ -1,115 +1,80 @@
 1
-00:00:00,000 --> 00:00:05,000
-Relay. Non perdere il contesto, non ripartire da zero.
+00:00:00,000 --> 00:00:09,000
+Questo è il tutorial completo di Relay.
 
 2
-00:00:05,000 --> 00:00:12,500
-Nuova sessione: rispiegare, rileggere. Relay ricorda, sul tuo computer.
+00:00:09,000 --> 00:00:29,000
+Relay è una memoria locale per un progetto di codice. Fa tre cose: riprendere, salvare e passare il lavoro.
 
 3
-00:00:12,500 --> 00:00:18,940
-Si inizializza una volta: file, decisioni e rischi restano sul tuo computer.
+00:00:29,000 --> 00:00:45,000
+Relay non ha un'AI propria e non invia nulla. Le note restano nella cartella .relay dentro il progetto.
 
 4
-00:00:18,940 --> 00:00:33,357
-Attività aperte, bloccate o abbandonate: non si perde nulla.
+00:00:45,000 --> 00:01:10,000
+Serve Python 3.11 o più recente. Scarica install.py dal repository ed eseguilo, poi apri un nuovo terminale e lancia relay doctor.
 
 5
-00:00:33,357 --> 00:00:41,287
-Decisioni e fatti con la loro fonte: cosa si è scelto e cosa scartato.
+00:01:10,000 --> 00:01:34,000
+Entra nel progetto e lancia relay init, una volta sola. Registra i file e cerca le decisioni già scritte.
 
 6
-00:00:41,287 --> 00:00:49,114
-Perché questa riga è così? Solo motivi registrati e cronologia.
+00:01:34,000 --> 00:01:58,000
+Puoi registrare fatti, decisioni e task. Un fatto punta alle righe da cui viene: se cambiano, Relay ti chiede di ricontrollarlo.
 
 7
-00:00:49,114 --> 00:00:56,143
-Solo ciò che è cambiato, e le note da ricontrollare.
+00:01:58,000 --> 00:02:20,000
+relay brief stampa il testo breve che un agente legge all'inizio della sessione.
 
 8
-00:00:56,143 --> 00:01:06,553
-Le note superate si fanno notare: si verificano e si confermano.
+00:02:20,000 --> 00:02:52,000
+Con il plugin scrivi /relay in Claude Code. Questa è una sessione vera: l'agente ha eseguito relay resume e relay brief, letto due file e riassunto il progetto.
 
 9
-00:01:06,553 --> 00:01:16,133
-Cercare, vedere chi usa un file, trovare documentazione superata.
+00:02:52,000 --> 00:03:12,000
+La stessa skill salva con /relay save e prepara il passaggio di consegne con /relay handoff.
 
 10
-00:01:16,133 --> 00:01:23,308
-Un piccolo file da passare: chi lo riceve lo controlla sul suo codice.
+00:03:12,000 --> 00:03:34,000
+Per Codex c'è la stessa skill, richiamata con $relay. Segue il formato di OpenAI, ma non è ancora stata provata in una sessione Codex vera.
 
 11
-00:01:23,308 --> 00:01:29,128
-Oppure un documento leggibile per le persone.
+00:03:34,000 --> 00:03:59,000
+Salvare è un comando. Relay vede quali file sono cambiati, segnala le note coinvolte e conserva la tua riga con il prossimo passo.
 
 12
-00:01:29,128 --> 00:01:41,500
-Basta scrivere relay: a che punto è il progetto e cosa fare dopo.
+00:03:59,000 --> 00:04:26,000
+Resume mostra l'ultimo salvataggio, i fatti da ricontrollare, i task aperti, le decisioni e il prossimo passo che avevi scritto.
 
 13
-00:01:41,500 --> 00:01:55,478
-Prima di modificare: decisioni da rispettare, tentativi falliti, chi importa il file, quali test.
+00:04:26,000 --> 00:04:45,000
+relay share scrive il file di passaggio. Senza un riassunto usa la riga dell'ultimo salvataggio.
 
 14
-00:01:55,478 --> 00:02:02,198
-Un checkpoint breve di dove sei arrivato, non una trascrizione.
+00:04:45,000 --> 00:05:04,000
+Chi riceve il file lo controlla sulla propria copia del codice prima di fidarsi.
 
 15
-00:02:02,198 --> 00:02:28,798
-La stessa memoria nel browser, solo in locale: panoramica, inbox, grafo, lezioni, contesto.
+00:05:04,000 --> 00:05:21,000
+relay dashboard apre una pagina locale. La panoramica ti dice il prossimo passo e cosa richiede la tua attenzione.
 
 16
-00:02:28,798 --> 00:02:36,788
-Dove eravamo? La sessione successiva parte da un breve riassunto.
+00:05:21,000 --> 00:05:34,000
+Task, decisioni e memoria hanno ciascuno la propria pagina.
 
 17
-00:02:36,788 --> 00:02:44,856
-La storia del progetto e il resoconto di un periodo.
+00:05:34,000 --> 00:05:47,000
+I passaggi di consegne si creano, si scaricano e si controllano da qui.
 
 18
-00:02:44,856 --> 00:02:52,226
-Numeri onesti: stime di testo, dichiarate come tali.
+00:05:47,000 --> 00:06:09,000
+Relay ha anche una mascotte 3D per il desktop che reagisce a ciò che succede nel progetto. È sperimentale, provata solo su Windows 11 e non ancora rilasciata. Relay funziona del tutto senza.
 
 19
-00:02:52,226 --> 00:03:06,231
-Più progetti insieme: chi usa ciò che cambi.
+00:06:09,000 --> 00:06:29,000
+Le guide sono nella cartella docs, in quattro lingue. Se qualcosa non va lancia relay doctor, e usa relay support per preparare una segnalazione.
 
 20
-00:03:06,231 --> 00:03:18,106
-Le rinomine si vedono in anteprima, si applicano solo su richiesta.
+00:06:29,000 --> 00:06:39,000
+Questo è Relay: riprendi, salva, passa il lavoro.
 
-21
-00:03:18,106 --> 00:03:32,107
-Si aggiorna da solo, in locale, senza chiamate all'IA.
-
-22
-00:03:32,107 --> 00:03:38,969
-Hook Git e impostazioni, sempre in anteprima.
-
-23
-00:03:38,969 --> 00:03:50,411
-Copia, ripristino e controllo dello stato.
-
-24
-00:03:50,411 --> 00:03:54,431
-Uscire è facile: elenca cosa cancellerebbe e aspetta.
-
-25
-00:03:54,431 --> 00:04:01,801
-Collega il tuo agente: nulla viene scritto senza il tuo sì.
-
-26
-00:04:01,801 --> 00:04:10,301
-Funziona con Claude Code (provato), Codex (non provato) e qualsiasi terminale.
-
-27
-00:04:10,301 --> 00:04:18,301
-Niente API di IA, nessuna rete, non esegue il codice, non fa commit né push.
-
-28
-00:04:18,301 --> 00:04:29,301
-Tutto Relay: memoria, continuità, codice, mesh, autopilot, cura.
-
-29
-00:04:29,301 --> 00:04:36,301
-Relay. Locale, open source, pre-release. Non ancora su PyPI.

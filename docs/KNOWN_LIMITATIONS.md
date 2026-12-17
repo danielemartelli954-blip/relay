@@ -49,6 +49,8 @@ Compatibility by platform and agent is in [SUPPORTED_PLATFORMS.md](SUPPORTED_PLA
 
 ## Not part of Relay core
 
+- A `relay save` without `--next` hides the previous next step, because the new save has none.
+- If `.relay/state.db` is deleted, `relay init` starts empty and does not mention the earlier memory. Keep backups with `relay backup`.
 - The Companion (desktop mascot) is a separate project. Relay core neither includes nor needs it, and it is not covered by this release's audit.
 
 Ideas noticed but not built: [FUTURE_IDEAS.md](FUTURE_IDEAS.md).

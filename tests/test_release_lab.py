@@ -515,3 +515,49 @@ def test_a_memory_in_a_parent_folder_that_this_machine_never_set_up_is_ignored(h
     run("init")  # a planted parent must not stop me from having my own memory here
     assert (victim / ".relay" / "state.db").is_file()
     assert "PLANTED" not in run("resume")
+
+
+# ----------------------------------------------------------------- the three everyday moments
+
+def test_a_reader_that_stops_early_does_not_produce_a_traceback(home):
+    """`relay doctor | head`: agents pipe Relay's output all the time."""
+    env = {**os.environ, "PYTHONPATH": SRC, "PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1"}
+    code = "import sys, time; time.sleep(1.5); sys.argv = ['relay', 'doctor']; import relay; relay.main()"
+    child = subprocess.Popen([sys.executable, "-c", code], cwd=home, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    child.stdout.close()
+    errors = child.stderr.read().decode("utf-8", "replace")
+    child.wait(timeout=120)
+    child.stderr.close()
+    assert "Traceback" not in errors and "OSError" not in errors, errors
+
+
+def test_handoff_uses_the_last_save_when_no_summary_is_given(home, monkeypatch):
+    root = build(home / "proj", {"cart.py": "X = 1\n"}, use_git=False)
+    monkeypatch.chdir(root)
+    run("init")
+    refused = run("share", code=1)
+    assert 'relay share --summary "' in refused and "svg" not in refused
+    run("save", "cart: rounding added, tests next")
+    run("share")
+    link = json.loads((root / ".relay" / "handoff.link").read_text(encoding="utf-8"))
+    assert link["project_summary"] == "cart: rounding added, tests next"
+    run("share", "--summary", "my own words")
+    link = json.loads((root / ".relay" / "handoff.link").read_text(encoding="utf-8"))
+    assert link["project_summary"] == "my own words"
+
+
+def test_resume_recommends_the_next_step_that_was_saved(home, monkeypatch):
+    root = build(home / "proj", {"cart.py": "X = 1\n"}, use_git=False)
+    monkeypatch.chdir(root)
+    run("init")
+    run("task", "write tests")
+    assert "next: t1 write tests" in run("resume")
+    run("save", "rounding added", "--next", "test negative prices")
+    out = run("resume")
+    assert "next (from the last save): test negative prices" in out and "next: t1" not in out
+    assert "open t1 [medium] write tests" in out
+    from relay.dashboard.api import Dashboard, project_id
+    shown = Dashboard(extra=[root]).summary(project_id(str(root.resolve())), str(root.resolve()))
+    assert shown["next_task"] == "test negative prices"  # the dashboard says the same
+    run("done", "t1")  # work went on after the save: its next step is no longer the recommendation
+    assert "next (from the last save)" not in run("resume")

@@ -94,7 +94,7 @@ class Dashboard:
                     "facts": sum(not f.retired for f in facts),
                     "to_check": sum(f.status in services.DOUBT and not f.retired for f in facts),
                     "decisions": sum(not d.superseded_by for d in relay.items("decision", Decision)),
-                    "next_task": upcoming.title if upcoming else None,
+                    "next_task": services.saved_next(relay) or (upcoming.title if upcoming else None),
                     "handoff": (relay.dir / "handoff.link").is_file(),
                     "autopilot": autopilot.status(relay)["running"]}
         except (ValueError, OSError, sqlite3.Error) as error:
@@ -292,7 +292,7 @@ class Dashboard:
             {"ok": bool(shutil.which("relay")), "text": "relay on PATH (hooks and Skills need it)",
              "fix": "install with pipx or uv tool install"},
         ]
-        home = Path.home() / ".agents" / "skills" / "project-relay" / "SKILL.md"
+        home = Path.home() / ".agents" / "skills" / "relay" / "SKILL.md"
         integrations = [
             {"name": "Claude Code", "state": "found on PATH" if shutil.which("claude") else "not found",
              "note": "Relay ships a Claude Code Skill and hooks; see docs/CLAUDE_CODE.md."},

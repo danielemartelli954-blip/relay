@@ -43,6 +43,13 @@ The hardening specification was run again against `main` at ade2cb1.
 - Of the two blockers listed above, the second (push with green CI) was closed by CI run 50000309456 on ade2cb1. Private
   vulnerability reporting is still disabled. Classification is unchanged: **Alpha**.
 
+## Update: release preparation (2026-12-17)
+
+- Plugin installation from GitHub tried for real in an empty Claude Code configuration: works. `/relay`, `/relay save` and `/relay handoff` run in real headless Claude Code 2.1.334 sessions.
+- Fixed: saved next step ignored by `resume` and the dashboard; traceback when output is cut off; `relay share` refusing right after a save; Codex skill name did not give `$relay`. Regression tests added.
+- README, screenshots, GIF and videos regenerated from current output. Videos are assembled from real material and silent; they are not live screen recordings.
+- Unchanged: Codex never run; private vulnerability reporting disabled on GitHub; version string still 0.4.0; no tag, no PyPI.
+
 ## Classification: Alpha
 
 Relay is **alpha**. It is ready for a **public beta** once the one open blocker is closed and these changes are pushed

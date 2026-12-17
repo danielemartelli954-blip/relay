@@ -159,6 +159,8 @@ Qué pasó, del más antiguo al más reciente.
 Qué puede romperse si este archivo cambia.
 
 ## `relay init`
+
+Si la carpeta ya contiene una memoria de Relay que no se creó en este ordenador (un clon, una descarga, un proyecto copiado o movido), Relay se niega a leerla. `relay init --trust` la acepta. Úsalo solo si el proyecto es tuyo o te fías de su procedencia.
 Registra el proyecto y propone los riesgos y decisiones que encuentra en él.
 - `--depth` quick, standard o deep
 

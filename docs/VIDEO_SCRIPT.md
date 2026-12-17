@@ -1,14 +1,16 @@
 # Videos
 
-`python tools/make_video.py` builds both videos. It runs every CLI command on a throwaway demo project and draws the real output
-into animated scenes; the script stops if a command is missing. These are not screen recordings. The music is synthesised by the
-script, and there is no voice. Still images and the GIF: `python tools/make_media.py`.
-
 | File | Length | Content |
 |---|---|---|
-| [full-walkthrough.mp4](../assets/demo/full-walkthrough.mp4) | about 3 min 40 s | every command, integrations, privacy |
-| [short-demo.mp4](../assets/demo/short-demo.mp4) | about 1 min | the main workflow, for announcements |
+| [short-demo.mp4](../assets/demo/short-demo.mp4) | 1 min 9 s | the problem, resume, save and hand over, the dashboard |
+| [full-walkthrough.mp4](../assets/demo/full-walkthrough.mp4) | 6 min 39 s | from installation to the dashboard, step by step |
+
+Both are 1280x720, have no audio track and are assembled from screenshots and real command output, held on screen with
+captions. They are not live screen recordings. They were made with Relay 0.4.0 before its release fixes; the commands
+shown work the same in 0.5.0.
 
 Scenes and timestamps: [narration (EN)](../assets/demo/narration-en.md), [narrazione (IT)](../assets/demo/narration-it.md).
-Subtitles: the `.srt` files next to them. Raw output: [demo-output.txt](../assets/demo/demo-output.txt).
-To add a voice, read the narration over the video, keeping each line at its timestamp.
+Subtitles: the `.srt` files next to them, English and Italian. To add a voice, read the narration over the video.
+
+`tools/make_video.py` builds an earlier, different pair of videos (animated, with music) and writes to the same file
+names. It does not reproduce the two files above: do not run it unless you mean to replace them.

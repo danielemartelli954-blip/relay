@@ -41,6 +41,23 @@ def open_tasks(relay: Relay) -> list[Task]:
     return sorted((t for t in relay.items("task", Task) if not t.done), key=lambda t: PRIORITY.index(t.priority))
 
 
+def saved_next(relay: Relay) -> str | None:
+    """The next step written at the last deliberate save, until a task is closed after it. Shown by resume and the
+    dashboard before any task: it is what the previous session said to do."""
+    found = [c for c in relay.items("checkpoint", Checkpoint) if c.trigger in ("manual", "milestone")]
+    saved = found[-1] if found else None
+    if not saved or not saved.next_actions:
+        return None
+    tasks = relay.items("task", Task)
+    if saved.closed_tasks is None:
+        closed_since = any(t.closed_at and t.closed_at > saved.timestamp for t in tasks)
+    else:
+        closed_since = any(t.done and t.id not in saved.closed_tasks for t in tasks)
+    if closed_since:
+        return None
+    return saved.next_actions[0]
+
+
 def next_task(relay: Relay) -> Task | None:
     closed = {t.id for t in relay.items("task", Task) if t.done}
     return next((t for t in open_tasks(relay) if not t.blocker and all(a in closed for a in t.after)), None)
@@ -309,6 +326,7 @@ def checkpoint(relay: Relay, note: str, **extra) -> Checkpoint:
     item = _add(relay, "checkpoint", "c", lambda i: Checkpoint(
         id=i, note=note, next_task=f"{upcoming.id} {upcoming.title}" if upcoming else None,
         open_tasks=len(open_tasks(relay)), events=len(events), changed=changed[:200], decisions=decisions,
+        closed_tasks=[t.id for t in relay.items("task", Task) if t.done],
         failures=failures, commit=relay.commit(), files=files, **extra))
     return item
 

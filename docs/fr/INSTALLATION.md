@@ -210,8 +210,8 @@ Les hooks n'agissent que dans les projets initialisés et de confiance sur cette
 
 ### Codex ne voit pas la skill
 
-Décrit ; la prise en charge de Codex n'est pas testée. `relay codex-skill --write` écrit `~/.agents/skills/project-relay/SKILL.md`
-(ou `./.agents/...` avec `--project`). Redémarrez Codex et demandez-lui d'utiliser `$project-relay`.
+Décrit ; la prise en charge de Codex n'est pas testée. `relay codex-skill --write` écrit `~/.agents/skills/relay/SKILL.md`
+(ou `./.agents/...` avec `--project`). Redémarrez Codex et demandez-lui d'utiliser `$relay`.
 
 ### Tableau de bord : le port est occupé
 

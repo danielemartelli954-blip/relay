@@ -3,11 +3,11 @@
 Install the CLI first ([INSTALLATION.md](INSTALLATION.md)), then add this repository as a plugin marketplace:
 
 ```
-/plugin marketplace add <path to your copy>
+/plugin marketplace add danielemartelli954-blip/relay
 /plugin install relay@relay
 ```
 
-After publication the first line can be `/plugin marketplace add danielemartelli954-blip/relay` (not verified yet).
+Verified: these two steps install the plugin from GitHub (Claude Code 2.1.334, 2026-12-17). From a local copy, use its path instead of the repository name.
 
 - `/relay` or "let's pick up": the skill runs `relay resume`. "Save where we are": it records what is new and ends with `relay save "..."`. "Prepare a handoff": `relay share --summary "..."`.
 - Session start: a short brief, only in projects where you ran `relay init` on this machine.
@@ -22,7 +22,7 @@ one tool does not cover the other (seen in a real session).
 
 Outside trusted, initialized projects the hooks return at once, without loading Relay (about 0.17 s per hook on the test machine). Inside one, each hook takes about 0.7 s, most of it Python loading Relay. Claude Code gives all `SessionEnd` hooks together 1.5 s, so on a large project the final update can be cut short: the next session start, or `relay update`, catches up.
 
-Run in real headless Claude Code 2.1.334 sessions on Windows: resume, save, two live sessions on one file, `/compact` with the checkpoint and recovery brief, a missing `relay` ([BENCHMARK.md](BENCHMARK.md), [REAL_AGENT_TEST_RESULTS.md](REAL_AGENT_TEST_RESULTS.md)). Not verified in a real session: the waiting-for-approval hook (`Notification` does not fire in `claude -p`), and installing the plugin from GitHub.
+Run in real headless Claude Code 2.1.334 sessions on Windows: resume, save, two live sessions on one file, `/compact` with the checkpoint and recovery brief, a missing `relay` ([BENCHMARK.md](BENCHMARK.md), [REAL_AGENT_TEST_RESULTS.md](REAL_AGENT_TEST_RESULTS.md)). Not verified in a real session: the waiting-for-approval hook (`Notification` does not fire in `claude -p`).
 
 ### Optional: deny edits to claimed files
 

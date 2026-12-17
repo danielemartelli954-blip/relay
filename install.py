@@ -170,6 +170,10 @@ def install_with_venv(source, folder, dry):
     code, out = run([python, "-m", "pip", "install", "--upgrade", "--disable-pip-version-check", source], dry)
     if code:
         explain(out)
+    # pip keeps an installed package when the version number has not changed, so an update would install nothing.
+    code, out = run([python, "-m", "pip", "install", "--force-reinstall", "--no-deps", "--disable-pip-version-check", source], dry)
+    if code:
+        explain(out)
     if WINDOWS:
         return scripts
     link_dir = os.path.expanduser("~/.local/bin")

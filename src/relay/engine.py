@@ -138,6 +138,16 @@ def find_root(start: Path) -> Path | None:
     return None
 
 
+def foreign(root: Path) -> str | None:
+    """Why the memory in `root` must not be read yet, or None. A .relay/ that arrived with a download or a copy was
+    written by someone else, and its notes would reach an agent as this project's own."""
+    if not (root / ".relay" / "state.db").is_file() or _set_up_here(root):
+        return None
+    return (f"{root} has Relay memory that was not set up on this computer (it was downloaded, copied or moved), so "
+            "Relay is not reading it: its notes could tell your agent what to do. If it is yours, or you trust where "
+            "it came from, run: relay init --trust  (an agent must ask the user first).")
+
+
 def not_initialized(folder: Path) -> str:
     """The message for a command that needs a project, naming a memory above that was deliberately not used."""
     above = _nearest_state(folder)
@@ -385,6 +395,8 @@ class Relay:
                                                    reason=reason, evidence=[ref] if ref else []))
             self._put(db, "event", Event(id="e1", type=EventType.INITIALIZED,
                                          description=f"{len(files)} files recorded", commit=self.commit()))
+        from .services import trust
+        trust(self.root)
         return {"files": len(files), "source_files": len(source), "modules": len(modules),
                 "risks": min(len(risks), LIMIT), "decisions": min(len(decisions), LIMIT),
                 "not_kept": max(len(risks) - LIMIT, 0) + max(len(decisions) - LIMIT, 0)}

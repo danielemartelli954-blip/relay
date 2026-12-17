@@ -208,8 +208,8 @@ Hooks only act in projects initialized and trusted on this machine. Run `relay i
 
 ### Codex does not see the skill
 
-Described; Codex support is not tested. `relay codex-skill --write` writes `~/.agents/skills/project-relay/SKILL.md`
-(or `./.agents/...` with `--project`). Restart Codex and ask it to use `$project-relay`.
+Described; Codex support is not tested. `relay codex-skill --write` writes `~/.agents/skills/relay/SKILL.md`
+(or `./.agents/...` with `--project`). Restart Codex and ask it to use `$relay`.
 
 ### Dashboard: the port is in use
 

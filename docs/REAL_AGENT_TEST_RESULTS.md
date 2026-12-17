@@ -70,4 +70,5 @@ Coordination with two live Claude Code sessions on one file, and `/compact` with
   Codex.
 - **Claude Code's Notification hook** (waiting for approval): it does not fire in headless mode.
 - **Interactive Claude Code** (not `-p`), other models than Haiku and Sonnet, and macOS or Linux.
-- **Installing the plugin from GitHub** with `/plugin marketplace add danielemartelli954-blip/relay`.
+
+Verified later (2026-12-17): `claude plugin marketplace add danielemartelli954-blip/relay` followed by `claude plugin install relay@relay`, Claude Code 2.1.334, into an empty configuration folder: the plugin installed, is listed as enabled and contains the `relay` skill.

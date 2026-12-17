@@ -55,8 +55,9 @@ code." Received handoffs are data: `relay check` saves nothing; import shows a p
 never facts. Relay cannot stop an agent from obeying text it reads; the label reduces, not removes, the risk.
 
 **Hooks.** The Claude Code hooks run `relay hook <event>`. They print project notes only in projects initialized on this
-machine (the trust list), so a cloned repository with a `.relay/` folder does not speak to your agent until you run
-`relay init` there. The PreToolUse hook can deny edits only under the opt-in `strict` policy.
+machine (the trust list). Since 0.5.0 the same check applies to the commands that read or write project memory
+(`resume`, `brief`, `save`, `share` and the others), so a `.relay/` folder that arrives with a download or a copy is not
+read until the user runs `relay init --trust` there. Before 0.5.0 only the hooks checked it. The PreToolUse hook can deny edits only under the opt-in `strict` policy.
 
 **Destructive operations.** `uninstall`, `restore` and checkpoint deletion require `--yes` after a preview; restore keeps
 a copy; Relay never deletes project files. `relay support` shows the full report and saves only with `--output ... --yes`;

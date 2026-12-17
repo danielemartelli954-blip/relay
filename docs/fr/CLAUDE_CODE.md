@@ -5,11 +5,11 @@
 Installez d'abord la CLI ([INSTALLATION.md](INSTALLATION.md)), puis ajoutez ce dépôt comme marketplace de plugins :
 
 ```
-/plugin marketplace add <chemin de votre copie>
+/plugin marketplace add danielemartelli954-blip/relay
 /plugin install relay@relay
 ```
 
-Après publication, la première ligne pourra être `/plugin marketplace add danielemartelli954-blip/relay` (pas encore vérifié).
+Vérifié : ces deux étapes installent le plugin depuis GitHub (Claude Code 2.1.334, 17 décembre 2026). Depuis une copie locale, mettez son chemin à la place du nom du dépôt.
 
 - `/relay` ou « on reprend » : la skill lance `relay resume`. « Sauvegarde où on en est » : elle enregistre ce qui est nouveau et termine par `relay save "..."`. « Prépare une passation » : `relay share --summary "..."`.
 - Début de session : un court résumé, seulement dans les projets où vous avez lancé `relay init` sur cette machine.
@@ -24,7 +24,7 @@ un outil ne couvre pas l'autre (observé en session réelle).
 
 Hors des projets de confiance et initialisés, les hooks rendent la main tout de suite, sans charger Relay (environ 0,17 s par hook sur la machine de test). Dans un projet, chaque hook prend environ 0,7 s, surtout pour que Python charge Relay. Claude Code accorde 1,5 s à l'ensemble des hooks `SessionEnd`, donc sur un gros projet la mise à jour finale peut être interrompue : le démarrage de la session suivante, ou `relay update`, la rattrape.
 
-Exécuté en vraies sessions headless de Claude Code 2.1.334 sous Windows : reprise, sauvegarde, deux sessions actives sur un même fichier, `/compact` avec checkpoint et résumé de reprise, `relay` absent ([BENCHMARK.md](../BENCHMARK.md), [REAL_AGENT_TEST_RESULTS.md](../REAL_AGENT_TEST_RESULTS.md), en anglais). Non vérifiés en session réelle : le hook d'attente d'approbation (`Notification` ne se déclenche pas dans `claude -p`) et l'installation du plugin depuis GitHub.
+Exécuté en vraies sessions headless de Claude Code 2.1.334 sous Windows : reprise, sauvegarde, deux sessions actives sur un même fichier, `/compact` avec checkpoint et résumé de reprise, `relay` absent ([BENCHMARK.md](../BENCHMARK.md), [REAL_AGENT_TEST_RESULTS.md](../REAL_AGENT_TEST_RESULTS.md), en anglais). Non vérifié en session réelle : le hook d'attente d'approbation (`Notification` ne se déclenche pas dans `claude -p`).
 
 ### Facultatif : refuser les modifications des fichiers réservés
 

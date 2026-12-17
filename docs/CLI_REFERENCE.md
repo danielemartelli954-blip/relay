@@ -157,6 +157,8 @@ What happened, oldest first.
 What may break if this file changes.
 
 ## `relay init`
+
+If the folder already contains Relay memory that was not set up on this computer (a clone, a download, a copied or moved project), Relay refuses to read it. `relay init --trust` accepts that memory. Only use it if the project is yours or you trust where it came from.
 Record the project and propose risks and decisions found in it.
 - `--depth` quick, standard or deep
 

@@ -14,5 +14,6 @@ Only the latest version on `main` receives fixes while Relay is in alpha.
 
 ## Reporting a problem
 
-Please use GitHub's private vulnerability reporting on this repository (Security tab, "Report a vulnerability").
-Do not open a public issue with details.
+Use GitHub's private vulnerability reporting on this repository (Security tab, "Report a vulnerability").
+If that button is not there, private reporting has not been switched on yet: open an issue that only says you have a
+security report and asks for a private way to send it. In either case, do not put the details in a public issue.

@@ -2,8 +2,31 @@
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.5.0 (prepared 2026-12-17, not yet published)
+
+### Fixed (release gate)
+- Windows: a character outside the system code page (an arrow, an emoji) in any note made `resume`, `brief`, `history` and `search` fail when output was piped or redirected, made `save` exit 1 after saving, and silently removed the automatic brief from Claude Code sessions. Relay now reads and writes UTF-8.
+- **Security:** a `.relay/` folder that came with a downloaded or copied project was read like the project's own memory, so its "next step" could reach an agent. Such memory is now read only after `relay init --trust`. Projects you moved need that once too.
+- Re-running `install.py` to update kept the old code when the version number had not changed. It now reinstalls Relay.
+- The next step saved right after closing a task was sometimes not shown: the two times were compared to the second.
+- `relay share` without `--summary` now points out when work was recorded after the save it takes its summary from.
+- Stripe-style `sk_live_` / `rk_live_` keys are masked.
+- Both skills say that resuming is read-only: the agent reports and waits before editing anything.
+
 ### Fixed (security)
 - Relay used the memory of **any** parent folder with `.relay/state.db`, including one never set up on this computer. Someone able to write to a parent folder (a shared folder, a drive root, `/tmp`) could choose what `relay resume` and `relay brief` showed an agent, and receive what `relay save` and `relay share` recorded. A parent folder is now used only if the project was set up on this computer; otherwise Relay says it ignored it. Introduced with subfolder support (7e0f6ef), never in a tagged release. Hooks were not affected.
+
+### Fixed (release preparation)
+- `relay resume` and the dashboard Overview recommended the highest-priority open task even when the last `relay save --next "..."` said what to do next. The saved step now comes first, until a task is closed after it.
+- A command whose output was cut off by the reading program (`relay ... | head`) could end with a Python traceback on Windows. It now exits quietly.
+- `relay share` without `--summary` stopped with an error even right after a `relay save "..."`. It now uses the line from the last save.
+
+### Changed (release preparation)
+- The Codex skill is named `relay`, so it is called with `$relay` (OpenAI's `$name` form), like `/relay` in Claude Code. `relay codex-skill --write` installs to `.agents/skills/relay/` and points out a copy under the old name `project-relay` without touching it. Still not run in a real Codex session.
+- Both skills say what to do when the installed Relay is older than the skill.
+- README rewritten around resume, save and hand over, in the four languages; new screenshots, GIF and two videos with English and Italian subtitles.
 
 ### Added
 - Type checking in CI (`mypy`, baseline configuration in `pyproject.toml`).

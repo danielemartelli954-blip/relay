@@ -1,6 +1,7 @@
 """The `relay` command."""
 from __future__ import annotations
 
+import errno
 import functools
 import json
 import os
@@ -17,7 +18,7 @@ from . import __version__, reports, services
 from . import autopilot as pilot
 from . import context as contexts
 from . import why as timetravel
-from .engine import Relay, _nearest_state, _set_up_here, atomic_write, find_root, not_initialized
+from .engine import Relay, _nearest_state, _set_up_here, atomic_write, find_root, foreign, not_initialized
 from .mesh import Mesh, guide
 from .models import Checkpoint, Decision, Event, Fact, Task, clean, decided, local, now
 
@@ -76,6 +77,8 @@ def _no_next(tasks) -> str:
 
 def _ready() -> Relay:
     relay = _relay()
+    if problem := foreign(relay.root):
+        raise ValueError(problem)
     if not relay.initialized():
         raise ValueError(not_initialized(Path.cwd()))
     return relay
@@ -100,10 +103,17 @@ def _report(packet: dict) -> None:
 
 
 @command
-def init(depth: str = typer.Option("standard", help="quick, standard or deep")):
+def init(depth: str = typer.Option("standard", help="quick, standard or deep"),
+         trust: bool = typer.Option(False, "--trust", help="Accept Relay memory that came with this folder.")):
     """Record the project and propose risks and decisions found in it."""
     began = time.perf_counter()
     relay = _relay()
+    if problem := foreign(relay.root):
+        if not trust:
+            raise ValueError(problem)
+        services.trust(relay.root)
+        typer.echo(f"Relay now uses the memory in {relay.root.name}. Read it first: relay resume")
+        return
     parent = _nearest_state(Path.cwd().parent) if not (Path.cwd() / ".relay").exists() else None
     if parent and not _set_up_here(parent):
         parent = None
@@ -230,14 +240,23 @@ def verify(as_json: bool = typer.Option(False, "--json"),
 @command
 def share(summary: str = typer.Option(None, help="What the project is and where it stands."),
           format: str = typer.Option("link", help="link or svg")):
-    """Write .relay/handoff.link."""
+    """Hand the work over: write .relay/handoff.link for the next session, agent or person."""
     relay = _ready()
     relay.update()
     if format == "svg":
         _write(relay.dir / "card.svg", reports.card(relay))
         return
-    if format != "link" or not summary:
-        raise ValueError("use --format svg, or give --summary")
+    if format != "link":
+        raise ValueError("--format must be link or svg")
+    if not summary:
+        saved = _last_save(relay)
+        summary = saved.note if saved else None
+        if saved and len(relay.items("event", Event)) > saved.events:
+            typer.echo(f"relay: work was recorded after the save this summary comes from ({saved.id}). If it no "
+                       'longer says where the project stands, run again with --summary "..."', err=True)
+    if not summary:
+        raise ValueError('say in one line where the project stands: relay share --summary "..." '
+                         '(after a relay save "...", relay share alone uses that line)')
     out, link = reports.write_link(relay, summary)
     services.log(relay, "handoff", f"handoff written: {summary}")
     typer.echo(f"{out}\nabout {link.estimated_context_tokens} tokens (rough estimate)")
@@ -467,10 +486,11 @@ def resume():
     for d in [d for d in relay.items("decision", Decision) if not d.superseded_by][-3:]:
         typer.echo(f"decided: {decided(d)}")
     ready = services.next_task(relay)
-    if ready:
+    step = services.saved_next(relay)
+    if step:
+        typer.echo(f"next (from the last save): {step}")
+    elif ready:
         typer.echo(f"next: {ready.id} {ready.title}")
-    elif saved and saved.next_actions:
-        typer.echo(f"next (from the last save): {saved.next_actions[0]}")
     else:
         typer.echo(_no_next(open_tasks))
 
@@ -514,12 +534,12 @@ def restore(file: str, yes: bool = typer.Option(False, "--yes", help="Replace th
 
 def _codex_skill_path(project: bool) -> Path:
     base = Path.cwd() if project else Path.home()
-    return base / ".agents" / "skills" / "project-relay" / "SKILL.md"
+    return base / ".agents" / "skills" / "relay" / "SKILL.md"
 
 
 def _codex_skill_text() -> str:
     packaged = Path(__file__).with_name("codex_skill.md")
-    source = Path(__file__).resolve().parents[2] / "codex" / "project-relay" / "SKILL.md"
+    source = Path(__file__).resolve().parents[2] / "codex" / "relay" / "SKILL.md"
     return (packaged if packaged.exists() else source).read_text(encoding="utf-8")
 
 
@@ -529,6 +549,10 @@ def codex_skill(write: bool = typer.Option(False, "--write", help="Install it.")
                 force: bool = typer.Option(False, "--force", help="Replace a different version.")):
     """Preview, then install or update, the Codex skill."""
     path, text = _codex_skill_path(project), _codex_skill_text()
+    old = path.parent.parent / "project-relay"
+    if (old / "SKILL.md").is_file():
+        typer.echo(f"note: {old} is this skill under its old name ($project-relay). It is $relay now; "
+                   "delete that folder when you no longer want both.")
     if path.exists() and path.read_text(encoding="utf-8") == text:
         typer.echo(f"already up to date: {path}")
         return
@@ -551,7 +575,7 @@ def dashboard(port: int = typer.Option(8787, min=0, max=65535, help="0 picks a f
     from .dashboard import serve
 
     extra = Path(project).resolve() if project else _root()
-    if (extra / ".relay" / "state.db").exists():
+    if (extra / ".relay" / "state.db").exists() and not foreign(extra):
         extras = [extra]
     elif project:
         raise ValueError(f"not an initialized project: {project} (run relay init there)")
@@ -722,6 +746,9 @@ def main(ctx: typer.Context, version: bool = typer.Option(False, "--version", ca
 def _home() -> None:
     """`relay` alone: where this project stands and what to type next. Reads only; never creates .relay/."""
     relay = _relay()
+    if problem := foreign(relay.root):
+        typer.echo(f"Relay {__version__}. {problem}")
+        return
     if not (relay.dir / "state.db").is_file() or not relay.initialized():
         typer.echo(f"Relay {__version__}. This folder has no Relay state yet.\n\n"
                    "  relay init        start remembering this project\n"
@@ -1191,8 +1218,21 @@ def _group_help() -> None:
 def run() -> None:
     """The `relay` command. On Windows, Click would otherwise expand wildcards itself, so a scope
     such as --scope "docs/**" arrived as a list of files and the command failed."""
+    # Piped output on Windows uses the ANSI code page, where a stored "->" arrow or an emoji cannot be printed.
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        # On Windows always: NUL calls itself a terminal, and a real console is UTF-8 already.
+        if reconfigure and (sys.platform == "win32" or not stream.isatty()):
+            reconfigure(encoding="utf-8", errors="replace")
     _group_help()
-    app(windows_expand_args=False)
+    try:
+        app(windows_expand_args=False)
+    except OSError as error:
+        # The reader went away (`relay doctor | head`). Unix reports EPIPE, Windows EINVAL: not an error to explain.
+        if error.errno not in (errno.EPIPE, errno.EINVAL) or sys.stdout.isatty():
+            raise
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

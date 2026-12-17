@@ -27,7 +27,7 @@ model and never fails the session: errors go to stderr.
 **Not verified.** Codex has hooks of its own, but Relay does not use them yet, because their event
 list and payloads have not been checked against Codex's documentation and a real Codex. What exists:
 
-- The `$project-relay` skill (`relay codex-skill --write`) tells Codex to register with
+- The `$relay` skill (`relay codex-skill --write`) tells Codex to register with
   `relay session start --provider codex`, declare work, claim files and end the session.
 - Without hooks, a Codex session's status is only what it reports. If it stops reporting, Relay shows
   it as `stale`, then `unknown`, never as finished.

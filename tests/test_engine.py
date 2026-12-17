@@ -120,7 +120,8 @@ def test_hook_only_speaks_for_trusted_projects(project, monkeypatch, tmp_path_fa
     monkeypatch.chdir(root)
     monkeypatch.setenv("RELAY_HOME", str(tmp_path_factory.mktemp("home")))
     run = lambda *args: CliRunner().invoke(app, list(args))
-    run("task", "ship it", "--priority", "high")
+    from relay import services
+    services.add_task(relay, "ship it", "high", None, None)
     assert run("hook", "session-start").output == ""
     _trust(relay.root)
     started = run("hook", "session-start").output

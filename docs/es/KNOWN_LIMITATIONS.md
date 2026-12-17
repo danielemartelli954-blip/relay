@@ -51,6 +51,8 @@ La compatibilidad por plataforma y agente está en [SUPPORTED_PLATFORMS.md](SUPP
 
 ## Fuera del núcleo de Relay
 
+- Un `relay save` sin `--next` oculta el paso siguiente anterior, porque el nuevo guardado no tiene ninguno.
+- Si se borra `.relay/state.db`, `relay init` empieza de cero sin mencionar la memoria anterior. Haz copias con `relay backup`.
 - El Companion (mascota de escritorio) es un proyecto aparte. El núcleo de Relay no lo incluye ni lo necesita, y no está cubierto por la auditoría de esta versión.
 
 Ideas detectadas pero no construidas: [FUTURE_IDEAS.md](../FUTURE_IDEAS.md) (en inglés).

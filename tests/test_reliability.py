@@ -156,15 +156,35 @@ def test_doctor_and_version(project):
     assert "not initialized" in run("doctor").output
     Relay(project).init("quick")
     assert "database integrity" in run("doctor").output
-    assert "relay 0.4.0" in run("--version").output
+    assert "relay 0.5.0" in run("--version").output
     assert run("hook", "session-start").exit_code == 0
 
 
 def test_codex_skill_is_previewed_installed_and_not_overwritten(project):
-    target = project / ".agents" / "skills" / "project-relay" / "SKILL.md"
+    target = project / ".agents" / "skills" / "relay" / "SKILL.md"
     assert "would write" in run("codex-skill", "--project").output and not target.exists()
     assert "installed" in run("codex-skill", "--project", "--write").output
     assert target.read_text(encoding="utf-8").startswith("---")
     assert "up to date" in run("codex-skill", "--project").output
     target.write_text("mine")
     assert run("codex-skill", "--project", "--write").exit_code == 1 and target.read_text() == "mine"
+
+
+@pytest.mark.parametrize("path", ["skills/relay/SKILL.md", "codex/relay/SKILL.md"])
+def test_both_agents_get_a_skill_named_relay(path):
+    """Claude Code is called with /relay and Codex with $relay: the name in the frontmatter is what is typed."""
+    text = (Path(__file__).resolve().parents[1] / path).read_text(encoding="utf-8")
+    header = text.split("---")[1]
+    assert "name: relay" in header.splitlines() and "description:" in header
+    assert "$project-relay" not in text
+    assert "older than this skill" in text
+
+
+def test_the_codex_skill_under_its_old_name_is_pointed_out_and_left_alone(project):
+    old = project / ".agents" / "skills" / "project-relay" / "SKILL.md"
+    old.parent.mkdir(parents=True)
+    old.write_text("old skill", encoding="utf-8")
+    result = run("codex-skill", "--project", "--write")
+    assert result.exit_code == 0 and "old name" in result.output
+    assert (project / ".agents" / "skills" / "relay" / "SKILL.md").is_file()
+    assert old.read_text(encoding="utf-8") == "old skill"

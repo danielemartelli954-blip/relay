@@ -10,7 +10,7 @@ from pydantic import AfterValidator, BaseModel, Field
 
 SECRETS = [
     (r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(-----END [A-Z ]*PRIVATE KEY-----|$)", "[private key redacted]"),
-    (r"\b(sk-[\w-]{12,}|gh[pousr]_\w{20,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|xox[abposr]-[\w-]{10,}"
+    (r"\b([sr]k_(?:live|test)_\w{10,}|sk-[\w-]{12,}|gh[pousr]_\w{20,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|xox[abposr]-[\w-]{10,}"
      r"|glpat-[\w-]{20,}|AIza[\w-]{35}|eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,})", "[redacted]"),
     (r"(?i)\b(bearer\s+)[\w.~+/=-]{8,}", r"\1[redacted]"),
     (r"(?i)((?:password|passwd|secret|token|api[_-]?key)[\"']?\s*[:=]\s*[\"']?)[^\s\"',;]{4,}", r"\1[redacted]"),
@@ -147,6 +147,7 @@ class Checkpoint(BaseModel):
     next_task: str | None = None
     open_tasks: int = 0
     events: int = 0  # how many events existed: the next checkpoint counts changes from here
+    closed_tasks: list[str] | None = None  # closed when it was saved; None in checkpoints from before 0.5.0
     changed: list[str] = Field(default_factory=list)
     # Added in 0.4.0; older checkpoints simply lack them.
     name: Text | None = None
