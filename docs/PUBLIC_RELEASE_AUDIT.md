@@ -35,7 +35,8 @@ The hardening specification was run again against `main` at ade2cb1.
   until the fix is pushed.
 - Type checking was the one requested CI job missing: added, with a baseline configuration (five noisy error codes off).
 - Local, Windows 11, Python 3.13: ruff clean, mypy clean, **137 passed, 4 skipped**; wheel and sdist pass
-  `twine check --strict`; the nine onboarding steps of the specification work from a clean install of the wheel; memory
+  `twine check --strict`; the onboarding steps of the specification were run from a clean install of the wheel (connecting
+  an agent only as the `relay agents-md` preview, no agent session in this pass); memory
   written by 0.3.0 (commit 1cb7404) reads correctly with the current code.
 - Measured on that wheel (init once, the rest median of 5): 200 files: init 1.5 s, update 0.58 s, state 44 KB;
   3,000 files: init 12.8 s, update 1.17 s, state 372 KB; start-up 0.48 s, prompt hook 0.49 s.

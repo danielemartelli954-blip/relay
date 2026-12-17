@@ -16,7 +16,7 @@
 - Secrets: kubeconfig, `.kube/config`, `.docker/config.json`, `.aws/config`, `.ssh/config` and cloud service-account key files are never read; bearer tokens, JWTs, Slack and GitLab tokens, Google API keys, private-key blocks and `*_PASS=`-style assignments are masked.
 
 ### Changed (simplification and reliability)
-- Every command works from a subfolder of a project: Relay uses the nearest parent with `.relay/state.db` (stopping at a Git root or the home folder) and reads file arguments relative to where you are. `relay init` inside an existing project is refused unless the folder is a separate Git repository.
+- Every command works from a subfolder of a project: Relay uses the nearest parent with `.relay/state.db`, if that project was set up on this computer (stopping at a Git root or the home folder), and reads file arguments relative to where you are. `relay init` inside an existing project is refused unless the folder is a separate Git repository.
 - `relay` with no command leads with resume, save and share; plurals and "next" read correctly ("no open tasks" is not "every task is blocked").
 - `relay init` ends with what to do next instead of only a time.
 - `relay resume` shows the last save: its note, next steps and reported tests. Before, the note and `--next` steps of a checkpoint were stored but not shown when resuming.

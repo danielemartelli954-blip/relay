@@ -17,7 +17,7 @@ from . import __version__, reports, services
 from . import autopilot as pilot
 from . import context as contexts
 from . import why as timetravel
-from .engine import Relay, atomic_write, find_root, not_initialized
+from .engine import Relay, _nearest_state, _set_up_here, atomic_write, find_root, not_initialized
 from .mesh import Mesh, guide
 from .models import Checkpoint, Decision, Event, Fact, Task, clean, decided, local, now
 
@@ -104,7 +104,9 @@ def init(depth: str = typer.Option("standard", help="quick, standard or deep")):
     """Record the project and propose risks and decisions found in it."""
     began = time.perf_counter()
     relay = _relay()
-    parent = find_root(Path.cwd().parent) if not (Path.cwd() / ".relay").exists() else None
+    parent = _nearest_state(Path.cwd().parent) if not (Path.cwd() / ".relay").exists() else None
+    if parent and not _set_up_here(parent):
+        parent = None
     if parent and not (Path.cwd() / ".git").exists():
         raise ValueError(f"{parent} is already a Relay project and this folder is inside it: run relay commands from "
                          "here and they use that project. (A separate git repository inside it can have its own.)")
@@ -938,7 +940,7 @@ def hook(event: str):
             except ValueError:
                 data = {}
         relay = _relay()
-        if str(relay.root) not in services.trusted() or not relay.initialized():
+        if not _set_up_here(relay.root) or not relay.initialized():
             return
         if event == "session-start":
             brief(level="tiny")

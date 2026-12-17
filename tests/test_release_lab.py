@@ -497,6 +497,11 @@ def test_a_memory_in_a_parent_folder_that_this_machine_never_set_up_is_ignored(h
     before = {p.name: p.read_bytes() for p in (shared / ".relay").iterdir() if p.is_file()}
 
     monkeypatch.setenv("RELAY_HOME", str(home / "me"))
+    fresh = build(shared / "fresh", {"app.py": "Y = 2\n"}, use_git=False)
+    monkeypatch.chdir(fresh)
+    run("init")  # the very first command here: a planted parent must not stop me from having my own memory
+    assert (fresh / ".relay" / "state.db").is_file()
+
     monkeypatch.chdir(victim)
     for args in (["resume"], ["brief"], ["save", "my private note"], ["share", "--summary", "x"], ["task", "mine"],
                  ["search", "PLANTED"], ["sessions"], ["session", "start", "--provider", "test"]):
