@@ -551,10 +551,10 @@ def test_resume_recommends_the_next_step_that_was_saved(home, monkeypatch):
     monkeypatch.chdir(root)
     run("init")
     run("task", "write tests")
-    assert "next: t1 write tests" in run("resume")
+    assert "next (first open task): t1 write tests" in run("resume")
     run("save", "rounding added", "--next", "test negative prices")
     out = run("resume")
-    assert "next (from the last save): test negative prices" in out and "next: t1" not in out
+    assert "next (from the last save): test negative prices" in out and "first open task" not in out
     assert "open t1 [medium] write tests" in out
     from relay.dashboard.api import Dashboard, project_id
     shown = Dashboard(extra=[root]).summary(project_id(str(root.resolve())), str(root.resolve()))

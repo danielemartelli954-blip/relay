@@ -14,15 +14,15 @@ relay dashboard --project <cartella>  # mostra anche un progetto inizializzato
 
 Si ferma con Ctrl+C. Elenca i progetti inizializzati su questo computer (`relay init`).
 
-La barra laterale mostra prima le pagine di tutti i giorni (Overview, Inbox, Projects, Activity, Handoffs, Memory), poi Project intelligence (Tasks, Decisions, Lessons, Knowledge graph), Continuity (Context Inspector, Sessions, Replay), Advanced (Mesh, Insights; chiuso finché non lo apri) e Help and system (Guide, System).
+La barra laterale mostra prima le pagine di tutti i giorni (Where things stand, Tasks, Hand over, Memory), poi All projects (Projects, Needs attention), More (Activity, Decisions, Lessons and saves, What the agent reads, Live sessions, Replay, Knowledge graph, Mesh, Insights; chiuso finché non lo apri) e Help (Guide, System). La prima pagina si apre con il prossimo passo, l'ultimo salvataggio e un breve "How Relay works" che puoi nascondere.
 
 ## Pagine
 | Pagina | Cosa fa |
 |---|---|
-| Inbox | Fatti la cui fonte è cambiata o sparita, decisioni il cui codice è cambiato, task bloccati, task chiusi senza verifica, progetti di cui gli hook non si fidano; ognuno con il motivo. Anche fatti non verificati (dedotti), conflitti (un task che aspetta un task abbandonato, una decisione sostituita da un id mancante, due decisioni attuali con lo stesso titolo), aggiornamenti dell'autopilot falliti, handoff ricevuti non ancora importati e documentazione non allineata dopo "Scan docs for drift". Confirm, Review, Resolve, Open project, Dismiss (nascosto solo finché vale lo stesso motivo, mai eliminato; "Show dismissed" lo ripristina) |
+| Needs attention | Fatti la cui fonte è cambiata o sparita, decisioni il cui codice è cambiato, task bloccati, task chiusi senza verifica, progetti di cui gli hook non si fidano; ognuno con il motivo. Anche fatti non verificati (dedotti), conflitti (un task che aspetta un task abbandonato, una decisione sostituita da un id mancante, due decisioni attuali con lo stesso titolo), aggiornamenti dell'autopilot falliti, handoff ricevuti non ancora importati e documentazione non allineata dopo "Scan docs for drift". Confirm, Review, Resolve, Open project, Dismiss (nascosto solo finché vale lo stesso motivo, mai eliminato; "Show dismissed" lo ripristina) |
 | Knowledge graph | Fatti, decisioni attuali, task aperti e tentativi collegati ai file a cui puntano; clicca o premi Invio su un nodo per vederne i collegamenti (elencati anche come testo) |
 | Replay | Scorri gli eventi registrati da Relay dal più vecchio, o riproducili, con i conteggi progressivi. Ripercorre il registro, non il codice |
-| Overview | Prima ciò che richiede la tua attenzione (fatti superati, codice di decisioni cambiato, task bloccati o non testati, handoff ricevuti), poi task aperti, fatti da ricontrollare e aggiornamenti dei file; il grafico degli eventi (24h, 7g, 30g), i progetti e le attività recenti. Il numero di progetti e l'autopilot compaiono solo quando dicono qualcosa |
+| Where things stand | Prima ciò che richiede la tua attenzione (fatti superati, codice di decisioni cambiato, task bloccati o non testati, handoff ricevuti), poi task aperti, fatti da ricontrollare e aggiornamenti dei file; il grafico degli eventi (24h, 7g, 30g), i progetti e le attività recenti. Il numero di progetti e l'autopilot compaiono solo quando dicono qualcosa |
 | Projects | Filtra, ordina, fissa, griglia o elenco. Ogni progetto ha delle schede: panoramica (verify e drift, update), architettura (cartelle, simboli, impatto), attività, memoria, task, decisioni, handoff, configurazione (sola lettura) |
 | Memory | Fatti, decisioni e task con la loro provenienza; conferma, modifica (la fonte resta, la vecchia formulazione va in Activity) o ritira i fatti; aggiungi fatti, decisioni, task; chiudi, blocca, abbandona task |
 | Tasks | I task di tutti i progetti: aperti, bloccati, fatti senza verifica, chiusi; chiudi, blocca, abbandona, aggiungi |
@@ -34,24 +34,24 @@ La barra laterale mostra prima le pagine di tutti i giorni (Overview, Inbox, Pro
 | Activity | Filtra per testo, progetto, categoria e date. È la storia degli eventi di Relay, non quella di Git |
 | Guide | Ogni parte della skill di Relay in ordine: installazione, collegamento dell'agente, init, ripresa, salvataggio, handoff, presa in carico, preflight, domande sul codice, più sessioni, recupero, prove e regole. Ogni passo dice cosa dire all'agente, i comandi che esegue (con pulsanti Copy), cosa vedrai e dove guardare nella dashboard. I progressi del progetto corrente vengono dai suoi dati salvati; la pagina non esegue comandi e funziona anche senza progetti |
 | Sessions | Le sessioni del progetto corrente da `.relay/coord.db`: fornitore, compito, branch, worktree, ambito dichiarato, claim, stato con la sua fonte (stale o unknown quando tacciono), conflitti con prove e suggerimento, e il registro della coordinazione. Rilascia un claim (registrato come forzatura), segna un conflitto come gestito, segna una sessione come terminata (registrato come fatto da una persona) |
-| Handoffs | Crea, esamina, scarica; controlla un `handoff.link` incollato o scelto rispetto al progetto; conservalo in `.relay/received/`; importa i suoi task aperti e le decisioni dopo un'anteprima (i fatti non vengono mai importati: erano stati verificati sulla copia di chi li ha inviati); storico |
-| Context Inspector | Il testo esatto di `relay brief`, cosa è stato escluso e perché, fissa/escludi (cambiano `relay brief`), budget di token (stima; influisce solo su questa anteprima e su `relay context --budget`, non su `relay brief` né sugli hook), differenze rispetto all'ultimo riassunto fornito |
+| Hand over | Crea, esamina, scarica; controlla un `handoff.link` incollato o scelto rispetto al progetto; conservalo in `.relay/received/`; importa i suoi task aperti e le decisioni dopo un'anteprima (i fatti non vengono mai importati: erano stati verificati sulla copia di chi li ha inviati); storico |
+| What the agent reads | Il testo esatto di `relay brief`, cosa è stato escluso e perché, fissa/escludi (cambiano `relay brief`), budget di token (stima; influisce solo su questa anteprima e su `relay context --budget`, non su `relay brief` né sugli hook), differenze rispetto all'ultimo riassunto fornito |
 
 Ctrl+K cerca fatti, decisioni, task, eventi e simboli. Tema: di sistema, chiaro o scuro.
 
 Un link può scegliere il progetto: `#/lessons?project=<id>`; `?theme=dark` forza un tema.
 
-![Overview](../../assets/screenshots/dashboard-overview-dark.png)
-![Inbox](../../assets/screenshots/dashboard-inbox-dark.png)
+![Where things stand](../../assets/screenshots/dashboard-overview-dark.png)
+![Needs attention](../../assets/screenshots/dashboard-inbox-dark.png)
 ![Lessons e preflight](../../assets/screenshots/dashboard-lessons-light.png)
 ![Insights](../../assets/screenshots/dashboard-insights-dark.png)
 ![Mesh](../../assets/screenshots/dashboard-mesh-dark.png)
 ![Knowledge graph](../../assets/screenshots/dashboard-knowledge-dark.png)
 ![Replay](../../assets/screenshots/dashboard-replay-light.png)
-![Handoffs](../../assets/screenshots/dashboard-handoffs-dark.png)
+![Hand over](../../assets/screenshots/dashboard-handoffs-dark.png)
 ![System](../../assets/screenshots/dashboard-system-light.png)
 ![Memory](../../assets/screenshots/dashboard-memory-dark.png)
-![Context Inspector](../../assets/screenshots/dashboard-context-light.png)
+![What the agent reads](../../assets/screenshots/dashboard-context-light.png)
 
 Le schermate sono state prese da progetti locali reali creati apposta (il negozio dimostrativo, una copia del sorgente di Relay e un mesh di due progetti), riempiti con veri comandi `relay`.
 

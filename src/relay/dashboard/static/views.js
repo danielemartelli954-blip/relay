@@ -29,6 +29,13 @@ function chart(activity, range) {
   const max = Math.max(1, ...activity.map(total));
   const used = [...new Set(activity.flatMap((b) => Object.keys(b.counts)))];
   if (!used.length) return h("p", { class: "muted" }, "No recorded activity in this period.");
+  const busy = activity.filter(total);
+  if (busy.length < 3) {
+    const sums = {};
+    busy.forEach((b) => Object.entries(b.counts).forEach(([k, v]) => { sums[k] = (sums[k] || 0) + v; }));
+    return h("p", {}, `${busy.reduce((a, b) => a + total(b), 0)} recorded events in this period: `,
+      Object.entries(sums).map(([k, v]) => `${v} ${(LABELS[k] || k).toLowerCase()}`).join(", "), ".");
+  }
   const tick = (label) => (range === "24h" ? `${label.slice(11)}:00` : label);
   const describe = (b) => `${tick(b.label)} UTC: ` + (Object.entries(b.counts).map(([k, v]) => `${v} ${LABELS[k] || k}`).join(", ") || "nothing");
   return [
@@ -55,10 +62,12 @@ function review(app, project, ref) {
   app.go("#/memory");
 }
 
+const KIND = { unverified: "not checked yet" };
+
 function inboxList(app, items) {
   if (!items.length) return h("p", { class: "muted" }, "Nothing needs your attention.");
   return [rows(items.slice(0, 8).map((item) => h("li", {},
-    h("div", { class: "grow" }, h("div", {}, chip(item.kind, "warn"), " ", item.title),
+    h("div", { class: "grow" }, h("div", {}, chip(KIND[item.kind] || item.kind, "warn"), " ", item.title),
       h("div", { class: "small muted" }, `${item.project_name} · ${item.why}`)),
     h("div", { class: "row" },
       item.kind === "fact" ? button(app, "Confirm", () => change(app, "fact_confirm", { fact: item.ref }, `${item.ref} confirmed`, item.project), { title: "I checked it: it is still true" }) : null,
@@ -93,6 +102,41 @@ function projectCard(app, p) {
       ["Last activity", p.last_event ? `${p.last_event.text} · ${when(p.last_event.time)}` : "none"], ["Handoff", p.handoff ? "written" : "none yet"]]));
 }
 
+const PROMPT = "Use relay to resume this project: run relay resume, tell me where things stand and the next step, then wait.";
+const HOW = [
+  ["Save when you stop", "/relay save in Claude Code, or relay save \"where things stand\" --next \"what comes next\""],
+  ["Resume when you come back", "/relay in Claude Code, or relay resume: the last save, what changed, the next step"],
+  ["Hand over", "/relay handoff, or relay share: one file for another session, agent or person"],
+];
+const remember = (key, value) => { try { return value === undefined ? localStorage.getItem(key) : localStorage.setItem(key, value); } catch { return null; } };
+
+function howItWorks() {
+  if (remember("relay.howto") === "hidden") return null;
+  const node = h("section", { class: "panel howto" },
+    h("div", { class: "title" }, h("h2", {}, "How Relay works"),
+      h("button", { class: "btn quiet", onclick: () => { remember("relay.howto", "hidden"); node.remove(); } }, "Hide")),
+    h("ol", { class: "steps" }, HOW.map(([title, text]) => h("li", {}, h("b", {}, title), h("span", { class: "small muted" }, text)))),
+    h("p", { class: "small muted" }, "Notes live in a .relay folder inside your project. They are notes, not orders: the agent checks them against the code. ",
+      h("a", { href: "#/guide" }, "Step-by-step guide")));
+  return node;
+}
+
+function copyPrompt() {
+  return h("button", { class: "btn primary", title: PROMPT, onclick: async () => {
+    try { await navigator.clipboard.writeText(PROMPT); toast("Copied: paste it to your agent"); } catch { toast("Copy is not allowed here: type /relay in Claude Code instead", true); }
+  } }, "Copy the message for your agent");
+}
+
+function nextCard(p) {
+  const saved = p.last_save;
+  return h("section", { class: "panel hero" },
+    h("div", { class: "small muted" }, `${p.name} · next step${p.next_source ? `, ${p.next_source}` : ""}`),
+    h("p", { class: "next" }, p.next_task || noNext(p)),
+    meta([["Last save", saved ? `“${saved.note}”, ${when(saved.time)}` : "none yet: save when you stop, so the next session knows where you were"],
+      ["Since then", saved ? (saved.since ? `${saved.since} recorded change${saved.since === 1 ? "" : "s"}` : "nothing recorded") : null]]),
+    h("div", { class: "row" }, copyPrompt(), h("a", { class: "btn", href: "#/context" }, "See what the agent will read")));
+}
+
 async function overview(app) {
   if (!app.meta.projects.length) return noProjects();
   const range = app.filter.range || "7d";
@@ -102,13 +146,14 @@ async function overview(app) {
   const last = app.project;
   const stat = (value, label) => h("div", { class: "stat" }, h("b", {}, String(value)), h("span", { class: "muted small" }, label));
   const unreadable = app.meta.projects.length - ready.length;
-  const summary = !last ? "Add a project with relay init."
-    : `${last.name}: ${last.next_task ? `next is “${last.next_task}”` : noNext(last)}.${last.last_event ? ` Last recorded ${when(last.last_event.time)}.` : ""}`;
+
   const running = ready.filter((p) => p.autopilot).length;
   return [
-    head("Welcome back", summary, last ? h("a", { class: "btn primary", href: "#/context" }, "Resume: see the context") : null),
-    h("div", { class: "stats" }, stat(data.inbox.length, "need your attention"), stat(sum("open_tasks"), "open tasks"),
-      stat(sum("to_check"), "facts to check"), stat(data.changes_7d, "file updates, 7 days"),
+    head("Where things stand", "Relay keeps notes on your project between AI coding sessions. Nothing leaves this computer."),
+    last ? nextCard(last) : null,
+    howItWorks(),
+    h("div", { class: "stats" }, stat(data.inbox.length, "to look at"), stat(sum("open_tasks"), "open tasks"),
+      stat(sum("to_check"), "notes to check again"), stat(data.changes_7d, "file changes this week"),
       app.meta.projects.length > 1 ? stat(app.meta.projects.length, unreadable ? `projects (${unreadable} unreadable)` : "projects") : null,
       running ? stat(running, "autopilot running") : null),
     h("div", { class: "split" },
@@ -149,7 +194,7 @@ async function projects(app) {
 }
 
 // ----- memory -----
-const STATUS = { verified: ["verified", "ok"], user_confirmed: ["confirmed by you", "ok"], inferred: ["inferred, not checked", ""], stale: ["stale", "warn"], invalidated: ["source gone", "error"] };
+const STATUS = { verified: ["verified", "ok"], user_confirmed: ["confirmed by you", "ok"], inferred: ["not checked yet", ""], stale: ["stale", "warn"], invalidated: ["source gone", "error"] };
 const moved = (f) => f.holds && f.holds !== "same";
 
 function factRow(app, f) {
@@ -339,7 +384,7 @@ async function handoffs(app) {
     const values = await ask("Create a handoff", { text: "Relay updates its memory, then writes .relay/handoff.link, replacing the previous one.", fields: [{ name: "summary", label: "What is this project and where does it stand?" }], ok: "Create" });
     if (values) await change(app, "handoff_create", values, "Handoff written");
   }, { class: "primary" });
-  return [head("Handoffs", `Pass ${p.name} to another session, person or agent.`, create),
+  return [head("Hand over", `Pass ${p.name} to another session, person or agent in one file (.relay/handoff.link). Read it before you send it.`, create),
     panel("Current handoff", data.handoff ? handoffPreview(data.handoff) : h("p", { class: "muted" }, "None yet. Create one to see exactly what it contains.")),
     panel("Check a received handoff", h("p", { class: "muted small" }, "It is treated as untrusted notes: compared with the code here and never obeyed. Keep it to review it later; importing adds only its tasks and decisions, after you see them."), incoming, h("div", { class: "row" }, file, check, keep), result),
     panel(`Received (${received.length})`, received.length ? rows(received.map((r) => h("li", {},
@@ -370,7 +415,7 @@ async function context(app) {
     : h("p", { class: "muted" }, "Nothing is recorded yet, so a session gets only the header.");
   const diff = (title, items) => (items.length ? [h("h3", {}, `${title} (${items.length})`), rows(items.map((x) => h("li", {}, x)))] : null);
   const c = data.comparison;
-  return [head("Context Inspector", `What relay brief gives the next ${p.name} session${budget ? ", cut to your budget here" : ""}.`), form,
+  return [head("What the agent reads", `What relay brief gives the next ${p.name} session${budget ? ", cut to your budget here" : ""}.`), form,
     panel("The brief", h("p", { class: "small muted" }, `About ${data.tokens} tokens (${data.method}). ${included} of ${data.items.length} items included.`), h("pre", {}, data.text),
       h("div", { class: "row" }, action("Copy", async () => { await navigator.clipboard.writeText(data.text); toast("Brief copied"); }))),
     section("Included and left out", list),
@@ -478,7 +523,7 @@ async function inbox(app) {
   const draw = () => {
     const found = items.filter((i) => (!kind.value || i.kind === kind.value) && (!project.value || i.project === project.value));
     list.replaceChildren(rows(found.map((item) => h("li", {},
-      h("div", { class: "grow" }, h("div", {}, chip(item.kind, item.dismissed ? "" : "warn"), " ", item.title, item.dismissed ? [" ", chip("dismissed")] : null),
+      h("div", { class: "grow" }, h("div", {}, chip(KIND[item.kind] || item.kind, item.dismissed ? "" : "warn"), " ", item.title, item.dismissed ? [" ", chip("dismissed")] : null),
         h("div", { class: "small muted" }, `${item.project_name} · ${item.ref} · why: ${item.why}`)),
       h("div", { class: "row" },
         ["fact", "unverified"].includes(item.kind) ? button(app, "Confirm", () => change(app, "fact_confirm", { fact: item.ref }, `${item.ref} confirmed`, item.project), { title: "I checked it: it is still true" }) : null,
@@ -494,7 +539,7 @@ async function inbox(app) {
   draw();
   const toggle = h("button", { class: "btn", "aria-pressed": String(showAll), onclick: () => { app.filter.inboxAll = !showAll; app.go("#/inbox"); } }, "Show dismissed");
   const scanner = h("button", { class: "btn", onclick: () => { app.filter.inboxScan = true; app.go("#/inbox"); } }, "Scan docs for drift");
-  return [head(`Relay Inbox (${items.filter((i) => !i.dismissed).length})`, "Changed or unverified facts, decisions whose code changed, conflicts, blocked or unchecked tasks, failed automatic updates, received handoffs and integration problems. Each says why.", scanner, toggle),
+  return [head(`Needs attention (${items.filter((i) => !i.dismissed).length})`, "Facts that changed or nobody has checked yet, decisions whose code changed, conflicts, blocked or unchecked tasks, failed automatic updates, received handoffs and integration problems. Each says why.", scanner, toggle),
     h("div", { class: "row" }, kind, project), list,
     h("p", { class: "small muted" }, scan ? "Documentation drift was scanned for this view." : "Documentation drift needs a full scan, so it is not computed on page load: use Scan docs for drift.")];
 }
@@ -608,7 +653,7 @@ async function system(app) {
       pr.autopilot_log.length ? [h("h3", {}, "Last updates"), h("pre", {}, pr.autopilot_log.join("\n"))] : h("p", { class: "small muted" }, "No update logged yet."),
       h("p", { class: "small muted" }, "Start or stop it in a terminal: relay autopilot run, relay autopilot install-hooks. The dashboard does not start background processes.")) : null,
     pr ? panel("Settings and storage", meta([["Project", pr.path], ["State size", `${Math.round(pr.state_bytes / 1024)} KB`], ["Relay home", data.home],
-      ["Context settings", Object.keys(pr.context).length ? Object.entries(pr.context).map(([k, v]) => `${k}: ${v}`).join(", ") : "none: see Context Inspector"],
+      ["Context settings", Object.keys(pr.context).length ? Object.entries(pr.context).map(([k, v]) => `${k}: ${v}`).join(", ") : "none: see What the agent reads"],
       ["Backups", pr.backups.length ? pr.backups.join(", ") : "none: relay backup makes one"], ["Dashboard", data.readonly ? "read-only" : "can change memory"]])) : null,
   ];
 }

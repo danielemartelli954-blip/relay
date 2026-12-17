@@ -112,7 +112,7 @@ def test_task_lifecycle_and_superseded_decisions(project):
     assert "blocked: waiting for a key" in out and "next: every open task is blocked or waiting" in out
     assert "unverified" in run("done", "t1").output
     assert run("done", "t1").exit_code == 1
-    assert "next: t2 second" in run("resume").output
+    assert "next (first open task): t2 second" in run("resume").output
     assert "done but never tested: t1" in run("verify").output
     run("drop", "t2")
     run("decision", "Use lists", "--reason", "simple", "--at", "a.py:2")

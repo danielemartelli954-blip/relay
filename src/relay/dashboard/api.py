@@ -76,7 +76,8 @@ class Dashboard:
             tasks = relay.items("task", Task)
             facts = relay.items("fact", Fact)
             events = relay.items("event", Event)
-            upcoming = services.next_task(relay)
+            step = services.next_step(relay)
+            saves = [c for c in relay.items("checkpoint", Checkpoint) if c.trigger in ("manual", "milestone")]
             with relay._db(write=False) as db:
                 names = [row[0] for row in db.execute("SELECT path FROM files")]
             count: dict[str, int] = {}
@@ -94,7 +95,10 @@ class Dashboard:
                     "facts": sum(not f.retired for f in facts),
                     "to_check": sum(f.status in services.DOUBT and not f.retired for f in facts),
                     "decisions": sum(not d.superseded_by for d in relay.items("decision", Decision)),
-                    "next_task": services.saved_next(relay) or (upcoming.title if upcoming else None),
+                    "next_task": step[0] if step else None,
+                    "next_source": step[1] if step else None,
+                    "last_save": {"note": saves[-1].note, "time": saves[-1].timestamp.isoformat(),
+                                  "since": max(0, len(events) - saves[-1].events)} if saves else None,
                     "handoff": (relay.dir / "handoff.link").is_file(),
                     "autopilot": autopilot.status(relay)["running"]}
         except (ValueError, OSError, sqlite3.Error) as error:
@@ -158,7 +162,7 @@ class Dashboard:
                 elif f.source and relay._holds(f.source) != "same" and not relay._moved(f.source.model_copy()):
                     add("fact", f.id, f.statement, f"{f.source.file} changed since this was last checked")
                 elif f.status == "inferred":
-                    add("unverified", f.id, f.statement, "noted by Relay or an agent, never confirmed by a person")
+                    add("unverified", f.id, f.statement, "written by Relay or an agent; nobody has checked it against the code yet")
             for d in relay.items("decision", Decision):
                 if not d.superseded_by and any(
                         relay._holds(r) != "same" and not relay._moved(r.model_copy()) for r in d.evidence):

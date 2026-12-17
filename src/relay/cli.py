@@ -23,7 +23,10 @@ from .mesh import Mesh, guide
 from .models import Checkpoint, Decision, Event, Fact, Task, clean, decided, local, now
 
 app = typer.Typer(add_completion=False,
-                  help="Keep a project's context between sessions, agents and people.")
+                  help="Keep a project's context between AI coding sessions, agents and people.\n\n"
+                       "Start here: relay init once in a project. Then relay save \"...\" when you stop, relay resume when "
+                       "you come back, relay share to hand the work over. In Claude Code: /relay, /relay save, "
+                       "/relay handoff. Every other command below is optional.")
 
 
 def _root() -> Path:
@@ -485,12 +488,8 @@ def resume():
         typer.echo(f"open {t.id} [{t.priority}] {t.title}{files}{note}")
     for d in [d for d in relay.items("decision", Decision) if not d.superseded_by][-3:]:
         typer.echo(f"decided: {decided(d)}")
-    ready = services.next_task(relay)
-    step = services.saved_next(relay)
-    if step:
-        typer.echo(f"next (from the last save): {step}")
-    elif ready:
-        typer.echo(f"next: {ready.id} {ready.title}")
+    if found := services.next_step(relay):
+        typer.echo(f"next ({found[1]}): {found[0]}")
     else:
         typer.echo(_no_next(open_tasks))
 
@@ -756,16 +755,16 @@ def _home() -> None:
                    "  relay --help      every command")
         return
     tasks = services.open_tasks(relay)
-    upcoming = services.next_task(relay)
+    upcoming = services.next_step(relay)
     facts = [f for f in relay.items("fact", Fact) if not f.retired]
     doubt = [f for f in facts if f.status in services.DOUBT]
     blocked = [t for t in tasks if t.state == "blocked"]
     points = relay.items("checkpoint", Checkpoint)
     typer.echo(f"{relay.root.name}: {_n(len(tasks), 'open task')}" + (f" ({len(blocked)} blocked)" if blocked else "")
                + f", {_n(len(facts), 'fact')}" + (f" ({len(doubt)} to check)" if doubt else ""))
-    typer.echo(f"next: {upcoming.id} {upcoming.title}" if upcoming else _no_next(tasks))
+    typer.echo(f"next ({upcoming[1]}): {upcoming[0]}" if upcoming else _no_next(tasks))
     if points:
-        typer.echo(f"last checkpoint: {local(points[-1].timestamp):%Y-%m-%d %H:%M} {points[-1].note}")
+        typer.echo(f"last save: {local(points[-1].timestamp):%Y-%m-%d %H:%M} {points[-1].note}")
     typer.echo("\n  relay resume           pick up where the last session stopped\n"
                '  relay save "..."       save where things stand, for the next session\n'
                '  relay share --summary  write a handoff for another agent or person\n'
@@ -944,7 +943,7 @@ def save(note: str = typer.Argument("", help="Where things stand, in one line"),
     previous = relay.items("checkpoint", Checkpoint)
     if (previous and previous[-1].note == clean(note) and not next_action and not test
             and len(relay.items("event", Event)) <= previous[-1].events):
-        typer.echo(f"already saved as {previous[-1].id}, and nothing changed since: no new checkpoint")
+        typer.echo(f"already saved as {previous[-1].id}, and nothing changed since: nothing new to save")
         return
     found = services.checkpoint(relay, note, next_actions=next_action or [], tests=test or [],
                                 session_id=session or os.environ.get("RELAY_SESSION"), trigger="manual")

@@ -63,6 +63,16 @@ def next_task(relay: Relay) -> Task | None:
     return next((t for t in open_tasks(relay) if not t.blocker and all(a in closed for a in t.after)), None)
 
 
+def next_step(relay: Relay) -> tuple[str, str] | None:
+    """The one next step every view shows, and where it comes from: the step written at the last save, else the
+    first open task that can start."""
+    if step := saved_next(relay):
+        return step, "from the last save"
+    if task := next_task(relay):
+        return f"{task.id} {task.title}", "first open task"
+    return None
+
+
 def _add(relay: Relay, kind: str, prefix: str, build):
     with relay._db() as db:
         item = build(relay._next_id(db, kind, prefix))

@@ -2,15 +2,16 @@
 import { api, h, icon, toast, empty } from "./ui.js";
 import { VIEWS } from "./views.js";
 
-// Everyday pages first; the rest grouped, with Advanced folded away until opened.
+// The three everyday actions first (resume, tasks, hand over) and the memory they rest on. Every other page is
+// still here, under More, with a name that says what it shows.
 const NAV = [
-  [null, [["overview", "Overview"], ["inbox", "Inbox"], ["projects", "Projects"], ["timeline", "Activity"], ["handoffs", "Handoffs"], ["memory", "Memory"]]],
-  ["Project intelligence", [["tasks", "Tasks"], ["decisions", "Decisions"], ["lessons", "Lessons"], ["knowledge", "Knowledge graph"]]],
-  ["Continuity", [["context", "Context Inspector"], ["sessions", "Sessions"], ["replay", "Replay"]]],
-  ["Advanced", [["mesh", "Mesh"], ["insights", "Insights"]]],
-  ["Help and system", [["guide", "Guide"], ["system", "System"]]],
+  [null, [["overview", "Where things stand"], ["tasks", "Tasks"], ["handoffs", "Hand over"], ["memory", "Memory"]]],
+  ["All projects", [["projects", "Projects"], ["inbox", "Needs attention"]]],
+  ["More", [["timeline", "Activity"], ["decisions", "Decisions"], ["lessons", "Lessons and saves"], ["context", "What the agent reads"],
+    ["sessions", "Live sessions"], ["replay", "Replay"], ["knowledge", "Knowledge graph"], ["mesh", "Mesh"], ["insights", "Insights"]]],
+  ["Help", [["guide", "Guide"], ["system", "System"]]],
 ];
-const FOLDED = new Set(["Advanced"]);
+const FOLDED = new Set(["More"]);
 
 const store = (key, value) => {
   try {
@@ -69,7 +70,8 @@ function shell() {
       const open = items.some(([id]) => id === current);
       return h("details", { class: "fold", open: open || null }, h("summary", { class: "group" }, group), links);
     })),
-    h("div", { class: "foot small muted" }, `Relay ${app.meta?.version || ""} · local only`, app.meta?.readonly ? " · read-only" : ""),
+    h("div", { class: "foot small muted", title: app.meta?.readonly ? "Started with relay dashboard --readonly: pages show everything, buttons that change memory are hidden." : "Runs on this computer only (127.0.0.1)." },
+      `Relay ${app.meta?.version || ""} · this computer only`, app.meta?.readonly ? " · view only (--readonly)" : ""),
   );
 
   const ready = (app.meta?.projects || []).filter((p) => p.state === "ok");

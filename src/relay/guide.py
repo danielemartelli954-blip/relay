@@ -48,7 +48,7 @@ STEPS = [
         "say": ["/relay", "let's pick up", "riprendiamo", "what do I do now?"],
         "run": ["relay resume", "relay brief", "relay lessons \"<words>\""],
         "see": "Where work stopped, the next task, facts to check again, and what was already tried.",
-        "links": [["context", "Context Inspector: the exact next brief"]],
+        "links": [["context", "What the agent reads: the exact next brief"]],
         "check": "briefed",
     },
     {
@@ -71,7 +71,7 @@ STEPS = [
         "say": ["/relay handoff", "prepare a handoff"],
         "run": ["relay share --summary \"<what the project is and where it stands>\"", "relay check"],
         "see": "The path of .relay/handoff.link. relay check reports anything in it that no longer matches the code.",
-        "links": [["handoffs", "Handoffs: create, check, receive"]],
+        "links": [["handoffs", "Hand over: create, check, receive"]],
         "check": "handoff",
     },
     {
@@ -80,7 +80,7 @@ STEPS = [
         "say": ["pick up from the handoff"],
         "run": ["relay brief", "relay confirm <fact id>   # only after reading the source and finding it still true"],
         "see": "Facts marked CHECK AGAIN changed at their source since they were recorded; read the code before relying on them.",
-        "links": [["inbox", "Inbox: what needs a person"]],
+        "links": [["inbox", "Needs attention: what needs a person"]],
         "check": "confirmed",
     },
     {

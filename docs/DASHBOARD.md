@@ -12,15 +12,15 @@ relay dashboard --project <folder>  # also show an initialized project
 
 Stop it with Ctrl+C. It lists the projects initialized on this computer (`relay init`).
 
-The sidebar lists the everyday pages first (Overview, Inbox, Projects, Activity, Handoffs, Memory), then Project intelligence (Tasks, Decisions, Lessons, Knowledge graph), Continuity (Context Inspector, Sessions, Replay), Advanced (Mesh, Insights; folded until opened) and Help and system (Guide, System).
+The sidebar shows the everyday pages first (Where things stand, Tasks, Hand over, Memory), then All projects (Projects, Needs attention), More (Activity, Decisions, Lessons and saves, What the agent reads, Live sessions, Replay, Knowledge graph, Mesh, Insights; folded until opened) and Help (Guide, System). The first page opens with the next step, the last save and a short "How Relay works" you can hide.
 
 ## Pages
 | Page | What it does |
 |---|---|
-| Inbox | Facts whose source changed or is gone, decisions whose code changed, blocked tasks, tasks closed without a check, projects the hooks do not trust; each says why. Also unverified (inferred) facts, conflicts (a task waiting for a dropped task, a decision replaced by a missing id, two current decisions with the same title), failed autopilot updates, received handoffs not yet imported, and documentation drift after "Scan docs for drift". Confirm, Review, Resolve, Open project, Dismiss (hidden only while the same reason holds, never deleted; "Show dismissed" restores) |
+| Needs attention | Facts whose source changed or is gone, decisions whose code changed, blocked tasks, tasks closed without a check, projects the hooks do not trust; each says why. Also unverified (inferred) facts, conflicts (a task waiting for a dropped task, a decision replaced by a missing id, two current decisions with the same title), failed autopilot updates, received handoffs not yet imported, and documentation drift after "Scan docs for drift". Confirm, Review, Resolve, Open project, Dismiss (hidden only while the same reason holds, never deleted; "Show dismissed" restores) |
 | Knowledge graph | Facts, current decisions, open tasks and attempts linked to the files they point at; click or press Enter on a node to see its links (also listed as text) |
 | Replay | Step through Relay's recorded events oldest first, or play them, with running counts. It replays the record, not the code |
-| Overview | What needs your attention first (stale facts, changed decision code, blocked or untested tasks, received handoffs), then open tasks, facts to check and file updates; the events chart (24h, 7d, 30d), projects and recent activity. Project count and autopilot appear only when they say something |
+| Where things stand | What needs your attention first (stale facts, changed decision code, blocked or untested tasks, received handoffs), then open tasks, facts to check and file updates; the events chart (24h, 7d, 30d), projects and recent activity. Project count and autopilot appear only when they say something |
 | Projects | Filter, sort, pin, grid or list. Each project has tabs: overview (verify and drift, update), architecture (folders, symbols, impact), activity, memory, tasks, decisions, handoffs, configuration (view only) |
 | Memory | Facts, decisions and tasks with provenance; confirm, edit (the source stays, the old wording goes to Activity) or retire facts; add facts, decisions, tasks; close, block, drop tasks |
 | Tasks | Every project's tasks: open, blocked, done without a check, closed; close, block, drop, add |
@@ -32,24 +32,24 @@ The sidebar lists the everyday pages first (Overview, Inbox, Projects, Activity,
 | Activity | Filter by text, project, category and dates. This is Relay's event history, not Git's |
 | Guide | Every part of the Relay skill in order: installing, connecting the agent, init, resume, save, handoff, picking up, preflight, code questions, several sessions, recovery, proof and the rules. Each step says what to say to the agent, the commands it runs (with Copy buttons), what you will see and where to look in the dashboard. Progress for the current project comes from its stored state; the page runs no command and works with no project |
 | Sessions | Sessions on the current project from `.relay/coord.db`: provider, task, branch, worktree, declared scope, claims, status with its source (stale or unknown when silent), conflicts with evidence and suggestion, and the coordination log. Release a claim (logged as an override), mark a conflict handled, mark a session ended (recorded as done by a person) |
-| Handoffs | Create, inspect, download; check a pasted or chosen `handoff.link` against the project; keep it in `.relay/received/`; import its open tasks and decisions after a preview (facts are never imported: they were checked against the sender's copy); history |
-| Context Inspector | The exact `relay brief` text, what was left out and why, pin/exclude (these change `relay brief`), token budget (estimate; it shapes this preview and `relay context --budget` only, not `relay brief` or the hooks), differences from the last brief given |
+| Hand over | Create, inspect, download; check a pasted or chosen `handoff.link` against the project; keep it in `.relay/received/`; import its open tasks and decisions after a preview (facts are never imported: they were checked against the sender's copy); history |
+| What the agent reads | The exact `relay brief` text, what was left out and why, pin/exclude (these change `relay brief`), token budget (estimate; it shapes this preview and `relay context --budget` only, not `relay brief` or the hooks), differences from the last brief given |
 
 Ctrl+K searches facts, decisions, tasks, events and symbols. Theme: system, light or dark.
 
 A link can choose the project: `#/lessons?project=<id>`; `?theme=dark` forces a theme.
 
-![Overview](../assets/screenshots/dashboard-overview-dark.png)
-![Inbox](../assets/screenshots/dashboard-inbox-dark.png)
+![Where things stand](../assets/screenshots/dashboard-overview-dark.png)
+![Needs attention](../assets/screenshots/dashboard-inbox-dark.png)
 ![Lessons and preflight](../assets/screenshots/dashboard-lessons-light.png)
 ![Insights](../assets/screenshots/dashboard-insights-dark.png)
 ![Mesh](../assets/screenshots/dashboard-mesh-dark.png)
 ![Knowledge graph](../assets/screenshots/dashboard-knowledge-dark.png)
 ![Replay](../assets/screenshots/dashboard-replay-light.png)
-![Handoffs](../assets/screenshots/dashboard-handoffs-dark.png)
+![Hand over](../assets/screenshots/dashboard-handoffs-dark.png)
 ![System](../assets/screenshots/dashboard-system-light.png)
 ![Memory](../assets/screenshots/dashboard-memory-dark.png)
-![Context Inspector](../assets/screenshots/dashboard-context-light.png)
+![What the agent reads](../assets/screenshots/dashboard-context-light.png)
 
 The screenshots were taken from real local projects created for the purpose (the demo shop, a copy of Relay's source, and a two-project mesh), filled with real `relay` commands.
 
