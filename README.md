@@ -7,6 +7,8 @@
 
 <h3 align="center">Never lose context. Never start from zero.</h3>
 
+<p align="center"><b>English</b> · <a href="README.it.md">Italiano</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a></p>
+
 <p align="center">Relay keeps what you learned about a project on your machine: what changed, what was decided and what is left to do.<br>
 Your next AI coding session reads a short brief instead of rediscovering everything.</p>
 
@@ -104,7 +106,7 @@ and explains what to do when something fails. Every known installation problem a
 ```
 relay init                 # record the project
 relay task "Handle unknown items" --priority high
-relay update               # after some work: what changed
+relay save "Cart done"     # after some work: what changed, and where things stand
 relay resume               # next session: where were we
 relay share --summary "Where the project stands"
 ```
@@ -152,7 +154,7 @@ relay demo coordination       # two simulated sessions on a synthetic project
 | | Claude Code | Codex | Any terminal |
 |---|---|---|---|
 | CLI commands | Tested | Not tested | Tested on Windows |
-| Skill | Tested with an earlier version of its text | Not tested | n/a |
+| Skill | Tested in real headless sessions: resume, save, hand over | Not tested | n/a |
 | Automatic start and end of session | Tested | Not available | n/a |
 | Session coordination (status, checkpoint before compaction, claims) | Run in real headless sessions (Claude Code 2.1.334); the waiting-for-approval hook is not verified | Through the skill and CLI only; not tested | Tested |
 
@@ -181,7 +183,9 @@ Numbers, caveats and how to repeat it: [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
 [Quick start](docs/QUICKSTART.md) · [Installation](docs/INSTALLATION.md) · [Features](docs/FEATURES.md) · [CLI](docs/CLI_REFERENCE.md) ·
 [Troubleshooting](docs/TROUBLESHOOTING.md) · [Upgrading](docs/UPGRADING.md) · [Supported platforms](docs/SUPPORTED_PLATFORMS.md) ·
-[Known limitations](docs/KNOWN_LIMITATIONS.md) · [Release audit](docs/PUBLIC_RELEASE_AUDIT.md) · [Real agent tests](docs/REAL_AGENT_TEST_RESULTS.md) · [Workflow validation](docs/USER_WORKFLOW_VALIDATION.md) · [Security audit](docs/SECURITY_AUDIT.md) · [Changelog](CHANGELOG.md) · [Italiano](README.it.md)
+[Known limitations](docs/KNOWN_LIMITATIONS.md) · [Release audit](docs/PUBLIC_RELEASE_AUDIT.md) · [Real agent tests](docs/REAL_AGENT_TEST_RESULTS.md) · [Workflow validation](docs/USER_WORKFLOW_VALIDATION.md) · [Security audit](docs/SECURITY_AUDIT.md) · [Changelog](CHANGELOG.md)
+
+Translations: [Italiano](README.it.md) · [Français](README.fr.md) · [Español](README.es.md), and the user guides in [docs/it](docs/it/), [docs/fr](docs/fr/), [docs/es](docs/es/). English is the reference.
 
 ## Contributing
 

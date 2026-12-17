@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added (simplification and reliability)
+- Documentation in Italian, French and Spanish: `README.it.md`, `README.fr.md`, `README.es.md` and the user guides in `docs/it/`, `docs/fr/`, `docs/es/` (quick start, installation, CLI reference, dashboard, Claude Code, Codex, troubleshooting, upgrading, supported platforms, known limitations, privacy, security). English stays the reference; audits, reports and the changelog are English only. Command output and the dashboard are not translated.
 - `relay save "<where things stand>"`: the "save" step in one command (update, then a checkpoint). `relay save` without a note only updates and asks for one line. The skill, Codex skill and dashboard Guide use it.
 - `relay --help` lists commands in five groups (Everyday, Project knowledge, Questions about the code, Several sessions and projects, Setup and care). No command was removed or renamed.
 - `relay drift` separates files the docs name that are missing (certain) from `functions()` the code never mentions (not proven wrong, may come from a library).

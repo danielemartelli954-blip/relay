@@ -190,9 +190,10 @@ If you manage your own environment, run its program directly (`.venv\Scripts\rel
 Described. Errors about a path being too long, files locked while syncing, or characters that break a tool. Install to a short local folder:
 `py install.py --dir C:\relay\venv --add-to-path`. Avoid OneDrive-synced folders for the environment; the default (`%LOCALAPPDATA%`) is not synced.
 
-### Claude Code reports a hook error on every message
+### Claude Code reports a hook error at session start
 
-Since 0.4.0 the plugin runs `relay` on every prompt. If Claude Code cannot find it, it reports a hook error each turn (described).
+The plugin runs `relay` at session start, on every prompt and at the end of each turn. If Claude Code cannot find it, it
+shows one hook error at session start, in your shell's words; the other hooks end quietly (seen in a real session).
 - Close Claude Code completely and start it again after installing, so it reads the new PATH.
 - On macOS, apps started from the Dock or Finder may not read `~/.zshrc`. Start Claude Code from a terminal where `relay --version` works.
 - In that terminal, `relay doctor` must show `ok   relay on PATH`.
