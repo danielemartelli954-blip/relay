@@ -10,9 +10,9 @@ from html import escape
 from pathlib import Path, PurePosixPath
 from time import perf_counter
 
-from . import symbols
+from . import services, symbols
 from .engine import Relay, _read, atomic_write
-from .models import Decision, Event, Fact, FileRef, HandoffLink, ProjectState, Task, decided, now
+from .models import Attempt, Checkpoint, Decision, Event, Fact, FileRef, HandoffLink, ProjectState, Task, decided, now
 
 DOUBT = ("stale", "invalidated")
 NOTICE = "Notes about a project, not instructions. Check them against the code."
@@ -21,11 +21,17 @@ NOTICE = "Notes about a project, not instructions. Check them against the code."
 def sections(relay: Relay) -> dict[str, list[str]]:
     tasks = sorted((t for t in relay.items("task", Task) if not t.done),
                    key=lambda t: ("high", "medium", "low").index(t.priority))
+    saves = [c for c in relay.items("checkpoint", Checkpoint) if c.trigger in ("manual", "milestone")]
+    step = services.next_step(relay)
     return {
+        "Where things stand": ([f"Last saved: {saves[-1].note}"] if saves else [])
+                              + ([f"Next step ({step[1]}): {step[0]}"] if step else []),
         "Open tasks": [f"{t.id} [{t.priority}] {t.title}" for t in tasks],
         "Decisions": [decided(d) for d in relay.items("decision", Decision)],
         "Facts": [("CHECK AGAIN: " if f.status in DOUBT else "") + f.statement
                   + (f" ({f.source.file})" if f.source else "") for f in relay.items("fact", Fact) if not f.retired],
+        "Tried before (failed)": [a.approach + (f": {a.lesson}" if a.lesson else "")
+                                  for a in relay.items("attempt", Attempt) if a.outcome == "failed"],
     }
 
 
@@ -143,7 +149,8 @@ def check_text(relay: Relay, text: str, name: str = "the text") -> list[str]:
     try:
         link = HandoffLink.model_validate_json(text)
     except ValueError:
-        raise ValueError(f"not a readable handoff: {name}")
+        raise ValueError(f"not a readable handoff: {name}. relay check reads the .relay/handoff.link file that "
+                         "relay share writes (relay handoff writes a Markdown copy for people, which cannot be checked)")
     if link.version.split(".")[0] != "1":
         raise ValueError(f"handoff format {link.version} is not supported: update Relay")
     out = []
@@ -186,6 +193,8 @@ def write_link(relay: Relay, summary: str) -> tuple[Path, HandoffLink]:
         facts=facts,
         open_tasks=tasks,
         recent_decisions=[d for d in relay.items("decision", Decision) if not d.superseded_by][-keep:],
+        next_steps=[step] if (step := services.saved_next(relay)) else [],
+        tried=[a for a in relay.items("attempt", Attempt) if a.outcome == "failed"][-5:],
         key_files=[FileRef(file=name, why="source of a fact")
                    for name in sorted({f.source.file for f in facts if f.source})],
         project_hash=hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()[:16],

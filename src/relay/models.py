@@ -31,7 +31,7 @@ def clean(text: str) -> str:
 
 Text = Annotated[str, AfterValidator(clean)]
 
-FORMAT_VERSION = "1.0"
+FORMAT_VERSION = "1.1"
 
 Status = Literal["verified", "inferred", "user_confirmed", "stale", "invalidated"]
 Level = Literal["high", "medium", "low"]
@@ -201,6 +201,8 @@ class HandoffLink(BaseModel):
     current_state: ProjectState
     open_tasks: list[Task] = Field(default_factory=list)
     recent_decisions: list[Decision] = Field(default_factory=list)
+    next_steps: list[Text] = Field(default_factory=list)  # 1.1: the next step written at the last save
+    tried: list[Attempt] = Field(default_factory=list)  # 1.1: approaches that failed, so nobody repeats them
     key_files: list[FileRef] = Field(default_factory=list)
     estimated_context_tokens: int = 0
     generated_at: datetime = Field(default_factory=now)

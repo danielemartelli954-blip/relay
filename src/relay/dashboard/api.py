@@ -190,7 +190,8 @@ class Dashboard:
                     add("task", t.id, t.title, f"blocked: {t.blocker}")
                 elif t.state == "done" and not t.tested:
                     add("task", t.id, t.title, "closed without saying how it was checked")
-        return rows
+        # Something that changed comes before a note nobody has confirmed yet: those are many and rarely urgent.
+        return sorted(rows, key=lambda r: r["kind"] == "unverified")
 
     def overview(self, span: str) -> dict:
         if span not in RANGES:

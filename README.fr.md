@@ -38,9 +38,11 @@ Un outil en ligne de commande qui garde les notes d'un projet de code dans un do
 
 ## Pourquoi l'utiliser ?
 
+Pour qui travaille sur un projet au fil de nombreuses sessions avec un agent IA, ou le passe entre agents et personnes.
+
+- Les notes pointent vers le code d'où elles viennent. Quand ce code change, Relay les marque **à revérifier**.
 - Une nouvelle session part d'un résumé court, sans relire le code ni tout vous redemander.
 - Les décisions gardent leur raison, l'agent suivant sait qu'il ne faut pas les défaire.
-- Les notes pointent vers le code d'où elles viennent. Quand ce code change, Relay les marque **à revérifier**.
 - Vous changez d'agent, ou passez le travail à un collègue, avec un fichier.
 
 ## Comment ça marche ?

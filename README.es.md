@@ -38,9 +38,11 @@ Una herramienta de línea de comandos que guarda las notas de un proyecto de có
 
 ## ¿Por qué usarlo?
 
+Para quien trabaja en un proyecto a lo largo de muchas sesiones con un agente de IA, o lo pasa entre agentes y personas.
+
+- Las notas apuntan al código del que salen. Si ese código cambia, Relay las marca **para revisar**.
 - Una sesión nueva parte de un resumen corto, sin releer el código ni volver a preguntártelo todo.
 - Las decisiones conservan su motivo, así el siguiente agente sabe que no debe deshacerlas.
-- Las notas apuntan al código del que salen. Si ese código cambia, Relay las marca **para revisar**.
 - Cambias de agente, o pasas el trabajo a un compañero, con un archivo.
 
 ## ¿Cómo funciona?

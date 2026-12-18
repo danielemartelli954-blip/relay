@@ -20,7 +20,7 @@ from . import context as contexts
 from . import why as timetravel
 from .engine import Relay, _nearest_state, _set_up_here, atomic_write, find_root, foreign, not_initialized
 from .mesh import Mesh, guide
-from .models import Checkpoint, Decision, Event, Fact, Task, clean, decided, local, now
+from .models import Attempt, Checkpoint, Decision, Event, Fact, Task, clean, decided, local, now
 
 app = typer.Typer(add_completion=False,
                   help="Keep a project's context between AI coding sessions, agents and people.\n\n"
@@ -141,7 +141,7 @@ def init(depth: str = typer.Option("standard", help="quick, standard or deep"),
 @command
 def update(dry_run: bool = typer.Option(False, "--dry-run", help="Show without saving."),
            since: str = typer.Option(None, help="List git changes since a commit, saving nothing.")):
-    """Show only what changed since the last update."""
+    """Show only what changed since the last update. relay save does this too, then saves."""
     if since:
         typer.echo("\n".join(_ready().since(since)) or "nothing new")
         return
@@ -149,8 +149,10 @@ def update(dry_run: bool = typer.Option(False, "--dry-run", help="Show without s
 
 
 @command
-def fact(statement: str, file: str = typer.Option(None), start: int = typer.Option(None),
-         end: int = typer.Option(None)):
+def fact(statement: str, file: str = typer.Option(None, help="The file it comes from. Relay marks the fact CHECK "
+                                                             "AGAIN when that file (or those lines) change."),
+         start: int = typer.Option(None, help="First line it is about (optional)"),
+         end: int = typer.Option(None, help="Last line it is about (optional)")):
     """Note something about the project, watching the file it comes from."""
     typer.echo(f"{_ready().add_fact(statement, _proj(file), start, end).id} saved")
 
@@ -163,7 +165,7 @@ def confirm(fact_id: str):
 
 
 @command
-def task(title: str, priority: str = typer.Option("medium"),
+def task(title: str, priority: str = typer.Option("medium", help="high, medium or low"),
          file: list[str] = typer.Option(None, help="A file it concerns. Repeatable."),
          after: list[str] = typer.Option(None, help="A task id that must close first. Repeatable.")):
     """Add an open task."""
@@ -204,7 +206,7 @@ def done(task_id: str, tested: str = typer.Option("", help="How you checked it w
 
 @command
 def status():
-    """Counts of what Relay knows."""
+    """Counts of what Relay knows. For its size on disk: relay stats."""
     relay = _ready()
     facts = [f for f in relay.items("fact", Fact) if not f.retired]
     doubtful = sum(f.status in ("stale", "invalidated") for f in facts)
@@ -267,7 +269,7 @@ def share(summary: str = typer.Option(None, help="What the project is and where 
 
 @command
 def brief(level: str = typer.Option("standard", help="tiny, standard or deep")):
-    """A short text to give an assistant at the start of a session."""
+    """A short text to give an assistant at the start of a session. For people, relay resume reads better."""
     if level not in contexts.LEVELS:
         raise ValueError("level must be tiny, standard or deep")
     relay = _ready()
@@ -284,7 +286,7 @@ def context(level: str = typer.Option("standard", help="tiny, standard or deep")
             exclude: str = typer.Option(None, help="Leave an item out."),
             clear: str = typer.Option(None, help="Forget the pin or exclusion of an item."),
             as_json: bool = typer.Option(False, "--json")):
-    """Show what the next session will receive, and why."""
+    """Show what the next session will receive (relay brief), and why each item is in or out."""
     relay = _ready()
     for key, mode in ((pin, "pin"), (exclude, "exclude"), (clear, "clear")):
         if key:
@@ -309,7 +311,7 @@ def history(filter: str = typer.Option(None, help="Keep events containing this t
 
 @command
 def stats():
-    """Size of what Relay keeps."""
+    """Size of what Relay keeps. For counts of facts, tasks and decisions: relay status."""
     relay = _ready()
     typer.echo(f"{len(relay.snapshot())} files watched, {len(relay.items('event', Event))} events, "
                f"state {(relay.dir / 'state.db').stat().st_size // 1024} KB")
@@ -330,11 +332,29 @@ def _render(title: str, parts: dict, format: str, output: str | None, data_name:
 
 
 @command
-def handoff(format: str = typer.Option("md"), output: str = typer.Option(None)):
-    """A readable handoff for a person."""
+def handoff(format: str = typer.Option("md", help="md, html or json"),
+            output: str = typer.Option(None, help="Where to write it (default: .relay/handoff.<format>)")):
+    """A handoff for a person to read (Markdown or HTML). Also refreshes .relay/handoff.link for agents."""
+    # The link keeps the summary relay share wrote; with no link yet, the last save's line becomes the summary.
     relay = _ready()
     relay.update()
     _render(f"Handoff: {relay.root.name}", reports.sections(relay), format, output, "handoff")
+    saved = _last_save(relay)
+    link = relay.dir / "handoff.link"
+    summary = None
+    if link.is_file():
+        try:
+            summary = json.loads(link.read_text(encoding="utf-8")).get("project_summary")
+        except (ValueError, OSError, AttributeError):
+            summary = None  # unreadable: leave the file alone
+    elif saved:
+        summary = saved.note
+    if summary:
+        out, _ = reports.write_link(relay, summary)
+        typer.echo(f"{out} refreshed too: give that file to another session or agent, or to relay check.", err=True)
+    elif not link.exists():
+        typer.echo('For another session or agent, and for relay check: relay share --summary "..." writes '
+                   ".relay/handoff.link.", err=True)
 
 
 @command
@@ -394,7 +414,7 @@ def benchmark(suite: str = typer.Argument(None, help="coordination: measure the 
 
 @command
 def export(format: str = typer.Option("html"), output: str = typer.Option(None)):
-    """Export the handoff (same as `handoff`, HTML by default)."""
+    """Export the handoff for people (same as relay handoff, HTML by default)."""
     handoff(format=format, output=output)
 
 
@@ -479,15 +499,25 @@ def resume():
     facts = relay.items("fact", Fact)
     bad = sorted(({f.id for f in facts if f.status in ("stale", "invalidated")}
                   | {f["id"] for f in packet["doubted"]}) - {f.id for f in facts if f.retired})
-    if bad:
-        typer.echo(f"facts to check again: {', '.join(bad)}")
+    statements = {f.id: f.statement for f in facts}
+    for fact_id in bad[:5]:
+        typer.echo(f"CHECK AGAIN {fact_id} (its source changed): {statements.get(fact_id, '')}".rstrip())
+    if len(bad) > 5:
+        typer.echo(f"and {len(bad) - 5} more facts to check again: relay brief")
     for t in open_tasks[:5]:
         waiting = [a for a in t.after if a not in closed]
         note = f" (blocked: {t.blocker})" if t.blocker else f" (after {', '.join(waiting)})" if waiting else ""
         files = f" [{', '.join(t.files)}]" if t.files else ""
         typer.echo(f"open {t.id} [{t.priority}] {t.title}{files}{note}")
-    for d in [d for d in relay.items("decision", Decision) if not d.superseded_by][-3:]:
+    current = [d for d in relay.items("decision", Decision) if not d.superseded_by]
+    for d in current[-5:]:
         typer.echo(f"decided: {decided(d)}")
+    if len(current) > 5:
+        typer.echo(f"and {len(current) - 5} older decisions (all of them: relay handoff, or the dashboard's Memory page)")
+    failed = [a for a in relay.items("attempt", Attempt) if a.outcome == "failed"]
+    if failed:
+        typer.echo(f"tried before: {failed[-1].approach} (failed)"
+                   + (f", and {len(failed) - 1} more" if len(failed) > 1 else "") + ": relay lessons")
     if found := services.next_step(relay):
         typer.echo(f"next ({found[1]}): {found[0]}")
     else:
@@ -886,7 +916,7 @@ def checkpoint(note: str = typer.Argument("", help="Where you are, in one line")
                delete: str = typer.Option(None, "--delete", help="Delete one checkpoint (needs --yes)"),
                yes: bool = typer.Option(False, "--yes")):
     """Save a durable, structured note of where work stands: objective, done, in progress, next,
-    tests reported, recent decisions and failures, and file hashes. Never a transcript."""
+    tests reported, recent decisions and failures, and file hashes. Never a transcript. Most people use relay save."""
     relay = _ready()
     saved = {c.id: c for c in relay.items("checkpoint", Checkpoint)}
     if show or export:
@@ -951,6 +981,8 @@ def save(note: str = typer.Argument("", help="Where things stand, in one line"),
     typer.echo(f"{found.id} saved: {note}")
     for step in found.next_actions:
         typer.echo(f"  next step: {step}")
+    if not found.next_actions and (kept := services.saved_next_source(relay)):
+        typer.echo(f"  next step kept from {kept[1].id}: {kept[0]} (change it with --next \"...\")")
     typer.echo("Next session: relay resume. To hand over: relay share --summary \"...\".")
 
 
@@ -1023,8 +1055,20 @@ def drift():
 @command
 def check(file: str):
     """Check a handoff you received against the code here. Saves nothing."""
-    bad = reports.check_link(_relay(), file)
-    typer.echo("\n".join(f"CHECK AGAIN {x}" for x in bad) if bad else "the handoff still matches this project")
+    # Exit 1 only when something changed since the handoff was written. Facts the sender had already marked stale
+    # are listed as notes: the receiver learns of them, but identical code is not a failure.
+    relay = _relay()
+    path = Path(file)
+    if path.suffix in (".md", ".html") and (path.parent / "handoff.link").is_file():
+        typer.echo(f"{file} is the copy for people: checking {path.parent / 'handoff.link'} instead", err=True)
+        file = str(path.parent / "handoff.link")
+    found = reports.check_link(relay, file)
+    noted = [x for x in found if "by the sender:" in x]
+    bad = [x for x in found if x not in noted]
+    for x in noted:
+        typer.echo(f"note: {x}")
+    typer.echo("\n".join(f"CHECK AGAIN {x}" for x in bad) if bad
+               else "the handoff still matches this project" + (" (apart from the notes above)" if noted else ""))
     if bad:
         raise typer.Exit(1)
 
@@ -1191,18 +1235,40 @@ cli_coord.register(app, command)
 
 # `relay --help` groups the commands; nothing is renamed or removed.
 PANELS = {
-    "Everyday": ["resume", "save", "share", "check", "update", "status", "brief", "dashboard"],
-    "Project knowledge": ["fact", "confirm", "decision", "task", "done", "block", "drop", "checkpoint", "attempt",
-                          "lessons", "search", "history", "digest", "context", "handoff", "export"],
+    "Everyday": ["init", "resume", "save", "share", "check", "dashboard"],
+    "Project knowledge": ["fact", "confirm", "decision", "task", "done", "block", "drop", "attempt", "lessons",
+                          "search", "history", "digest", "brief", "context", "handoff", "export", "checkpoint",
+                          "update", "status"],
     "Questions about the code": ["why", "impact", "preflight", "drift", "verify", "stats", "benchmark"],
     "Several sessions and projects": ["sessions", "session", "claim", "claims", "release", "conflicts", "recover",
-                                      "proof", "coordination", "event", "protocol", "demo", "mesh", "autopilot"],
-    "Setup and care": ["init", "doctor", "support", "backup", "restore", "config", "uninstall", "codex-skill",
+                                      "proof", "coordination", "mesh", "autopilot"],
+    "For integrations and demos": ["event", "protocol", "demo"],
+    "Setup and care": ["doctor", "support", "backup", "restore", "config", "uninstall", "codex-skill",
                        "agents-md"],
 }
 
 
+def _quiet_types() -> None:
+    """Leave plain types out of --help: <bool>, <str> and <list[str]> on every line said nothing the help text does not.
+    Numbers and choices still show. If Typer changes, the help simply keeps its types."""
+    try:
+        from typer import core
+    except ImportError:
+        return
+    for cls in (getattr(core, "TyperOption", None), getattr(core, "TyperArgument", None)):
+        original = getattr(cls, "display_type_rich", None)
+        if cls is None or original is None or getattr(original, "quiet", False):
+            continue
+
+        def quiet(self, ctx, _original=original):
+            shown = _original(self, ctx)
+            return None if shown in ("<bool>", "<str>", "<list[str]>") else shown
+        quiet.quiet = True  # type: ignore[attr-defined]
+        cls.display_type_rich = quiet  # type: ignore[method-assign]
+
+
 def _group_help() -> None:
+    _quiet_types()
     order = {name: (i, j) for i, names in enumerate(PANELS.values()) for j, name in enumerate(names)}
     panel = {name: title for title, names in PANELS.items() for name in names}
 

@@ -2,7 +2,15 @@
 
 ## Unreleased
 
-Nothing yet.
+### Changed (product audit, docs/product-audit/)
+- A save without `--next` keeps the earlier save's next step, and says so, until a task is closed or a new `--next` is given.
+- `relay brief` and the SessionStart brief start with the last save's line and the next step, and list the 3 latest failed attempts.
+- `handoff.link` format 1.1: optional `next_steps` and `tried` (failed attempts). 1.0 readers ignore them.
+- `relay handoff` adds where things stand and failed attempts, and refreshes `.relay/handoff.link` too, keeping the summary `relay share` wrote.
+- `relay check` given the Markdown copy checks the `handoff.link` next to it; facts the sender had already marked stale are notes and no longer make it exit 1.
+- `relay resume` names facts to check again with their text, shows the 5 latest decisions and the newest failed attempt.
+- Dashboard: "Needs your attention" counts changed items only; notes nobody confirmed yet are listed after them.
+- `relay --help`: `init` is in Everyday, overlapping commands name the everyday one, plain types are hidden; README leads with "check again".
 
 ## 0.5.0 (prepared 2026-12-17, not yet published)
 

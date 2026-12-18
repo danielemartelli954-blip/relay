@@ -561,3 +561,130 @@ def test_resume_recommends_the_next_step_that_was_saved(home, monkeypatch):
     assert shown["next_task"] == "test negative prices"  # the dashboard says the same
     run("done", "t1")  # work went on after the save: its next step is no longer the recommendation
     assert "next (from the last save)" not in run("resume")
+
+
+def test_resume_names_facts_to_check_and_points_at_failed_attempts(home, monkeypatch):
+    """Product audit 2026-12-18: resume listed a changed fact by id only and never mentioned failed attempts."""
+    root = build(home / "proj", {"cart.py": "TTL = 3600\n"}, use_git=False)
+    monkeypatch.chdir(root)
+    run("init")
+    run("fact", "Sessions last one hour", "--file", "cart.py")
+    run("attempt", "Tried Redis for sessions", "--lesson", "too much ops")
+    run("attempt", "Tried Decimal", "--outcome", "worked")
+    out = run("resume")
+    assert "tried before: Tried Redis for sessions (failed): relay lessons" in out
+    assert "CHECK AGAIN" not in out
+    (root / "cart.py").write_text("TTL = 900\n", encoding="utf-8")
+    assert "(its source changed): Sessions last one hour" in run("resume")
+    for i in range(6):  # many stale facts: resume names five and points at the rest
+        (root / f"m{i}.py").write_text("A = 1\n", encoding="utf-8")
+        run("fact", f"module {i} sets A", "--file", f"m{i}.py")
+        (root / f"m{i}.py").write_text("A = 2\n", encoding="utf-8")
+    out = run("resume")
+    assert out.count("CHECK AGAIN") == 5 and "and 2 more facts to check again: relay brief" in out
+
+
+def test_check_explains_which_file_it_reads(home, monkeypatch):
+    root = build(home / "proj", {"cart.py": "X = 1\n"}, use_git=False)
+    monkeypatch.chdir(root)
+    run("init")
+    CliRunner().invoke(app, ["handoff"])
+    result = CliRunner().invoke(app, ["check", str(root / ".relay" / "handoff.md")])
+    assert result.exit_code != 0 and "relay share writes" in result.output
+
+
+def test_a_save_without_next_keeps_the_step_and_every_view_shows_it(home, monkeypatch):
+    """Product audit 2026-12-18: a save without --next dropped the next step, and brief and handoff never had it."""
+    root = build(home / "proj", {"cart.py": "X = 1\n"}, use_git=False)
+    monkeypatch.chdir(root)
+    run("init")
+    run("task", "Write the cart")
+    run("attempt", "Tried floats for prices", "--lesson", "rounding")
+    run("save", "Cart started", "--next", "Add a tax line")
+    out = run("save", "Receipt layout checked")
+    assert "next step kept from c1: Add a tax line" in out
+    assert "next (from save c1): Add a tax line" in run("resume")
+    brief = run("brief")
+    assert "last saved: Receipt layout checked" in brief
+    assert "next step (from save c1): Add a tax line" in brief
+    assert "tried before (failed): Tried floats for prices: rounding" in brief
+    assert "next step" in run("brief", "--level", "tiny")
+    run("share")
+    link = json.loads((root / ".relay" / "handoff.link").read_text(encoding="utf-8"))
+    assert link["version"] == "1.1" and link["next_steps"] == ["Add a tax line"]
+    assert [a["approach"] for a in link["tried"]] == ["Tried floats for prices"]
+    run("handoff")
+    text = (root / ".relay" / "handoff.md").read_text(encoding="utf-8")
+    assert "Add a tax line" in text and "Tried floats for prices" in text
+    run("done", "t1")  # work went on: the kept step lapses everywhere
+    assert "Add a tax line" not in run("brief")
+    run("share")
+    assert json.loads((root / ".relay" / "handoff.link").read_text(encoding="utf-8"))["next_steps"] == []
+
+
+def test_handoff_refreshes_the_link_and_check_reads_it(home, monkeypatch):
+    root = build(home / "proj", {"cart.py": "X = 1\n"}, use_git=False)
+    monkeypatch.chdir(root)
+    run("init")
+    run("save", "Cart started")
+    result = CliRunner().invoke(app, ["handoff"])
+    assert result.exit_code == 0 and (root / ".relay" / "handoff.link").is_file()
+    result = CliRunner().invoke(app, ["check", str(root / ".relay" / "handoff.md")])
+    assert result.exit_code == 0, result.output
+    assert "checking" in result.output and "still matches" in result.output
+
+
+def test_check_notes_facts_the_sender_marked_stale_without_failing(home, monkeypatch):
+    """Product audit 2026-12-18: check exited 1 on identical code because the sender's fact was already stale."""
+    root = build(home / "proj", {"cart.py": "TTL = 3600\n"}, use_git=False)
+    monkeypatch.chdir(root)
+    run("init")
+    run("fact", "Sessions last one hour", "--file", "cart.py")
+    (root / "cart.py").write_text("TTL = 900\n", encoding="utf-8")
+    run("update")
+    run("share", "--summary", "handing over")
+    out = run("check", ".relay/handoff.link")
+    assert "note: " in out and "by the sender" in out and "apart from the notes above" in out
+    (root / "cart.py").write_text("TTL = 60\n", encoding="utf-8")
+    assert "CHECK AGAIN" in run("check", ".relay/handoff.link", code=1)
+
+
+def test_resume_shows_five_decisions_and_help_hides_plain_types(home, monkeypatch):
+    root = build(home / "proj", {"cart.py": "X = 1\n"}, use_git=False)
+    monkeypatch.chdir(root)
+    run("init")
+    for i in range(7):
+        run("decision", f"choice {i}", "--reason", "because")
+    out = run("resume")
+    assert "choice 2" in out and "choice 6" in out and "choice 1," not in out
+    assert "and 2 older decisions" in out
+    from relay import cli
+    cli._group_help()
+    assert "<bool>" not in run("save", "--help") and "<str>" not in run("save", "--help")
+
+
+def test_attention_list_puts_changed_facts_before_unconfirmed_notes(home, monkeypatch):
+    from relay.dashboard.api import Dashboard
+    root = build(home / "proj", {"cart.py": "# TODO unknown items raise KeyError\nTTL = 3600\n",
+                                 "ttl.py": "TTL = 1\n"}, use_git=False)
+    monkeypatch.chdir(root)
+    run("init")
+    run("fact", "TTL is one", "--file", "ttl.py")
+    (root / "ttl.py").write_text("TTL = 2\n", encoding="utf-8")
+    run("update")
+    kinds = [r["kind"] for r in Dashboard(extra=[root]).inbox()]
+    assert "unverified" in kinds and "fact" in kinds
+    assert kinds.index("fact") < kinds.index("unverified")
+    assert kinds == sorted(kinds, key=lambda k: k == "unverified")
+
+
+def test_handoff_keeps_the_summary_share_wrote(home, monkeypatch):
+    root = build(home / "proj", {"cart.py": "X = 1\n"}, use_git=False)
+    monkeypatch.chdir(root)
+    run("init")
+    run("share", "--summary", "careful summary for the next agent")
+    run("save", "Cart started", "--next", "Add tests")
+    CliRunner().invoke(app, ["handoff"])
+    link = json.loads((root / ".relay" / "handoff.link").read_text(encoding="utf-8"))
+    assert link["project_summary"] == "careful summary for the next agent"
+    assert link["next_steps"] == ["Add tests"]

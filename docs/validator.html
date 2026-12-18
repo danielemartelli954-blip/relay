@@ -25,6 +25,7 @@ function validate(text) {
   need(d, 'current_state', 'object', '');
   need(d, 'estimated_context_tokens', 'number', '');
   for (const k of ['facts', 'open_tasks', 'recent_decisions', 'key_files']) need(d, k, 'array', '');
+  for (const k of ['next_steps', 'tried']) if (k in d) need(d, k, 'array', '');  // optional since 1.1
   (Array.isArray(d.facts) ? d.facts : []).forEach((f, i) => {
     need(f, 'id', 'string', `facts[${i}].`);
     need(f, 'statement', 'string', `facts[${i}].`);
