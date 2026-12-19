@@ -572,7 +572,9 @@ def test_resume_names_facts_to_check_and_points_at_failed_attempts(home, monkeyp
     run("attempt", "Tried Redis for sessions", "--lesson", "too much ops")
     run("attempt", "Tried Decimal", "--outcome", "worked")
     out = run("resume")
-    assert "tried before: Tried Redis for sessions (failed): relay lessons" in out
+    assert "tried before: Tried Redis for sessions (failed): too much ops" in out
+    run("attempt", "Tried memcached", "--lesson", "lost sessions on restart")
+    assert "tried before: Tried memcached (failed): lost sessions on restart; 1 more: relay lessons" in run("resume")
     assert "CHECK AGAIN" not in out
     (root / "cart.py").write_text("TTL = 900\n", encoding="utf-8")
     assert "(its source changed): Sessions last one hour" in run("resume")
