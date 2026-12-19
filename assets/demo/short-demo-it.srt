@@ -1,39 +1,40 @@
 1
-00:00:00,000 --> 00:00:05,000
-Relay. Non perdere il contesto, non ripartire da zero.
+00:00:00,000 --> 00:00:06,000
+Un progetto, tante sessioni con l'AI, tanto contesto.
 
 2
-00:00:05,000 --> 00:00:12,500
-Nuova sessione: rispiegare, rileggere. Relay ricorda, sul tuo computer.
+00:00:06,000 --> 00:00:12,000
+Quando la sessione finisce, il contesto va perso.
 
 3
-00:00:12,500 --> 00:00:18,940
-Si inizializza una volta: file, decisioni e rischi restano sul tuo computer.
+00:00:12,000 --> 00:00:18,000
+Relay lo conserva: riprendi, salva, passa il lavoro. Sul tuo computer.
 
 4
-00:00:18,940 --> 00:00:25,969
-Solo ciò che è cambiato, e le note da ricontrollare.
+00:00:18,000 --> 00:00:25,000
+Inizializza il progetto una volta.
 
 5
-00:00:25,969 --> 00:00:33,143
-Un piccolo file da passare: chi lo riceve lo controlla sul suo codice.
+00:00:25,000 --> 00:00:34,000
+In Claude Code scrivi /relay e l'agente riprende il progetto.
 
 6
-00:00:33,143 --> 00:00:47,121
-Prima di modificare: decisioni da rispettare, tentativi falliti, chi importa il file, quali test.
+00:00:34,000 --> 00:00:42,000
+Salva a che punto sei, con una riga.
 
 7
-00:00:47,121 --> 00:01:13,721
-La stessa memoria nel browser, solo in locale: panoramica, inbox, grafo, lezioni, contesto.
+00:00:42,000 --> 00:00:51,000
+Giorni dopo, riprendi: stato, decisioni, task aperti, prossimo passo.
 
 8
-00:01:13,721 --> 00:01:21,711
-Dove eravamo? La sessione successiva parte da un breve riassunto.
+00:00:51,000 --> 00:00:58,000
+Trovi tutto anche in una dashboard locale.
 
 9
-00:01:21,711 --> 00:01:32,711
-Tutto Relay: memoria, continuità, codice, mesh, autopilot, cura.
+00:00:58,000 --> 00:01:03,000
+In arrivo una mascotte 3D per il desktop: sperimentale, non ancora rilasciata.
 
 10
-00:01:32,711 --> 00:01:39,711
-Relay. Locale, open source, pre-release. Non ancora su PyPI.
+00:01:03,000 --> 00:01:09,000
+Provalo: github.com/danielemartelli954-blip/relay
+

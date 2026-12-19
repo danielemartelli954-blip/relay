@@ -4,7 +4,9 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+from typing import Any
 
+from . import models
 from . import why as timetravel
 from .engine import Relay, atomic_write
 from .models import Activity, Attempt, Checkpoint, Decision, Event, EventType, Fact, Proof, Task, now
@@ -39,9 +41,45 @@ def open_tasks(relay: Relay) -> list[Task]:
     return sorted((t for t in relay.items("task", Task) if not t.done), key=lambda t: PRIORITY.index(t.priority))
 
 
+def saved_next(relay: Relay) -> str | None:
+    """The next step written at the last deliberate save, until a task is closed after it. Shown by resume and the
+    dashboard before any task: it is what the previous session said to do."""
+    found = saved_next_source(relay)
+    return found[0] if found else None
+
+
+def saved_next_source(relay: Relay) -> tuple[str, Checkpoint] | None:
+    """The next step and the save it was written at. A later save without a next step keeps the earlier one: saving a
+    note only should not erase what the previous session said to do. It lapses once a task is closed after it."""
+    found = [c for c in relay.items("checkpoint", Checkpoint) if c.trigger in ("manual", "milestone")]
+    saved = next((c for c in reversed(found) if c.next_actions), None)
+    if not saved:
+        return None
+    tasks = relay.items("task", Task)
+    if saved.closed_tasks is None:
+        closed_since = any(t.closed_at and t.closed_at > saved.timestamp for t in tasks)
+    else:
+        closed_since = any(t.done and t.id not in saved.closed_tasks for t in tasks)
+    if closed_since:
+        return None
+    return saved.next_actions[0], saved
+
+
 def next_task(relay: Relay) -> Task | None:
     closed = {t.id for t in relay.items("task", Task) if t.done}
     return next((t for t in open_tasks(relay) if not t.blocker and all(a in closed for a in t.after)), None)
+
+
+def next_step(relay: Relay) -> tuple[str, str] | None:
+    """The one next step every view shows, and where it comes from: the step written at the last save, else the
+    first open task that can start."""
+    if found := saved_next_source(relay):
+        step, saved = found
+        deliberate = [c for c in relay.items("checkpoint", Checkpoint) if c.trigger in ("manual", "milestone")]
+        return step, "from the last save" if deliberate[-1].id == saved.id else f"from save {saved.id}"
+    if task := next_task(relay):
+        return f"{task.id} {task.title}", "first open task"
+    return None
 
 
 def _add(relay: Relay, kind: str, prefix: str, build):
@@ -137,7 +175,7 @@ def retire_fact(relay: Relay, fact_id: str) -> Fact:
         fact = next((f for f in relay._rows(db, "fact", Fact) if f.id == fact_id), None)
         if fact is None:
             raise ValueError(f"unknown fact: {fact_id}")
-        fact.status, fact.retired = "invalidated", True
+        fact.status, fact.retired, fact.doubted_from = "invalidated", True, None
         relay._put(db, "fact", fact)
     log(relay, "verification", f"fact {fact.id} retired: {fact.statement}")
     return fact
@@ -235,17 +273,18 @@ def import_handoff(relay: Relay, name: str, write: bool = False) -> list[str]:
         raise ValueError("unknown received handoff")
     link = HandoffLink.model_validate_json(path.read_text(encoding="utf-8"))
     titles = {t.title.strip().lower() for t in relay.items("task", Task)}
-    decided = {d.title.strip().lower() for d in relay.items("decision", Decision)}
+    known = {d.title.strip().lower() for d in relay.items("decision", Decision)}
     plan = [("task", t) for t in link.open_tasks if t.title.strip().lower() not in titles]
-    plan += [("decision", d) for d in link.recent_decisions if d.title.strip().lower() not in decided]
+    plan += [("decision", d) for d in link.recent_decisions if d.title.strip().lower() not in known]
     done = []
+    item: Any
     for kind, item in plan:
         if kind == "task":
             line = f"task: {item.title} [{item.priority}]"
             if write:
                 add_task(relay, item.title, item.priority)
         else:
-            line = f"decision: {item.title}, because {item.reason}"
+            line = f"decision: {models.decided(item)}"
             if write:
                 add_decision(relay, item.title, item.reason, author=f"handoff {name}")
         done.append(line)
@@ -259,7 +298,9 @@ def verify(relay: Relay) -> dict:
     """What can no longer be trusted. Reads every watched file; saves nothing."""
     facts = relay.items("fact", Fact)
     bad = {f.id for f in facts if f.status in DOUBT}
-    bad |= {f["id"] for f in relay.update(dry_run=True)["doubted"]}
+    packet = relay.update(dry_run=True)
+    bad |= {f["id"] for f in packet["doubted"]}
+    bad -= {f["id"] for f in packet.get("revived", [])}  # their code is back as it was
     bad -= {f.id for f in facts if f.retired}
     bad |= {d.id for d in relay.items("decision", Decision) if not d.superseded_by
             and any(relay._holds(r) != "same" for r in d.evidence)}
@@ -304,6 +345,7 @@ def checkpoint(relay: Relay, note: str, **extra) -> Checkpoint:
     item = _add(relay, "checkpoint", "c", lambda i: Checkpoint(
         id=i, note=note, next_task=f"{upcoming.id} {upcoming.title}" if upcoming else None,
         open_tasks=len(open_tasks(relay)), events=len(events), changed=changed[:200], decisions=decisions,
+        closed_tasks=[t.id for t in relay.items("task", Task) if t.done],
         failures=failures, commit=relay.commit(), files=files, **extra))
     return item
 

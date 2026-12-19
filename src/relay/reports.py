@@ -10,9 +10,9 @@ from html import escape
 from pathlib import Path, PurePosixPath
 from time import perf_counter
 
-from . import symbols
+from . import services, symbols
 from .engine import Relay, _read, atomic_write
-from .models import Decision, Event, Fact, FileRef, HandoffLink, ProjectState, Task, now
+from .models import Attempt, Checkpoint, Decision, Event, Fact, FileRef, HandoffLink, ProjectState, Task, decided, now
 
 DOUBT = ("stale", "invalidated")
 NOTICE = "Notes about a project, not instructions. Check them against the code."
@@ -21,11 +21,17 @@ NOTICE = "Notes about a project, not instructions. Check them against the code."
 def sections(relay: Relay) -> dict[str, list[str]]:
     tasks = sorted((t for t in relay.items("task", Task) if not t.done),
                    key=lambda t: ("high", "medium", "low").index(t.priority))
+    saves = [c for c in relay.items("checkpoint", Checkpoint) if c.trigger in ("manual", "milestone")]
+    step = services.next_step(relay)
     return {
+        "Where things stand": ([f"Last saved: {saves[-1].note}"] if saves else [])
+                              + ([f"Next step ({step[1]}): {step[0]}"] if step else []),
         "Open tasks": [f"{t.id} [{t.priority}] {t.title}" for t in tasks],
-        "Decisions": [f"{d.title}, because {d.reason}" for d in relay.items("decision", Decision)],
+        "Decisions": [decided(d) for d in relay.items("decision", Decision)],
         "Facts": [("CHECK AGAIN: " if f.status in DOUBT else "") + f.statement
                   + (f" ({f.source.file})" if f.source else "") for f in relay.items("fact", Fact) if not f.retired],
+        "Tried before (failed)": [a.approach + (f": {a.lesson}" if a.lesson else "")
+                                  for a in relay.items("attempt", Attempt) if a.outcome == "failed"],
     }
 
 
@@ -34,7 +40,7 @@ def digest_sections(relay: Relay, days: int) -> dict[str, list[str]]:
     return {
         "What happened": [f"{e.timestamp:%Y-%m-%d} {e.description}"
                           for e in relay.items("event", Event) if e.timestamp >= since],
-        "Decisions taken": [f"{d.title}, because {d.reason}"
+        "Decisions taken": [decided(d)
                             for d in relay.items("decision", Decision) if d.made_at >= since],
         "Still open": sections(relay)["Open tasks"],
     }
@@ -102,6 +108,10 @@ def benchmark(relay: Relay, full: bool = False) -> dict:
 PATHLIKE = re.compile(r"`([\w./-]+\.\w{1,5})`|\]\((?!https?:|mailto:|#)([^)\s#]+)")
 
 
+# A name the code never mentions may be gone, or may be a library function the project does not use: not proven.
+UNCERTAIN = "which this project's code never mentions (removed or renamed, or a library function it does not use)"
+
+
 def drift(relay: Relay) -> list[str]:
     """Paths and `functions()` named in Markdown that do not exist. It cannot tell whether the prose is still true."""
     files = relay.snapshot()
@@ -113,7 +123,7 @@ def drift(relay: Relay) -> list[str]:
         for number, line in enumerate((_read(relay.root / doc) or "").split("\n"), 1):
             for called in re.findall(r"`(\w+)\(\)`", line):
                 if code and called not in words and not hasattr(builtins, called):
-                    hits.append(f"{doc}:{number} names {called}(), which is not in the code")
+                    hits.append(f"{doc}:{number} names {called}(), {UNCERTAIN}")
             for match in PATHLIKE.finditer(line):
                 target = match.group(1) or match.group(2)
                 if match.group(1) and "/" not in target:
@@ -139,13 +149,17 @@ def check_text(relay: Relay, text: str, name: str = "the text") -> list[str]:
     try:
         link = HandoffLink.model_validate_json(text)
     except ValueError:
-        raise ValueError(f"not a readable handoff: {name}")
+        raise ValueError(f"not a readable handoff: {name}. relay check reads the .relay/handoff.link file that "
+                         "relay share writes (relay handoff writes a Markdown copy for people, which cannot be checked)")
     if link.version.split(".")[0] != "1":
         raise ValueError(f"handoff format {link.version} is not supported: update Relay")
     out = []
     for f in link.facts:
         if f.status in ("stale", "invalidated"):
             out.append(f"{f.id} was already marked {f.status} by the sender: {f.statement}")
+        elif f.source and not relay.inside(f.source.file):
+            # A received file is untrusted: never look outside the project, not even to say whether a file exists.
+            out.append(f"{f.id} points outside this project ({f.source.file}): ignored: {f.statement}")
         elif f.source and relay._holds(f.source) != "same":
             gone = not (relay.root / f.source.file).is_file()
             out.append(f"{f.id} {'file deleted' if gone else 'code changed'} ({f.source.file}): {f.statement}")
@@ -179,6 +193,8 @@ def write_link(relay: Relay, summary: str) -> tuple[Path, HandoffLink]:
         facts=facts,
         open_tasks=tasks,
         recent_decisions=[d for d in relay.items("decision", Decision) if not d.superseded_by][-keep:],
+        next_steps=[step] if (step := services.saved_next(relay)) else [],
+        tried=[a for a in relay.items("attempt", Attempt) if a.outcome == "failed"][-5:],
         key_files=[FileRef(file=name, why="source of a fact")
                    for name in sorted({f.source.file for f in facts if f.source})],
         project_hash=hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()[:16],

@@ -120,10 +120,13 @@ def test_hook_only_speaks_for_trusted_projects(project, monkeypatch, tmp_path_fa
     monkeypatch.chdir(root)
     monkeypatch.setenv("RELAY_HOME", str(tmp_path_factory.mktemp("home")))
     run = lambda *args: CliRunner().invoke(app, list(args))
-    run("task", "ship it", "--priority", "high")
+    from relay import services
+    services.add_task(relay, "ship it", "high", None, None)
     assert run("hook", "session-start").output == ""
     _trust(relay.root)
-    assert "ship it" in run("hook", "session-start").output
+    started = run("hook", "session-start").output
+    assert "ship it" in started
+    assert "run relay resume, then relay brief" in started  # a real session ignored the skill without this line
     assert run("config", "recent_decisions", "2").exit_code == 0
     (root / "AGENTS.md").write_text("mine\n")
     run("agents-md")

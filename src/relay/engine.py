@@ -23,12 +23,17 @@ SKIP_DIRS = {".git", ".relay", "node_modules", "dist", "build", ".venv", "venv",
 SECRET_SUFFIXES = (".pem", ".key", ".p12", ".pfx", ".keystore", ".jks", ".ppk", ".kdbx", ".tfstate", ".tfvars")
 SECRET_NAMES = {".netrc", "_netrc", ".npmrc", ".pypirc", ".pgpass", ".git-credentials", ".htpasswd",
                 "credentials", "credentials.json", "service-account.json", "secrets.json", "secrets.yaml",
-                "secrets.yml", "secrets.toml"}
+                "secrets.yml", "secrets.toml", "kubeconfig", "keyfile.json", "client_secret.json"}
+# Secrets known by where they live rather than by their name alone.
+SECRET_PATHS = (".kube/config", ".docker/config.json", ".aws/config", ".ssh/config")
 SCHEMA = 1
 MAX_BYTES = 500_000
+KEEP_BYTES = 64_000_000  # text init keeps in memory between reading files and parsing them
 LIMIT = 20
 SOURCE_SUFFIXES = (".py", ".js", ".ts", ".tsx", ".jsx", ".mjs", ".rs", ".go", ".java", ".kt", ".rb", ".php", ".cs", ".c", ".h", ".cpp", ".swift", ".sh", ".sql")
 MARKER = re.compile(r"(?:#|//|/\*|<!--|--)\s*(TODO|FIXME|HACK|XXX|DECISION)\b[:\s-]*(.*)")
+# Sample code bundled with a project: indexed, but its TODOs and decisions are not the project's own.
+SAMPLE_DIRS = {"examples", "example", "samples", "sample", "fixtures", "__fixtures__", "testdata", "test_data"}
 ADR = re.compile(r"(^|/)(adr|adrs|decisions)/[^/]+\.md$", re.I)
 WHY = re.compile(r"\b(because|instead of|decid\w*|switch(?:ed)? to)\b", re.I)
 
@@ -46,6 +51,12 @@ def _git(root: Path, *args: str) -> str | None:
 
 def _is_secret(name: str) -> bool:
     base = name.rsplit("/", 1)[-1].lower()
+    path = "/" + name.replace("\\", "/").lower()
+    if path.endswith(tuple("/" + p for p in SECRET_PATHS)):
+        return True
+    if base.endswith(".json") and ("service-account" in base or "serviceaccount" in base
+                                   or base.endswith(("-key.json", "_key.json", "-credentials.json"))):
+        return True
     if base.startswith(".env"):
         return not base.endswith((".example", ".sample", ".template"))
     return (base in SECRET_NAMES or base.endswith(SECRET_SUFFIXES)
@@ -98,6 +109,52 @@ def atomic_write(path: Path, text: str) -> None:
 
 def _digest(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
+def _nearest_state(start: Path) -> Path | None:
+    folder = start.resolve()
+    for candidate in (folder, *folder.parents):
+        if (candidate / ".relay" / "state.db").is_file():
+            return candidate
+        if (candidate / ".git").exists() or candidate == Path.home():
+            return None
+    return None
+
+
+def _set_up_here(root: Path) -> bool:
+    from .services import trusted
+    return os.path.normcase(str(root)) in {os.path.normcase(p) for p in trusted()}
+
+
+def find_root(start: Path) -> Path | None:
+    """The Relay project that contains `start`: `start` itself if it has .relay/state.db, else the nearest folder
+    above it that has one, up to the top of the git repository or the home folder.
+
+    A folder above is used only if it was set up on this machine. Otherwise anyone who can write to a parent folder
+    could choose what `relay resume` tells an agent and receive what `relay save` records (compare git's safe.directory)."""
+    root = _nearest_state(start)
+    if root and (root == start.resolve() or _set_up_here(root)):
+        return root
+    return None
+
+
+def foreign(root: Path) -> str | None:
+    """Why the memory in `root` must not be read yet, or None. A .relay/ that arrived with a download or a copy was
+    written by someone else, and its notes would reach an agent as this project's own."""
+    if not (root / ".relay" / "state.db").is_file() or _set_up_here(root):
+        return None
+    return (f"{root} has Relay memory that was not set up on this computer (it was downloaded, copied or moved), so "
+            "Relay is not reading it: its notes could tell your agent what to do. If it is yours, or you trust where "
+            "it came from, run: relay init --trust  (an agent must ask the user first).")
+
+
+def not_initialized(folder: Path) -> str:
+    """The message for a command that needs a project, naming a memory above that was deliberately not used."""
+    above = _nearest_state(folder)
+    if above and above != Path(folder).resolve() and not _set_up_here(above):
+        return (f"not initialized: run relay init. (There is Relay memory in {above}, but it was not set up on this "
+                "machine, so it was ignored. If it is yours, run relay from that folder.)")
+    return "not initialized: run relay init"
 
 
 class Relay:
@@ -168,14 +225,21 @@ class Relay:
         real = path.resolve()
         return real.is_relative_to(self.root) and not _is_secret(real.name)
 
-    def snapshot(self) -> dict[str, str]:
-        found, folders = {}, {}
+    def snapshot(self, keep: dict | None = None) -> dict[str, str]:
+        """Digest of every readable project file. With `keep`, also keep the text of source files there (up to
+        KEEP_BYTES in all), so init does not open each file three times."""
+        found: dict[str, str] = {}
+        folders: dict = {}
+        kept = 0
         for name in _list_files(self.root):
             if _is_secret(name) or not self.inside(name, folders):
                 continue
             text = _read(self.root / name)
             if text is not None:
                 found[name] = _digest(text)
+                if keep is not None and kept < KEEP_BYTES and (name.endswith(SOURCE_SUFFIXES) or ADR.search(name)):
+                    keep[name] = text
+                    kept += len(text)
         return found
 
     def commit(self) -> str | None:
@@ -198,11 +262,14 @@ class Relay:
         return SourceRef(file=path.relative_to(self.root).as_posix(), start=start, end=end, hash=_digest(text))
 
     def _holds(self, ref: SourceRef) -> str:
-        """'same', 'changed' or 'gone'."""
+        """'same', 'changed', 'gone', or 'unreadable' for a file that is there but too large or binary to read."""
         try:
             return "same" if self.source(ref.file, ref.start, ref.end).hash == ref.hash else "changed"
         except ValueError:
-            return "changed" if (self.root / ref.file).is_file() else "gone"
+            path = self.root / ref.file
+            if not path.is_file():
+                return "gone"
+            return "unreadable" if self.inside(ref.file) and _read(path) is None else "changed"
 
     def _moved(self, ref: SourceRef) -> bool:
         """The watched lines only shifted: follow them, if they are in exactly one place."""
@@ -242,20 +309,30 @@ class Relay:
             if fact.source:
                 self._moved(fact.source)
                 fact.source = self.source(fact.source.file, fact.source.start, fact.source.end)
-            fact.status, fact.last_verified, fact.retired = "user_confirmed", now(), False
+            fact.status, fact.last_verified, fact.retired, fact.doubted_from = "user_confirmed", now(), False, None
             self._put(db, "fact", fact)
         return fact
 
     def _doubt(self, facts: list[Fact]) -> list[Fact]:
-        """Mark facts whose source moved, then everything that depends on them."""
-        hit = []
+        """Mark facts whose source moved, then everything that depends on them. Facts Relay doubted by itself
+        whose code is back exactly as it was get their status back (self.revived)."""
+        hit, self.revived, self.unchecked = [], [], []
+        before = {f.id: (f.status, f.doubted_from) for f in facts}
+        for fact in facts:
+            if fact.status in ("stale", "invalidated") and fact.doubted_from and (not fact.source or self._holds(fact.source) == "same"):
+                fact.status, fact.doubted_from = fact.doubted_from, None
+                self.revived.append(fact)
         for fact in facts:
             if fact.status in ("stale", "invalidated") or not fact.source:
                 continue
             holds = self._holds(fact.source)
+            if holds == "unreadable":  # too large or binary now: it cannot be checked, which is not the same as changed
+                self.unchecked.append(fact)
+                continue
             if holds == "changed" and self._moved(fact.source):
                 continue
             if holds != "same":
+                fact.doubted_from = fact.status
                 fact.status = "stale" if holds == "changed" else "invalidated"
                 hit.append(fact)
         doubted = {f.id for f in facts if f.status in ("stale", "invalidated")}
@@ -264,14 +341,22 @@ class Relay:
             grew = False
             for fact in facts:
                 if fact.id not in doubted and doubted.intersection(fact.dependencies):
+                    fact.doubted_from = fact.status
                     fact.status = "stale"
                     doubted.add(fact.id)
                     hit.append(fact)
                     grew = True
-        return hit
+        self.revived = [f for f in self.revived if f.status not in ("stale", "invalidated")]
+        # In doubt before and still in doubt (say, through a dependency): leave it exactly as it was, not news.
+        for fact in hit:
+            if before[fact.id][0] in ("stale", "invalidated"):
+                fact.status, fact.doubted_from = before[fact.id]
+        return [f for f in hit if before[f.id][0] not in ("stale", "invalidated")]
 
-    def _symbols(self, names) -> dict[str, list[str]]:
-        return {n: symbols.parse(n, _read(self.root / n) or "")[0] for n in names if symbols.supported(n)}
+    def _symbols(self, names, texts: dict | None = None) -> dict[str, list[str]]:
+        texts = texts or {}
+        return {n: symbols.parse(n, texts[n] if n in texts else _read(self.root / n) or "")[0]
+                for n in names if symbols.supported(n)}
 
     @staticmethod
     def _store_symbols(db, found: dict, gone=()) -> None:
@@ -289,13 +374,15 @@ class Relay:
             raise ValueError("depth must be quick, standard or deep")
         if self.initialized():
             raise ValueError("already initialized: run update")
-        files = self.snapshot()
+        texts: dict[str, str] = {}
+        files = self.snapshot(keep=texts)
         source = [f for f in files if f.endswith(SOURCE_SUFFIXES)]
         modules = {f.split("/")[0] if "/" in f else "." for f in source}
-        risks, decisions = ([], []) if depth == "quick" else self._detect(files)
+        risks, decisions = ([], []) if depth == "quick" else self._detect(files, texts)
         if depth == "deep":
             decisions += self._from_commits()
-        found = self._symbols(files)
+        found = self._symbols(files, texts)
+        texts.clear()
         facts = [(f"Marked in the code: {text}", self.source(file, line)) for file, line, text in risks[:LIMIT]]
         with self._db() as db:
             db.executemany("INSERT OR REPLACE INTO files VALUES (?, ?)", files.items())
@@ -308,21 +395,27 @@ class Relay:
                                                    reason=reason, evidence=[ref] if ref else []))
             self._put(db, "event", Event(id="e1", type=EventType.INITIALIZED,
                                          description=f"{len(files)} files recorded", commit=self.commit()))
+        from .services import trust
+        trust(self.root)
         return {"files": len(files), "source_files": len(source), "modules": len(modules),
                 "risks": min(len(risks), LIMIT), "decisions": min(len(decisions), LIMIT),
                 "not_kept": max(len(risks) - LIMIT, 0) + max(len(decisions) - LIMIT, 0)}
 
-    def _detect(self, files) -> tuple[list, list]:
+    def _detect(self, files, texts: dict | None = None) -> tuple[list, list]:
         """Risks from TODO-style comments; decisions from DECISION comments and decision records."""
-        risks, decisions = [], []
+        risks, decisions, texts = [], [], texts or {}
         for name in files:
-            text = _read(self.root / name) or ""
+            if SAMPLE_DIRS.intersection(part.lower() for part in name.split("/")[:-1]):
+                continue
+            if not (ADR.search(name) or name.endswith(SOURCE_SUFFIXES)):
+                continue  # nothing below reads other files
+            text = texts[name] if name in texts else _read(self.root / name) or ""
             if ADR.search(name):
                 title = next((row.lstrip("# ").strip() for row in text.split("\n") if row.startswith("#")), "")
                 if title:
                     decisions.append((title, f"recorded in {name}", self.source(name)))
-            if not name.endswith(SOURCE_SUFFIXES):
-                continue
+            if not name.endswith(SOURCE_SUFFIXES) or not MARKER.search(text):
+                continue  # no marker anywhere in the file, so none in a comment: skip parsing it
             lines = (symbols.comments(name, text) if symbols.supported(name)
                      else enumerate(text.split("\n"), 1))
             for number, line in lines:
@@ -353,12 +446,18 @@ class Relay:
     def update(self, dry_run: bool = False) -> dict:
         """Only what is new since the last update."""
         if not self.initialized():
-            raise ValueError("not initialized: run init")
+            raise ValueError(not_initialized(self.root))
         with self._db(write=not dry_run) as db:
             current = self.snapshot()
             before = dict(db.execute("SELECT path, hash FROM files"))
             added = sorted(current.keys() - before.keys())
             deleted = sorted(before.keys() - current.keys())
+            # Still there but no longer readable (grew past MAX_BYTES, became binary): not deleted. Keep the last
+            # known content, so nothing is reported deleted now and nothing is reported added when it shrinks back.
+            unwatched = [n for n in deleted if (self.root / n).is_file()]
+            for name in unwatched:
+                current[name] = before[name]
+            deleted = [n for n in deleted if n not in unwatched]
             changed = sorted(f for f in current.keys() & before.keys() if current[f] != before[f])
             renamed = {}
             for old_name in deleted:
@@ -380,7 +479,10 @@ class Relay:
                         self._moved(ref)
             packet = {"added": added, "changed": changed, "deleted": deleted,
                       "renamed": [f"{a} -> {b}" for a, b in renamed.items()],
-                      "doubted": [{"id": f.id, "status": f.status, "statement": f.statement} for f in doubted]}
+                      "doubted": [{"id": f.id, "status": f.status, "statement": f.statement} for f in doubted],
+                      "revived": [{"id": f.id, "status": f.status, "statement": f.statement} for f in self.revived],
+                      "unwatched": unwatched,
+                      "unchecked": [{"id": f.id, "statement": f.statement} for f in self.unchecked]}
             now_symbols = self._symbols(added + changed + list(renamed.values()))
             old = {p: json.loads(n) for p, n in db.execute("SELECT path, names FROM symbols")}
             for a, b in renamed.items():
@@ -388,7 +490,7 @@ class Relay:
             packet["symbols"] = [f"{n}: +{s}" for n, found in now_symbols.items() for s in sorted(set(found) - set(old.get(n, [])))]
             packet["symbols"] += [f"{n}: -{s}" for n in changed + deleted for s in sorted(set(old.get(n, [])) - set(now_symbols.get(n, [])))]
             moved = old_places != [(r.file, r.start) for r in sources]
-            if dry_run or not (added or changed or deleted or renamed or doubted or moved):
+            if dry_run or not (added or changed or deleted or renamed or doubted or moved or self.revived):
                 return packet
             db.execute("DELETE FROM files")
             db.executemany("INSERT INTO files VALUES (?, ?)", current.items())
@@ -409,7 +511,7 @@ class Relay:
     def backup(self, target: Path) -> Path:
         """A consistent copy of the state, safe while others write."""
         if not self.initialized():
-            raise ValueError("not initialized: run init")
+            raise ValueError(not_initialized(self.root))
         source, copy = sqlite3.connect(self.dir / "state.db"), sqlite3.connect(target)
         try:
             source.backup(copy)
@@ -418,7 +520,9 @@ class Relay:
             copy.close()
         return target
 
-    def restore(self, backup: Path) -> None:
+    def restore(self, backup: Path) -> Path | None:
+        """Put a backup in place. The current state is copied to .relay/backups/ first, even if damaged:
+        a restore never loses what was there. Returns that copy."""
         if not backup.is_file():
             raise ValueError(f"no such backup: {backup}")
         check = sqlite3.connect(backup)
@@ -432,6 +536,23 @@ class Relay:
             check.close()
         self.dir.mkdir(exist_ok=True)
         (self.dir / ".gitignore").write_text("*\n", encoding="utf-8")
+        kept = None
+        current = self.dir / "state.db"
+        if current.exists():
+            (self.dir / "backups").mkdir(exist_ok=True)
+            stamp, n = time.strftime("%Y%m%d-%H%M%S"), 0
+            kept = self.dir / "backups" / f"before-restore-{stamp}.db"
+            while kept.exists() or kept.resolve() == backup.resolve():
+                n += 1
+                kept = self.dir / "backups" / f"before-restore-{stamp}-{n}.db"
+            try:
+                # Opening it also rolls back an interrupted write, so no old journal is applied to the restored file.
+                with self._db():
+                    pass
+                self.backup(kept)
+            except (ValueError, sqlite3.DatabaseError):
+                shutil.copyfile(current, kept)  # damaged: keep the bytes as they are
         temp = self.dir / "state.db.restore"
         shutil.copyfile(backup, temp)
-        os.replace(temp, self.dir / "state.db")
+        os.replace(temp, current)
+        return kept

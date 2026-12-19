@@ -1,8 +1,8 @@
 { "hooks": {
   "SessionStart": [{ "hooks": [{ "type": "command", "command": "relay hook session-start" }] }],
-  "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "relay hook prompt" }] }],
-  "Stop": [{ "hooks": [{ "type": "command", "command": "relay hook stop" }] }],
-  "Notification": [{ "matcher": "permission_prompt", "hooks": [{ "type": "command", "command": "relay hook waiting" }] }],
-  "PreCompact": [{ "hooks": [{ "type": "command", "command": "relay hook pre-compact" }] }],
-  "SessionEnd": [{ "hooks": [{ "type": "command", "command": "relay hook session-end" }] }]
+  "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "relay hook prompt; exit 0" }] }],
+  "Stop": [{ "hooks": [{ "type": "command", "command": "relay hook stop; exit 0" }] }],
+  "Notification": [{ "matcher": "permission_prompt", "hooks": [{ "type": "command", "command": "relay hook waiting; exit 0" }] }],
+  "PreCompact": [{ "hooks": [{ "type": "command", "command": "relay hook pre-compact; exit 0" }] }],
+  "SessionEnd": [{ "hooks": [{ "type": "command", "command": "relay hook session-end; exit 0" }] }]
 } }

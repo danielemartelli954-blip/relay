@@ -1,6 +1,6 @@
 """Rebuild the still images and the GIF in assets/ from real `relay` output.
 
-Videos: tools/make_video.py. Needs Pillow and an installed `relay`. Run: python tools/make_media.py
+Videos: tools/make_video.py. Needs Pillow and an installed `relay` (or RELAY_BIN=path). Run: python tools/make_media.py
 The terminal pictures are renderings of captured output, not screen recordings.
 """
 import os
@@ -190,7 +190,7 @@ class Demo:
     def run(self, *args, cwd=None, keep=None):
         """(command line, output lines) of a real run. `keep` trims long output and says so."""
         cwd = cwd or self.work
-        done = subprocess.run(["relay", *args], cwd=cwd, env=self.env, capture_output=True, encoding="utf-8")
+        done = subprocess.run([os.environ.get("RELAY_BIN", "relay"), *args], cwd=cwd, env=self.env, capture_output=True, encoding="utf-8")
         text = (done.stdout + done.stderr).replace(str(cwd), ".").replace(str(self.folder), ".")
         text = text.replace(str(Path.home()), "~").replace("\\", "/")
         lines = text.rstrip().split("\n")
@@ -216,6 +216,25 @@ class Demo:
         self.core.write_text("def format_price(cents, currency='EUR'):\n    return f'{cents / 100:.2f} {currency}'\n",
                              encoding="utf-8")
         return ["# shop-core: format_price gets a currency"]
+
+
+def everyday(demo: Demo) -> dict:
+    """The daily path on a fresh copy of the shop: save with a next step, change code, save again, resume, share,
+    check. Used by the GIF and the cli-*.png stills."""
+    r = {}
+    r["init"] = demo.run("init")
+    r["task"] = demo.run("task", "Handle unknown items in total()", "--priority", "high")
+    r["fact"] = demo.run("fact", "Cake costs 450 cents", "--file", "shop/cart.py")
+    r["attempt"] = demo.run("attempt", "Tried float prices", "--lesson", "totals were off by a cent")
+    r["save1"] = demo.run("save", "Cart totals work", "--next", "Make total() skip unknown items")
+    r["change"] = demo.change()
+    r["save2"] = demo.run("save", "Discount module added")
+    r["resume"] = demo.run("resume")
+    r["share"] = demo.run("share")
+    received = demo.folder / "received.link"
+    shutil.copy(demo.work / ".relay" / "handoff.link", received)
+    r["check"] = demo.run("check", str(received))
+    return r
 
 
 def story(demo: Demo) -> dict:
@@ -263,8 +282,18 @@ def screenshots(r):
     }
     for name, lines in shots.items():
         columns = 90
-        height = 100 + int(20 * 1.42) * len(wrap(lines, columns))
+        height = 140 + int(20 * 1.42) * (len(wrap(lines, columns)) + 1)
         terminal(lines, (1100, height), 20).quantize(64).save(folder / f"{name}.png", optimize=True)
+
+
+def cli_stills(e):
+    """The three README stills of the daily path, from the same run as the GIF."""
+    folder = ASSETS / "screenshots"
+    shots = {"cli-save": e["save1"] + [""] + e["change"] + e["save2"], "cli-resume": e["resume"],
+             "cli-handoff": e["share"] + [""] + e["check"]}
+    for name, lines in shots.items():
+        height = 140 + int(20 * 1.42) * (len(wrap(lines, 100)) + 1)
+        terminal(lines, (1280, max(height, 360)), 20).quantize(64).save(folder / f"{name}.png", optimize=True)
 
 
 # ---------------------------------------------------------------- animation and video
@@ -276,10 +305,11 @@ def gif(r):
         frames.append(terminal(screen, size, 20, caption).quantize(64))
         times.append(ms)
 
-    for caption, key, ms in [("Initialize once", "init", 2200), ("Change the code", "change", 1500),
-                             ("Only what changed", "update", 2600), ("Hand it over", "share", 2000),
-                             ("Next session: where were we?", "resume", 3900)]:
-        if key in ("share", "resume"):
+    for caption, key, ms in [("Initialize once", "init", 2200), ("Save when you stop", "save1", 2400),
+                             ("Change the code", "change", 1400), ("Save again: the next step is kept", "save2", 2800),
+                             ("Next session: where were we?", "resume", 4600), ("Hand it over", "share", 2200),
+                             ("The receiver checks it", "check", 2200)]:
+        if key in ("save1", "resume", "share"):
             screen.clear()
         screen.append(r[key][0])
         add(caption, 500)
@@ -305,7 +335,9 @@ def main():
         temp = Path(temp).resolve()
         r = story(Demo(temp))
         screenshots(r)
-        print(f"gif: {gif(r):.1f} s")
+        e = everyday(Demo(temp / "everyday"))
+        cli_stills(e)
+        print(f"gif: {gif(e):.1f} s")
 
 
 if __name__ == "__main__":

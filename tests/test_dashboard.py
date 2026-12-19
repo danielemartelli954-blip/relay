@@ -127,9 +127,9 @@ def test_untrusted_text_stays_data_and_secrets_are_masked(client, project):
 
 def test_changes_made_here_are_seen_by_the_cli(client):
     status, made = client.act("task_add", title="Round the totals", priority="high")
-    assert status == 200 and "next: t1 Round the totals" in run("resume")
+    assert status == 200 and "next (first open task): t1 Round the totals" in run("resume")
     assert client.act("task_done", task=made["id"], tested="unit test")[0] == 200
-    assert "next: no open task is ready" in run("resume")
+    assert "next: no open tasks" in run("resume")
     assert client.act("task_done", task=made["id"])[0] == 400
     assert client.act("decision_add", title="Use cents", reason="no float errors")[1]["new"]
     assert "Use cents" in run("brief")

@@ -2,14 +2,16 @@
 import { api, h, icon, toast, empty } from "./ui.js";
 import { VIEWS } from "./views.js";
 
+// The three everyday actions first (resume, tasks, hand over) and the memory they rest on. Every other page is
+// still here, under More, with a name that says what it shows.
 const NAV = [
-  [null, [["overview", "Overview"], ["inbox", "Inbox"]]],
-  ["Workspace", [["projects", "Projects"], ["sessions", "Sessions"], ["timeline", "Activity"], ["replay", "Replay"]]],
-  ["Project intelligence", [["memory", "Memory"], ["tasks", "Tasks"], ["decisions", "Decisions"], ["lessons", "Lessons"], ["knowledge", "Knowledge graph"], ["insights", "Insights"], ["mesh", "Mesh"]]],
-  ["Continuity", [["handoffs", "Handoffs"], ["context", "Context Inspector"]]],
-  ["Help", [["guide", "Guide"]]],
-  ["Settings", [["companion", "Companion"], ["system", "System"]]],
+  [null, [["overview", "Where things stand"], ["tasks", "Tasks"], ["handoffs", "Hand over"], ["memory", "Memory"]]],
+  ["All projects", [["projects", "Projects"], ["inbox", "Needs attention"]]],
+  ["More", [["timeline", "Activity"], ["decisions", "Decisions"], ["lessons", "Lessons and saves"], ["context", "What the agent reads"],
+    ["sessions", "Live sessions"], ["replay", "Replay"], ["knowledge", "Knowledge graph"], ["mesh", "Mesh"], ["insights", "Insights"], ["companion", "Companion"]]],
+  ["Help", [["guide", "Guide"], ["system", "System"]]],
 ];
+const FOLDED = new Set(["More"]);
 
 const store = (key, value) => {
   try {
@@ -27,7 +29,10 @@ export const app = {
     // A link may name the project by id (#/memory?project=abc123); it becomes the current one.
     const linked = new URLSearchParams(location.hash.split("?")[1] || "").get("project");
     if (linked && ready.some((p) => p.id === linked)) store("project", linked);
-    return ready.find((p) => p.id === store("project")) || ready[0] || null;
+    // Otherwise the project the dashboard was started in, then the one with the newest activity.
+    const newest = [...ready].sort((a, b) => (b.last_event?.time || "").localeCompare(a.last_event?.time || ""))[0];
+    return ready.find((p) => p.id === store("project")) || ready.find((p) => p.id === this.meta?.started_in)
+      || newest || null;
   },
   select(id) { store("project", id); },
   go(hash) { if (location.hash === hash) render(); else location.hash = hash; },
@@ -56,14 +61,17 @@ function shell() {
   const current = route().name === "project" ? "projects" : route().name;
   document.getElementById("sidebar").replaceChildren(
     h("div", { class: "brand" }, icon("relay"), h("span", {}, "Relay")),
-    h("nav", { "aria-label": "Main" }, NAV.map(([group, items]) => [
-      group ? h("div", { class: "group" }, group) : null,
-      items.map(([id, label]) => h("a", {
+    h("nav", { "aria-label": "Main" }, NAV.map(([group, items]) => {
+      const links = items.map(([id, label]) => h("a", {
         class: "nav", href: `#/${id}`, title: label, "aria-label": label, "aria-current": current === id ? "page" : null,
         onclick: () => root.classList.remove("drawer"),
-      }, icon(id), h("span", {}, label))),
-    ])),
-    h("div", { class: "foot small muted" }, `Relay ${app.meta?.version || ""} · local only`, app.meta?.readonly ? " · read-only" : ""),
+      }, icon(id), h("span", {}, label)));
+      if (!FOLDED.has(group)) return [group ? h("div", { class: "group" }, group) : null, links];
+      const open = items.some(([id]) => id === current);
+      return h("details", { class: "fold", open: open || null }, h("summary", { class: "group" }, group), links);
+    })),
+    h("div", { class: "foot small muted", title: app.meta?.readonly ? "Started with relay dashboard --readonly: pages show everything, buttons that change memory are hidden." : "Runs on this computer only (127.0.0.1)." },
+      `Relay ${app.meta?.version || ""} · this computer only`, app.meta?.readonly ? " · view only (--readonly)" : ""),
   );
 
   const ready = (app.meta?.projects || []).filter((p) => p.state === "ok");

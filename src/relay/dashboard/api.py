@@ -76,7 +76,8 @@ class Dashboard:
             tasks = relay.items("task", Task)
             facts = relay.items("fact", Fact)
             events = relay.items("event", Event)
-            upcoming = services.next_task(relay)
+            step = services.next_step(relay)
+            saves = [c for c in relay.items("checkpoint", Checkpoint) if c.trigger in ("manual", "milestone")]
             with relay._db(write=False) as db:
                 names = [row[0] for row in db.execute("SELECT path FROM files")]
             count: dict[str, int] = {}
@@ -94,7 +95,10 @@ class Dashboard:
                     "facts": sum(not f.retired for f in facts),
                     "to_check": sum(f.status in services.DOUBT and not f.retired for f in facts),
                     "decisions": sum(not d.superseded_by for d in relay.items("decision", Decision)),
-                    "next_task": upcoming.title if upcoming else None,
+                    "next_task": step[0] if step else None,
+                    "next_source": step[1] if step else None,
+                    "last_save": {"note": saves[-1].note, "time": saves[-1].timestamp.isoformat(),
+                                  "since": max(0, len(events) - saves[-1].events)} if saves else None,
                     "handoff": (relay.dir / "handoff.link").is_file(),
                     "autopilot": autopilot.status(relay)["running"]}
         except (ValueError, OSError, sqlite3.Error) as error:
@@ -112,7 +116,9 @@ class Dashboard:
     def meta(self) -> dict:
         projects = [self.summary(pid, path) for pid, path in self.paths().items()]
         projects.sort(key=lambda p: (not p["favorite"], p["state"] != "ok", p["name"].lower()))
-        return {"version": __version__, "readonly": self.readonly, "projects": projects}
+        # The project `relay dashboard` was started in is the current one until the user picks another.
+        started = project_id(self.extra[0]) if self.extra else None
+        return {"version": __version__, "readonly": self.readonly, "projects": projects, "started_in": started}
 
     def _ready_projects(self):
         for pid, path in self.paths().items():
@@ -156,7 +162,7 @@ class Dashboard:
                 elif f.source and relay._holds(f.source) != "same" and not relay._moved(f.source.model_copy()):
                     add("fact", f.id, f.statement, f"{f.source.file} changed since this was last checked")
                 elif f.status == "inferred":
-                    add("unverified", f.id, f.statement, "noted by Relay or an agent, never confirmed by a person")
+                    add("unverified", f.id, f.statement, "written by Relay or an agent; nobody has checked it against the code yet")
             for d in relay.items("decision", Decision):
                 if not d.superseded_by and any(
                         relay._holds(r) != "same" and not relay._moved(r.model_copy()) for r in d.evidence):
@@ -173,7 +179,9 @@ class Dashboard:
                     add("handoff", r["name"], r["summary"], "received, not reviewed or imported yet (Handoffs page)")
             if scan:
                 for line in reports.drift(relay):
-                    add("drift", line.split(" ", 1)[0], line, "documentation names something the code does not have")
+                    add("drift", line.split(" ", 1)[0], line,
+                        "a function the code never mentions: maybe removed, maybe from a library; check by hand"
+                        if reports.UNCERTAIN in line else "documentation names a file that is not there")
             if str(relay.root) not in services.trusted():
                 add("integration", relay.root.name, "hooks do not trust this project",
                     "it was added with --project; run relay init in it on this machine")
@@ -182,7 +190,8 @@ class Dashboard:
                     add("task", t.id, t.title, f"blocked: {t.blocker}")
                 elif t.state == "done" and not t.tested:
                     add("task", t.id, t.title, "closed without saying how it was checked")
-        return rows
+        # Something that changed comes before a note nobody has confirmed yet: those are many and rarely urgent.
+        return sorted(rows, key=lambda r: r["kind"] == "unverified")
 
     def overview(self, span: str) -> dict:
         if span not in RANGES:
@@ -288,10 +297,10 @@ class Dashboard:
             {"ok": bool(shutil.which("relay")), "text": "relay on PATH (hooks and Skills need it)",
              "fix": "install with pipx or uv tool install"},
         ]
-        home = Path.home() / ".agents" / "skills" / "project-relay" / "SKILL.md"
+        home = Path.home() / ".agents" / "skills" / "relay" / "SKILL.md"
         integrations = [
             {"name": "Claude Code", "state": "found on PATH" if shutil.which("claude") else "not found",
-             "note": "Relay ships a Claude Code Skill and hooks; see docs/AGENTS.md."},
+             "note": "Relay ships a Claude Code Skill and hooks; see docs/CLAUDE_CODE.md."},
             {"name": "Codex", "state": "skill installed" if home.exists() else "skill not installed",
              "note": "Not tested live with Codex. Install with relay codex-skill --write."},
         ]
@@ -483,13 +492,13 @@ class Dashboard:
             from ..coord import Coord
             coord = Coord(relay.root)
             if action == "claim_release":  # a person in the dashboard; logged as an override
-                found = coord.release(text("claim"), None, force=True, adapter="dashboard")
-                return {"id": found.claim_id, "status": found.status}
+                claim = coord.release(text("claim"), None, force=True, adapter="dashboard")
+                return {"id": claim.claim_id, "status": claim.status}
             if action == "conflict_resolve":
                 coord.resolve(text("conflict"), text("note", "handled in the dashboard"), by="dashboard")
                 return {"id": text("conflict"), "resolved": True}
-            found = coord.end(text("session"), "stopped", source="user", adapter="dashboard")
-            return {"id": found.session_id, "status": found.status}
+            ended = coord.end(text("session"), "stopped", source="user", adapter="dashboard")
+            return {"id": ended.session_id, "status": ended.status}
         if action in ("inbox_dismiss", "inbox_restore"):
             key = text("key", limit=1000)
             keys = [k for k in _dismissed(relay) if k != key] + ([key] if action == "inbox_dismiss" else [])

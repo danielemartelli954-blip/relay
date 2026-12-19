@@ -18,8 +18,8 @@ CANDIDATES = ["chrome", "google-chrome", "chromium", "chromium-browser", "msedge
 BROWSER = next((found for c in CANDIDATES if (found := shutil.which(c) or (c if Path(c).is_file() else None))), None)
 
 ROUTES = {
-    "overview": ["Welcome back", "Relay Inbox"],
-    "inbox": ["Relay Inbox", "never confirmed by a person"],
+    "overview": ["Where things stand", "How Relay works", "Needs your attention"],
+    "inbox": ["Needs attention", "nobody has checked it"],
     "projects": ["Projects", "shop"],
     "sessions": ["Sessions", "No session has registered"],
     "guide": ["Guide", "Work beside other sessions", "done in this project"],
@@ -32,8 +32,8 @@ ROUTES = {
     "mesh": ["Mesh", "No mesh found"],
     "replay": ["Replay", "of"],
     "timeline": ["Activity"],
-    "handoffs": ["Handoffs", "Received"],
-    "context": ["Context Inspector"],
+    "handoffs": ["Hand over", "Received"],
+    "context": ["What the agent reads"],
     "system": ["System", "Doctor"],
 }
 

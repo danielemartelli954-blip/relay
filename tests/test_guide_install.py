@@ -1,5 +1,6 @@
 """The dashboard guide, relay doctor's installation checks, and install.py."""
 import importlib.util
+import os
 import re
 import shlex
 import subprocess
@@ -142,3 +143,71 @@ def test_installer_parses_on_old_pythons():
     source = (ROOT / "install.py").read_text(encoding="utf-8")
     ast.parse(source, feature_version=(3, 6))
     assert "f\"" not in source and "f'" not in source  # f-strings would be fine from 3.6, but keep it plain
+
+
+def test_wildcards_reach_relay_unexpanded(project, monkeypatch, capsys):
+    """On Windows, Click expanded "*" into file names before Relay saw it (--scope "docs/**" failed)."""
+    import tomllib
+
+    import relay
+    # The entry point checks for a hook outside any project first, then runs cli.run().
+    assert tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["scripts"]["relay"] == "relay:main"
+    monkeypatch.chdir(project)
+    monkeypatch.setattr(sys, "argv", ["relay", "lessons", "*"])
+    with pytest.raises(SystemExit) as stop:
+        relay.main()  # cli.app() here fails on Windows: "*" becomes every file name
+    assert stop.value.code in (0, None), capsys.readouterr()
+
+
+def test_doctor_says_open_a_new_terminal_when_path_is_already_saved(project, monkeypatch):
+    import relay.cli as cli
+    monkeypatch.setattr(cli.shutil, "which", lambda name: None)
+    monkeypatch.setattr(cli, "_path_saved_but_not_loaded", lambda folder: "Your user PATH")
+    out = CliRunner().invoke(app, ["doctor"]).output
+    assert "already lists" in out and "close and reopen Claude Code" in out and "SetEnvironmentVariable" not in out
+
+
+def test_audit_skips_decisions_in_bundled_examples(tmp_path, monkeypatch):
+    """Found on Relay's own repository: its examples/demo shop's decisions showed up as Relay's."""
+    monkeypatch.setenv("RELAY_HOME", str(tmp_path / "home"))
+    root = tmp_path / "app"
+    (root / "examples" / "demo" / "docs" / "adr").mkdir(parents=True)
+    (root / "examples" / "demo" / "docs" / "adr" / "0001-cents.md").write_text("# Keep prices in cents\n")
+    (root / "examples" / "demo" / "shop.py").write_text("# TODO demo only\n")
+    (root / "docs" / "adr").mkdir(parents=True)
+    (root / "docs" / "adr" / "0001-sqlite.md").write_text("# Store state in SQLite\n")
+    (root / "main.py").write_text("# TODO real work\n")
+    monkeypatch.chdir(root)
+    assert CliRunner().invoke(app, ["init"]).exit_code == 0
+    brief = CliRunner().invoke(app, ["brief"]).output
+    assert "Store state in SQLite" in brief and "real work" in brief
+    assert "cents" not in brief and "demo only" not in brief
+
+
+def test_coordination_benchmark_measures_real_cases(monkeypatch):
+    """A small part of `relay benchmark coordination`, run for real: the full suite takes about two minutes."""
+    import tempfile
+
+    from relay import bench_coord
+    monkeypatch.setattr(bench_coord, "SCENARIOS", [s for s in bench_coord.SCENARIOS
+                                                   if s[0] in ("same file claimed by both", "different ports")])
+    bench = bench_coord.Bench(Path(tempfile.mkdtemp(prefix="relay-bench-test-")))
+    found = bench_coord.detection(bench, trials=1)
+    assert [row["correct"] for row in found["scenarios"]] == [True, True]
+    assert (found["true_positives"], found["false_positives"], found["missed"]) == (1, 0, 0)
+    root = bench.project("simulated")
+    sid = bench.session(root, "check")
+    assert bench.json(root, "session", "show", sid)["simulated"] is True
+    assert bench_coord.recovery(bench)["exact_match"]
+    assert bench_coord.handoff(bench)["correct"]
+    assert CliRunner().invoke(app, ["benchmark", "nonsense"]).exit_code != 0
+
+
+def test_a_hook_outside_any_project_returns_without_loading_relay(tmp_path, monkeypatch):
+    """Agent hooks run on every prompt in every project: outside Relay projects they must cost almost nothing."""
+    import subprocess
+    code = ("import sys, io; sys.argv = ['relay', 'hook', 'prompt']; sys.stdin = io.StringIO('{}');"
+            "import relay; relay.main(); print('typer' in sys.modules, 'relay.engine' in sys.modules)")
+    out = subprocess.run([sys.executable, "-c", code], cwd=tmp_path, capture_output=True, text=True,
+                         env={**os.environ, "PYTHONPATH": str(ROOT / "src")}, timeout=60)
+    assert out.stdout.split() == ["False", "False"], out.stderr

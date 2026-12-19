@@ -6,6 +6,7 @@ import os
 import threading
 import time
 import tomllib
+from contextlib import contextmanager
 from datetime import datetime
 from fnmatch import fnmatch
 from pathlib import Path
@@ -50,19 +51,61 @@ def _state_file(relay: Relay) -> Path:
     return relay.dir / "autopilot.json"
 
 
+def _load(f: Path) -> dict:
+    for _ in range(50):
+        try:
+            return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+        except PermissionError:  # Windows: being replaced right now
+            time.sleep(0.02)
+        except ValueError:
+            return {}
+    return {}
+
+
+@contextmanager
+def _locked(relay: Relay):
+    """The watcher, `autopilot run --once` and the git hooks may update the counters at the same moment: take turns,
+    so no increment is lost. A lock older than 10 seconds belongs to a process that died and is taken over."""
+    lock = relay.dir / "autopilot.lock"
+    deadline = time.time() + 30  # longer than the 10 s after which a dead holder's lock is taken over
+    while True:
+        try:
+            os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+            break
+        except (FileExistsError, PermissionError):  # Windows: PermissionError while the old lock is being deleted
+            try:
+                if time.time() - lock.stat().st_mtime > 10:
+                    lock.unlink(missing_ok=True)
+                    continue
+            except OSError:
+                pass
+            if time.time() > deadline:
+                break  # better a lost counter than a stuck watcher
+            time.sleep(0.01)
+    try:
+        yield
+    finally:
+        try:
+            lock.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
 def status(relay: Relay) -> dict:
-    f = _state_file(relay)
-    state = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+    state = _load(_state_file(relay))
     # The watcher writes a heartbeat; a stale one means it stopped.
     state["running"] = time.time() - state.get("heartbeat", 0) < 15
     return state
 
 
-def _beat(relay: Relay, **values) -> None:
-    state = status(relay)
-    state.update(values, heartbeat=values.get("heartbeat", state.get("heartbeat", 0)))
-    state.pop("running")
-    atomic_write(_state_file(relay), json.dumps(state))
+def _beat(relay: Relay, add: dict | None = None, **values) -> None:
+    """Set values and add to counters (add={"batches": 1}) in one locked read-change-write."""
+    with _locked(relay):
+        state = _load(_state_file(relay))
+        for key, step in (add or {}).items():
+            state[key] = state.get(key, 0) + step
+        state.update(values, heartbeat=values.get("heartbeat", state.get("heartbeat", 0)))
+        atomic_write(_state_file(relay), json.dumps(state))
 
 
 def process(relay: Relay) -> str | None:
@@ -85,10 +128,10 @@ def process(relay: Relay) -> str | None:
         if summary:
             reports.write_link(relay, summary)
             line += ", handoff rewritten"
-            _beat(relay, handoffs=status(relay).get("handoffs", 0) + 1)
+            _beat(relay, add={"handoffs": 1})
     with (relay.dir / "autopilot.log").open("a", encoding="utf-8") as log:
         log.write(line + "\n")
-    _beat(relay, batches=status(relay).get("batches", 0) + 1, last=line)
+    _beat(relay, add={"batches": 1}, last=line)
     return line
 
 
@@ -134,7 +177,7 @@ def watch(relay: Relay, debounce: float | None = None, stop: threading.Event | N
                     line = f"{datetime.now():%H:%M:%S} ERROR update failed: {error}"
                     with (relay.dir / "autopilot.log").open("a", encoding="utf-8") as log:
                         log.write(line + "\n")
-                    _beat(relay, failures=status(relay).get("failures", 0) + 1, last_error=line)
+                    _beat(relay, add={"failures": 1}, last_error=line)
                 if line:
                     say(line)
             stop.wait(min(1.0, debounce))

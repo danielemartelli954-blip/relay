@@ -3,20 +3,26 @@
 Install the CLI first ([INSTALLATION.md](INSTALLATION.md)), then add this repository as a plugin marketplace:
 
 ```
-/plugin marketplace add <path to your copy>
+/plugin marketplace add danielemartelli954-blip/relay
 /plugin install relay@relay
 ```
 
-After publication the first line can be `/plugin marketplace add danielemartelli954-blip/relay` (not verified yet).
+Verified: these two steps install the plugin from GitHub (Claude Code 2.1.334, 2026-12-17). From a local copy, use its path instead of the repository name.
 
-- `/relay` or "save where we are": the skill records what is new and writes a handoff.
+- `/relay` or "let's pick up": the skill runs `relay resume`. "Save where we are": it records what is new and ends with `relay save "..."`. "Prepare a handoff": `relay share --summary "..."`.
 - Session start: a short brief, only in projects where you ran `relay init` on this machine.
 - Session end: the state is updated. Neither hook calls a model on its own.
 - Coordination: the hooks also register the session under Claude Code's own `session_id`, mark it active (`UserPromptSubmit`), idle (`Stop`) or waiting for approval (`Notification`, permission prompts), save a checkpoint before compaction (`PreCompact`) and print the recovery brief after it, and end the session at `SessionEnd`. Other live sessions and overlaps are printed at start. See [AGENT_CAPABILITIES.md](AGENT_CAPABILITIES.md).
 
-Since 0.4.0 the plugin runs `relay hook` on every prompt and every Stop as well, so `relay` must be on your PATH; if it is not, Claude Code reports a hook error each turn. Outside trusted, initialized projects the hooks do nothing.
+The plugin runs `relay hook` at session start, on every prompt, at every Stop, before compaction and at session end, so `relay` must be on your PATH. If it is not, Claude Code shows one hook error at session start (its text comes from your shell); the other hooks end quietly, so it is not repeated every turn. Run `relay doctor` in a terminal to see why.
 
-Tested with `claude -p`: the start and end hooks, and the skill with an earlier version of its instructions. The coordination hooks are tested with the payloads from Claude Code's hooks reference, not yet in a real session.
+If you allow Relay commands without prompts in Claude Code's permissions on Windows, allow both forms: `Bash(relay *)`
+and `PowerShell(relay *)`. Claude Code runs commands through its PowerShell tool where Git Bash is missing, and a rule for
+one tool does not cover the other (seen in a real session).
+
+Outside trusted, initialized projects the hooks return at once, without loading Relay (about 0.17 s per hook on the test machine). Inside one, each hook takes about 0.7 s, most of it Python loading Relay. Claude Code gives all `SessionEnd` hooks together 1.5 s, so on a large project the final update can be cut short: the next session start, or `relay update`, catches up.
+
+Run in real headless Claude Code 2.1.334 sessions on Windows: resume, save, two live sessions on one file, `/compact` with the checkpoint and recovery brief, a missing `relay` ([BENCHMARK.md](BENCHMARK.md), [REAL_AGENT_TEST_RESULTS.md](REAL_AGENT_TEST_RESULTS.md)). Not verified in a real session: the waiting-for-approval hook (`Notification` does not fire in `claude -p`).
 
 ### Optional: deny edits to claimed files
 

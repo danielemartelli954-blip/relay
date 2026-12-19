@@ -3,8 +3,9 @@ from __future__ import annotations
 
 import json
 
+from . import services
 from .engine import Relay, atomic_write
-from .models import Decision, Event, EventType, Fact, Task, now
+from .models import Attempt, Checkpoint, Decision, Event, EventType, Fact, Task, decided, now
 from .services import DOUBT
 
 LEVELS = ("tiny", "standard", "deep")
@@ -65,6 +66,14 @@ def build(relay: Relay, level: str = "standard", budget: int | None = None) -> d
                       "reason": reason, "rank": rank, "tokens": estimate(text), "pinned": key in chosen["pinned"],
                       "excluded": key in chosen["excluded"]})
 
+    deliberate = [c for c in relay.items("checkpoint", Checkpoint) if c.trigger in ("manual", "milestone")]
+    if deliberate:
+        last = deliberate[-1]
+        add("saved", "save", f"last saved: {last.note}", f"checkpoint {last.id}", True,
+            "where the last session said things stand", "", 1)
+    if found := services.next_step(relay):
+        add("next", "next", f"next step ({found[1]}): {found[0]}", "the last save, else the first open task", True,
+            "what to do next", "", 1)
     recent = [f for e in relay.items("event", Event) if e.type == EventType.FILES_CHANGED for f in e.impact]
     if recent:
         add("changed", "changes", f"changed lately: {', '.join(list(dict.fromkeys(reversed(recent)))[:8])}",
@@ -84,9 +93,15 @@ def build(relay: Relay, level: str = "standard", budget: int | None = None) -> d
     active = [d for d in relay.items("decision", Decision) if not d.superseded_by]
     for i, d in enumerate(active):
         latest = i >= len(active) - 5
-        add(f"decision:{d.id}", "decision", f"decided: {d.title}, because {d.reason}", f"decision {d.id}",
+        add(f"decision:{d.id}", "decision", f"decided: {decided(d)}", f"decision {d.id}",
             level != "tiny" and latest, "one of the 5 latest decisions",
             "left out at the tiny level" if level == "tiny" else "older than the 5 latest decisions", 5)
+    failed = [a for a in relay.items("attempt", Attempt) if a.outcome == "failed"]
+    for i, a in enumerate(failed):
+        latest = i >= len(failed) - 3
+        add(f"attempt:{a.id}", "attempt", f"tried before (failed): {a.approach}" + (f": {a.lesson}" if a.lesson else ""),
+            f"attempt {a.id}", level != "tiny" and latest, "one of the 3 latest failed attempts",
+            "left out at the tiny level" if level == "tiny" else "older than the 3 latest failed attempts", 5)
 
     if budget is not None:
         used = estimate(HEADER)

@@ -3,7 +3,9 @@
 Generated from the program. Add `--help` to any command.
 
 ## `relay`
-With no command: the project's open tasks, facts to check, next task and last checkpoint, then the commands to type next. In a terminal it then offers a numbered menu (resume, context, preflight, checkpoint, attempt, search, verify); Enter quits. In a folder without Relay state it says so and creates nothing. `relay --help` lists every command.
+With no command: the project's open tasks, facts to check, next step (the one written at the last save, otherwise the first open task) and last save, then the commands to type next. In a terminal it then offers a numbered menu (resume, context, preflight, save, attempt, search, verify); Enter quits. In a folder without Relay state it says so and creates nothing. `relay --help` lists every command, in groups (Everyday, Project knowledge, Questions about the code, Several sessions and projects, Setup and care).
+
+Every command works from any folder inside a project: Relay uses the nearest parent folder with `.relay/state.db`, and stops looking at a Git repository's root or your home folder. A parent folder is used only if the project was set up on this computer (`relay init` or `relay restore` there): memory placed above you by someone else is ignored. File arguments are read relative to where you are. `relay init` refuses to start a second memory inside a project, unless the folder is a separate Git repository.
 
 ## `relay agents-md`
 Preview, then add, the Codex instructions. Existing text is never changed.
@@ -40,23 +42,28 @@ Is it running, and what did it do last.
 Copy the state, to keep it or move it to another machine.
 - `--output` Default: .relay/backups/
 
-## `relay benchmark`
-Compare reading every file with reading the handoff.
+## `relay benchmark [suite]`
+Compare reading every file with reading the handoff; or `relay benchmark coordination`.
+- `suite` coordination: measure the coordination layer on a synthetic project
 - `--quick`
 - `--full`
 - `--verify` Also check the handoff against the code.
 - `--report` Write a Markdown report to this path.
+- `--trials` coordination: trials per case. Default: 3
+- `--json` coordination: print the measurements as JSON
+
+`relay benchmark coordination` creates a synthetic project in a temporary folder, runs the real `relay` command in a new process for every step, with sessions marked simulated, and deletes the folder at the end. It measures conflict detection against fixed expected results, claims at the same moment under the strict policy, the event log under concurrent writers, time per command and hook, recovery after a checkpoint and stale-handoff detection. It runs no agent, estimates nothing and gives no overall score. About two minutes with 3 trials.
 
 ## `relay block <task_id>`
 Say why a task cannot move.
 - `--reason`
 
 ## `relay brief`
-A short text to give an assistant at the start of a session.
+A short text to give an assistant at the start of a session: the last save's line and the next step (kept at every level), changed files, open tasks, facts (those to check again first), the 5 latest decisions and the 3 latest failed attempts. The SessionStart hook gives the tiny level by itself. For people, `relay resume` reads better.
 - `--level` tiny, standard or deep
 
 ## `relay check <file>`
-Check a handoff you received against the code here. Saves nothing.
+Check a handoff you received against the code here. Saves nothing. It reads the `.relay/handoff.link` that `relay share` (or `relay handoff`) writes; given the Markdown copy, it checks the `handoff.link` next to it instead. Exits 1 only when something changed since the handoff was written; facts the sender had already marked stale are listed as `note:` lines and do not fail the check.
 
 ## `relay checkpoint [note]`
 Save a short, durable note of where work stands (not a transcript): the note, the next task, the number of open tasks, and the files changed since the previous checkpoint. Runs `relay update` first. With no note, or with `--list`, shows the last 20.
@@ -108,13 +115,20 @@ What happened in a period, such as 1d, 7d or 30d.
 
 ## `relay doctor`
 Check the installation and this project, and say how to repair problems.
+- `--full` Also check every stored item, backups, the handoff and Git
+
+### `relay support`
+A diagnostic report to attach to a GitHub issue. Shown in full first; nothing is sent anywhere. It holds versions, the system, how Relay was installed, which agents it sees, the state's health, size and settings, and the result of `relay doctor --full`; never source code, project notes, conversations, environment variables or credentials. Folder names and your user name are replaced with `<project>`, `<home>`, `<user>`.
+- `--output` Save the report to this file (after you have read it)
+- `--yes` Save without showing it again
+- `--keep-paths` Keep folder names and your user name in the report
 
 ## `relay done <task_id>`
 Close a task. Without --tested it is recorded as unverified.
 - `--tested` How you checked it works.
 
 ## `relay drift`
-Documentation that names files which no longer exist.
+Documentation that names files which do not exist (certain), and `functions()` the project's code never mentions (not proven wrong: the name may come from a library). It cannot tell whether the prose is still true.
 
 ## `relay drop <task_id>`
 Close a task that will not be done.
@@ -126,14 +140,14 @@ Export the handoff (same as `handoff`, HTML by default).
 
 ## `relay fact <statement>`
 Note something about the project, watching the file it comes from.
-- `--file`
-- `--start`
-- `--end`
+- `--file` The file it comes from. Relay marks the fact CHECK AGAIN when that file (or those lines) change.
+- `--start` First line it is about (optional)
+- `--end` Last line it is about (optional)
 
 ## `relay handoff`
-A readable handoff for a person.
-- `--format`
-- `--output`
+A Markdown or HTML handoff for a person to read: where things stand and the next step, open tasks, decisions, facts and failed attempts. After a save it also refreshes `.relay/handoff.link` (the file another agent and `relay check` read) keeping the summary `relay share --summary "..."` wrote, or with the last save's line when there is no link yet.
+- `--format` md, html or json
+- `--output` Where to write it (default: .relay/handoff.<format>)
 
 ## `relay history`
 What happened, oldest first.
@@ -143,6 +157,8 @@ What happened, oldest first.
 What may break if this file changes.
 
 ## `relay init`
+
+If the folder already contains Relay memory that was not set up on this computer (a clone, a download, a copied or moved project), Relay refuses to read it. `relay init --trust` accepts that memory. Only use it if the project is yours or you trust where it came from.
 Record the project and propose risks and decisions found in it.
 - `--depth` quick, standard or deep
 
@@ -170,18 +186,24 @@ Before a significant change: current decisions that mention it or point at it, a
 - `--json` Machine-readable output
 
 ## `relay restore <file>`
-Put a backup back.
+Put a backup back. The backup is checked first, and the state it replaces (even a damaged one) is kept in `.relay/backups/before-restore-*.db`.
 - `--yes` Replace the current state.
 
 ## `relay resume`
-Where work stopped and what to do next, from what is recorded.
+Where work stopped and what to do next, from what is recorded: the last recorded change, the last save (its note, next steps and reported tests), files changed since, each fact to check again with its text (the first five), open tasks, the 5 latest decisions, the newest failed attempt (with `relay lessons` for the rest) and the next task. With no task ready, the next step from the last save is shown.
+
+## `relay save [note]`
+Save where work stands in one step: what changed in the files since the last save (as `relay update`), then a checkpoint the next session resumes from. Without a note it only updates and asks for one line. Saving the same note again with nothing changed adds no new checkpoint. A save without `--next` keeps the next step of an earlier save (it says so) until a task is closed or a new `--next` is given.
+- `--next` The next step; repeat
+- `--test` A test you ran and its result; repeat
+- `--session` Your session id, when several sessions share the project
 
 ## `relay search <query>`
 Find facts, decisions, tasks, events and symbols that contain every word.
 - `--limit`
 
 ## `relay share`
-Write .relay/handoff.link.
+Write .relay/handoff.link (format 1.1, see FORMAT.md): summary, facts, open tasks, recent decisions, the next step from the last save and up to 5 failed attempts.
 - `--summary` What the project is and where it stands.
 - `--format` link or svg
 
@@ -193,12 +215,12 @@ Counts of what Relay knows.
 
 ## `relay task <title>`
 Add an open task.
-- `--priority`
+- `--priority` high, medium or low
 - `--file` A file it concerns. Repeatable.
 - `--after` A task id that must close first. Repeatable.
 
 ## `relay uninstall`
-Delete everything Relay stored in this project, and its git hook lines.
+Delete everything Relay stored in this project, and its git hook lines. The preview says how many backups `.relay/backups/` holds: copy them elsewhere first if you may want them.
 - `--yes` Really delete .relay/
 
 ## `relay update`
@@ -209,6 +231,7 @@ Show only what changed since the last update.
 ## `relay verify`
 Exit with an error if any fact or decision can no longer be trusted.
 - `--json`
+- `--full` Also check the databases, every stored item and the handoff. Read-only; exits 1 if any check fails.
 
 ## `relay why <target>`
 Why is this line like this? Decisions, history and tests for file:line.
@@ -225,7 +248,7 @@ Sessions on this project with task, branch, worktree, scope, status (and where i
 - `--json` Machine-readable output
 
 ### `relay session start|show|status|end`
-- `start --provider <name> [--id <provider's id>] [--task "..."] [--scope <path or glob>]... [--json]` registers or refreshes a session and prints its id.
+- `start --provider <name> [--id <provider's id>] [--task "..."] [--scope <path or glob>]... [--simulated] [--json]` registers or refreshes a session and prints its id. `--simulated` marks a test or demo session.
 - `show <id> [--json]` declared work, claims, checkpoints, recent events and conflicts. No conversation content.
 - `status [<id>] [starting|active|idle|waiting_for_approval|paused] [--json]` a heartbeat, optionally with a new status.
 - `end [<id>] [--completed] [--by-user]` ends the session and releases its claims.

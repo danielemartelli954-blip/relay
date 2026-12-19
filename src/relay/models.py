@@ -9,8 +9,14 @@ from typing import Annotated, Literal
 from pydantic import AfterValidator, BaseModel, Field
 
 SECRETS = [
-    (r"\b(sk-[\w-]{12,}|gh[pousr]_\w{20,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16})", "[redacted]"),
+    (r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(-----END [A-Z ]*PRIVATE KEY-----|$)", "[private key redacted]"),
+    (r"\b([sr]k_(?:live|test)_\w{10,}|sk-[\w-]{12,}|gh[pousr]_\w{20,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|xox[abposr]-[\w-]{10,}"
+     r"|glpat-[\w-]{20,}|AIza[\w-]{35}|eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,})", "[redacted]"),
+    (r"(?i)\b(bearer\s+)[\w.~+/=-]{8,}", r"\1[redacted]"),
     (r"(?i)((?:password|passwd|secret|token|api[_-]?key)[\"']?\s*[:=]\s*[\"']?)[^\s\"',;]{4,}", r"\1[redacted]"),
+    # Environment-style names: DB_PASS=..., STRIPE_SECRET_KEY=..., only when the value has a letter (not max_tokens=4096).
+    (r"\b([A-Z0-9_]*(?:PASS|PASSWD|PWD|SECRET|TOKEN|APIKEY|API_KEY|PRIVATE_KEY)[A-Z0-9_]*\s*=\s*[\"']?)"
+     r"(?=[^\s\"',;]*[A-Za-z])[^\s\"',;]{4,}", r"\1[redacted]"),
     (r"(?i)(\b[a-z][a-z0-9+.-]*://[^\s:/@]+:)[^\s/@]+@", r"\1[redacted]@"),
     (r"([A-Za-z]:\\Users\\|/home/|/Users/)[^\\/\s\"']+", r"\1[user]"),
 ]
@@ -25,7 +31,7 @@ def clean(text: str) -> str:
 
 Text = Annotated[str, AfterValidator(clean)]
 
-FORMAT_VERSION = "1.0"
+FORMAT_VERSION = "1.1"
 
 Status = Literal["verified", "inferred", "user_confirmed", "stale", "invalidated"]
 Level = Literal["high", "medium", "low"]
@@ -33,6 +39,15 @@ Level = Literal["high", "medium", "low"]
 
 def now() -> datetime:
     return datetime.now(timezone.utc).replace(microsecond=0)
+
+
+def local(moment: datetime | str) -> datetime:
+    """A stored time (UTC) as this computer's local time, for what people read. Naive values are taken as UTC."""
+    if isinstance(moment, str):
+        moment = datetime.fromisoformat(moment.replace("Z", "+00:00"))
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return moment.astimezone()
 
 
 class SourceRef(BaseModel):
@@ -54,6 +69,9 @@ class Fact(BaseModel):
     confidence: Level = "medium"
     dependencies: list[str] = Field(default_factory=list)
     retired: bool = False  # set aside by a person: kept, but no longer given to sessions
+    # Status before Relay doubted it by itself (0.4.1). If the code comes back exactly as it was, for example
+    # after switching back to a branch, the fact holds again. Never set when a person invalidates a fact.
+    doubted_from: Status | None = None
 
 
 class EventType(str, Enum):
@@ -129,6 +147,7 @@ class Checkpoint(BaseModel):
     next_task: str | None = None
     open_tasks: int = 0
     events: int = 0  # how many events existed: the next checkpoint counts changes from here
+    closed_tasks: list[str] | None = None  # closed when it was saved; None in checkpoints from before 0.5.0
     changed: list[str] = Field(default_factory=list)
     # Added in 0.4.0; older checkpoints simply lack them.
     name: Text | None = None
@@ -182,7 +201,18 @@ class HandoffLink(BaseModel):
     current_state: ProjectState
     open_tasks: list[Task] = Field(default_factory=list)
     recent_decisions: list[Decision] = Field(default_factory=list)
+    next_steps: list[Text] = Field(default_factory=list)  # 1.1: the next step written at the last save
+    tried: list[Attempt] = Field(default_factory=list)  # 1.1: approaches that failed, so nobody repeats them
     key_files: list[FileRef] = Field(default_factory=list)
     estimated_context_tokens: int = 0
     generated_at: datetime = Field(default_factory=now)
     project_hash: str
+
+
+def decided(d) -> str:
+    """A decision in one line. Decisions init found in a comment or a decision record have no stated reason:
+    show where they came from, never the location as if it were the reason."""
+    for prefix in ("recorded in ", "comment in "):
+        if d.reason.startswith(prefix):
+            return f"{d.title} (from {d.reason[len(prefix):]})"
+    return f"{d.title}, because {d.reason}" if d.reason else d.title

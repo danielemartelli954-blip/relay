@@ -26,7 +26,7 @@ def test_home_screen_in_a_project(project):
     run("task", "Round the totals")
     run("checkpoint", "cart done")
     out = run()
-    assert "next: t1 Round the totals" in out and "last checkpoint" in out and "cart done" in out
+    assert "next (first open task): t1 Round the totals" in out and "last save" in out and "cart done" in out
 
 
 def test_preflight_lists_decisions_failures_importers_and_tests(project):

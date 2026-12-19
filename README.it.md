@@ -1,71 +1,172 @@
-![Relay](assets/branding/relay-logo.svg)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/branding/relay-logo-dark.svg">
+    <img alt="Relay" src="assets/branding/relay-logo-light.svg" width="236">
+  </picture>
+</p>
 
-# Non perdere il contesto. Non ripartire da zero.
+<h3 align="center">Riparti da dove si era fermata l'ultima sessione AI.</h3>
 
-Relay tiene sul tuo computer ciò che hai capito di un progetto: cosa è cambiato, cosa è stato deciso e cosa resta da fare.
-La sessione successiva legge un breve riassunto invece di riscoprire tutto. Non usa API di IA e non usa la rete.
+<p align="center"><a href="README.md">English</a> · <b>Italiano</b> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a></p>
 
-![Demo](assets/demo/relay-demo.gif)
+<p align="center">Relay è una memoria locale del progetto per Claude Code, Codex e il tuo terminale.<br>Smetti di rispiegare il progetto a ogni nuova sessione con l'AI: <b>riprendi</b>, <b>salva</b>, <b>passa il lavoro</b>.</p>
 
-## Avvio rapido
+<p align="center">
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-22D3EE">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3B82F6">
+  <img alt="Local, no AI API" src="https://img.shields.io/badge/local-no%20AI%20API-64748B">
+  <img alt="Status: alpha" src="https://img.shields.io/badge/status-alpha-F2B45A">
+</p>
 
-Non è ancora su PyPI. Serve Python 3.11 o superiore (git non è necessario).
+<p align="center"><img alt="relay init, save, resume, share" src="assets/demo/relay-demo.gif" width="800"><br><sub>Output reale dei comandi, da un piccolo progetto demo.</sub></p>
 
-| | Windows (PowerShell) | macOS e Linux |
+> Traduzione di [README.md](README.md), che resta il riferimento.
+
+## Tre cose da ricordare
+
+| | Claude Code | Terminal | Cosa ottieni |
+|---|---|---|---|
+| **Resume** | `/relay` | `relay resume` | dove si era fermato il lavoro, decisioni, task aperti, prossimo passo |
+| **Save** | `/relay save` | `relay save "Cart done" --next "Add tests"` | cosa è cambiato e a che punto sei, pronto per la prossima volta |
+| **Handoff** | `/relay handoff` | `relay share` | un file per un'altra sessione, un altro agente o un'altra persona |
+
+L'uso quotidiano è tutto qui. Il resto è facoltativo.
+
+## Che cos'è Relay?
+
+Uno strumento a riga di comando che tiene le note di un progetto di codice in una cartella `.relay/` al suo interno: cosa è cambiato, cosa è stato deciso e perché, cosa non ha funzionato, cosa resta da fare. Il tuo agente AI le legge a inizio sessione e le aggiorna alla fine.
+
+## Perché dovrei usarlo?
+
+Per chi lavora a un progetto in tante sessioni con un agente AI, o lo passa tra agenti e persone.
+
+- Le note puntano al codice da cui vengono. Se quel codice cambia, Relay le marca **da ricontrollare** invece di ripetere qualcosa che forse non è più vero.
+- Una nuova sessione parte da un riassunto breve, senza rileggere il codice e senza richiederti tutto.
+- Le decisioni conservano il motivo, così l'agente successivo sa di non disfarle.
+- Puoi cambiare agente, o passare il lavoro a un collega, con un file.
+
+## Come funziona?
+
+<p align="center"><img alt="Relay architecture" src="assets/diagrams/architecture.svg" width="620"></p>
+
+Relay non ha un'AI propria. Confronta gli hash dei file e tiene un piccolo database SQLite; il ragionamento lo fa il tuo agente, che chiama il comando `relay`. Nessun account, nessun server, nessuna rete.
+
+## Come lo installo?
+
+Serve Python 3.11 o più recente. Git è facoltativo. Relay non è ancora su PyPI.
+
+| | Windows (PowerShell) | macOS / Linux |
 |---|---|---|
-| Scarica l'installer | `Invoke-WebRequest https://raw.githubusercontent.com/danielemartelli954-blip/relay/main/install.py -OutFile install.py` | `curl -fsSL https://raw.githubusercontent.com/danielemartelli954-blip/relay/main/install.py -o install.py` |
-| Installa | `py install.py --add-to-path` | `python3 install.py --add-to-path` |
-| Controlla, in un terminale nuovo | `relay doctor` | `relay doctor` |
+| 1. Scarica l'installer | `Invoke-WebRequest https://raw.githubusercontent.com/danielemartelli954-blip/relay/main/install.py -OutFile install.py` | `curl -fsSL https://raw.githubusercontent.com/danielemartelli954-blip/relay/main/install.py -o install.py` |
+| 2. Installa | `py install.py --add-to-path` | `python3 install.py --add-to-path` |
+| 3. Controlla, in un nuovo terminale | `relay doctor` | `relay doctor` |
 
-Da una copia del repository salta la prima riga. L'installer usa pipx o uv se li hai, non chiede permessi di amministratore e, se qualcosa va storto, dice cosa fare. Tutti i problemi di installazione noti e come risolverli (in inglese): [docs/INSTALLATION.md](docs/INSTALLATION.md).
-
-Poi, in un progetto:
+Poi, dentro il tuo progetto:
 
 ```
 relay init
-relay task "Cosa resta da fare" --priority high
-relay update
+relay save "First look done" --next "Fix the login test"
 relay resume
-relay share --summary "A che punto è il progetto"
 ```
 
-- **Claude Code:** skill e avvio automatico, vedi [docs/CLAUDE_CODE.md](docs/CLAUDE_CODE.md).
-- **Codex:** `relay codex-skill --write`. **Mai provata in un Codex vero.**
-- **Limiti:** usato a mano solo su Windows; i test automatici girano anche su Linux e macOS. Il risparmio di token non è dimostrato. Vedi [l'elenco completo](docs/PUBLIC_FEATURE_AUDIT.md).
+Non servono diritti di amministratore. pipx, uv, aggiornamento, disinstallazione e problemi noti: [docs/it/INSTALLATION.md](docs/it/INSTALLATION.md). Guida da cinque minuti: [docs/it/QUICKSTART.md](docs/it/QUICKSTART.md).
 
-## Dashboard
+## Come lo uso con Claude Code?
 
-`relay dashboard` apre nel browser una vista locale della stessa memoria. La pagina **Guide** spiega passo per passo tutta la skill (cosa dire all'agente e quali comandi esegue) e mostra i progressi del progetto letti dai suoi dati reali. Contiene anche: Inbox con ciò che va ricontrollato e perché, progetti, fatti (confermabili e modificabili), decisioni e task con le loro fonti, grafo della conoscenza, mesh, attività e replay, handoff (creati, controllati, conservati e importati), lezioni e checkpoint, il preflight prima di una modifica, statistiche, diagnostica, e il contesto esatto che riceverà la prossima sessione. Ascolta solo su `127.0.0.1`. Vedi [docs/DASHBOARD.md](docs/DASHBOARD.md) (in inglese).
-
-Altri comandi utili:
+Prima installa Relay (sopra): il plugin usa il comando `relay`, non lo installa. Poi scrivi queste due righe in Claude Code:
 
 ```
-relay                         # a che punto è il progetto; nel terminale, un menu dei passi successivi
-relay preflight shop/cart.py  # prima di modificare un file: decisioni, tentativi falliti, chi lo importa, test
-relay attempt "Prezzi in float" --lesson "il totale sballava di un centesimo" --file shop/cart.py
-relay checkpoint "Totali sistemati, ora le ricevute"
+/plugin marketplace add danielemartelli954-blip/relay
+/plugin install relay@relay
 ```
 
-## Più sessioni sullo stesso progetto
+Poi scrivi `/relay`, oppure di' "riprendiamo". `/relay save` e `/relay handoff` fanno le altre due cose. A inizio sessione l'agente riceve da solo un riassunto breve (l'ultimo salvataggio, il prossimo passo, i task aperti, le note da ricontrollare); il salvataggio avviene quando tu o l'agente eseguite save. Provato in sessioni vere di Claude Code 2.1.334 su Windows. [Dettagli](docs/it/CLAUDE_CODE.md)
 
-Più agenti IA, un solo stato del progetto. Ogni sessione (Claude Code, Codex, uno script o una persona) dichiara il suo compito e i file che toccherà; Relay mostra chi lavora su cosa e avvisa delle sovrapposizioni (stesso file, cartelle annidate, glob, import diretti, risorse condivise), con le evidenze e un suggerimento. Di default non blocca nessun file.
+## Come lo uso con Codex?
 
-Lo stato di una sessione viene solo dagli eventi ricevuti: una sessione che tace è "stale" e poi "unknown", mai "finita". Funziona anche con i worktree git, che condividono lo stesso registro.
+La stessa skill, nel formato delle skill di OpenAI. Questo la scrive in `~/.agents/skills/relay/`:
 
 ```
-relay session start --provider codex --task "Scadenza in /me" --scope api/users.py
-relay preflight --session <id> --task "Scadenza in /me" --scope api/users.py  # sovrapposizioni con le altre sessioni
-relay claim api/users.py --session <id> --reason "usa refresh()"
-relay sessions                # chi lavora su cosa, e dove si sovrappone
-relay recover                 # dopo un crash o una compattazione: cosa si sa, cosa è cambiato, cosa è incerto
-relay demo coordination       # due sessioni simulate su un progetto sintetico
+relay codex-skill --write
 ```
 
-- **Claude Code:** gli hook registrano la sessione, ne seguono lo stato (attiva, inattiva, in attesa di approvazione) e salvano un checkpoint prima della compattazione. Sono testati con i payload della documentazione ufficiale, ma non ancora in una sessione reale.
-- **Codex:** solo tramite la skill e la riga di comando; **non verificato**.
-- `relay recover` ricostruisce il quadro dai dati di Relay e dai file attuali: non è la conversazione precedente.
-- Nella dashboard, la pagina Sessions mostra sessioni, claim, conflitti e registro degli eventi.
+Riavvia Codex, poi scrivi `$relay` o scegli la skill da `/skills`. Stessa CLI e stessa memoria di Claude Code.
 
-Dettagli (in inglese): [protocollo](docs/RELAY_COORDINATION_PROTOCOL.md) · [cosa supporta ogni agente](docs/AGENT_CAPABILITIES.md)
+> **Non ancora verificato.** La skill segue la documentazione di OpenAI, ma non è stata eseguita in una sessione Codex vera. Se la provi, [raccontaci com'è andata](https://github.com/danielemartelli954-blip/relay/issues). [Dettagli](docs/it/CODEX.md)
 
-La documentazione completa è in inglese: [README](README.md).
+## Com'è la dashboard?
+
+`relay dashboard` apre la stessa memoria nel browser, solo su `127.0.0.1`: prossimo passo, task, decisioni, passaggi di consegne e cosa richiede la tua attenzione. L'interfaccia è in inglese. [Dettagli](docs/it/DASHBOARD.md)
+
+<p align="center"><img alt="Relay dashboard" src="assets/screenshots/dashboard-overview-dark.png" width="800"></p>
+
+<details><summary>Altri screenshot: task, handoff, terminale</summary>
+
+![Tasks](assets/screenshots/dashboard-tasks-dark.png)
+![Handoffs](assets/screenshots/dashboard-handoffs-dark.png)
+![relay resume](assets/screenshots/cli-resume.png)
+![relay save](assets/screenshots/cli-save.png)
+![relay check](assets/screenshots/cli-handoff.png)
+
+</details>
+
+## La mascotte 3D
+
+<img alt="Relay companion" src="assets/screenshots/mascot.png" width="150" align="right">
+
+Un piccolo robot che sta sul desktop e reagisce a ciò che succede nel progetto: una sessione che parte, un salvataggio, un passaggio di consegne, un controllo fallito.
+
+È **sperimentale e non ancora rilasciata**: si compila dal sorgente, è stata provata solo su Windows 11 e non fa parte di questo repository né di questa installazione. Relay non ne ha bisogno.
+
+<br clear="right">
+
+## I miei dati restano privati?
+
+Restano sul tuo computer. Relay non fa richieste di rete, non ha account né telemetria. Le note stanno in `.relay/`, escluse da git per impostazione predefinita. Non esegue mai il codice del tuo progetto e non fa mai commit o push.
+
+Salta i file che di solito contengono segreti, ma non è un secret scanner: leggi un handoff prima di condividerlo. Il tuo agente AI ha la sua policy sui dati. [Privacy](docs/it/PRIVACY.md) · [Audit di sicurezza](docs/SECURITY_AUDIT.md)
+
+## Video
+
+<p align="center"><a href="assets/demo/short-demo.mp4"><img alt="Video" src="assets/demo/video-thumbnail.png" width="420"></a></p>
+
+[Relay in 60 secondi](assets/demo/short-demo.mp4) (1:09) · [Tutorial completo](assets/demo/full-walkthrough.mp4) (6:39). Muti, montati da output reale di una versione 0.5.0 precedente: qualche riga di `resume` e `save` oggi è diversa. [Script e sottotitoli](assets/demo/narration-it.md), in italiano e inglese.
+
+## Domande frequenti
+
+**Relay è un modello AI o un chatbot?** No. È uno strumento da riga di comando con un database locale. A ragionare è il tuo agente.
+
+**Sostituisce Claude Code o Codex?** No. Lavora accanto a loro e gli dà degli appunti da cui partire.
+
+**Con Relay il contesto non si perde più?** No. Conserva ciò che salvi tu o l'agente. Quello che nessuno registra si perde comunque.
+
+**Fa risparmiare token?** Non l'abbiamo misurato, quindi non lo promettiamo.
+
+**Ho clonato un progetto che contiene già una cartella `.relay/`.** Relay non la legge finché non lo decidi tu, perché quegli appunti li ha scritti qualcun altro. Se ti fidi, esegui `relay init --trust`.
+
+**Che differenza c'è tra `relay share` e `relay handoff`?** `share` scrive `.relay/handoff.link`, il file che leggono un'altra sessione, un altro agente o `relay check`. `handoff` scrive una copia Markdown per una persona e aggiorna lo stesso file `.link`. Per passare il lavoro vanno bene entrambi.
+
+**Su quali sistemi?** Python 3.11+. Sviluppato e provato a mano su Windows 11; macOS e Linux girano in CI. Dettagli: [piattaforme supportate](docs/it/SUPPORTED_PLATFORMS.md).
+
+## Per andare oltre
+
+| Vuoi | Comando | Leggi |
+|---|---|---|
+| Sapere perché c'è una riga | `relay why file:line` | [CLI](docs/it/CLI_REFERENCE.md) |
+| Controllare un file prima di modificarlo | `relay preflight <file>` | [Features](docs/FEATURES.md) |
+| Far lavorare più agenti su un progetto | `relay sessions` | [Coordination](docs/RELAY_COORDINATION_PROTOCOL.md) |
+| Vedere chi usa codice condiviso tra progetti (sperimentale) | `relay mesh impact` | [Mesh](docs/MESH.md) |
+| Tenere aggiornata la memoria da sola (sperimentale) | `relay autopilot run` | [Autopilot](docs/AUTOPILOT.md) |
+| Sistemare qualcosa che non va | `relay doctor` | [Troubleshooting](docs/it/TROUBLESHOOTING.md) |
+
+`relay --help` elenca tutti i comandi, divisi in gruppi.
+
+## Stato del progetto
+
+Relay è in **alpha pubblica**. È provato a mano su Windows e in CI su Windows, macOS e Linux. Cosa è verificato e cosa no: [piattaforme supportate](docs/it/SUPPORTED_PLATFORMS.md), [limiti noti](docs/it/KNOWN_LIMITATIONS.md), [audit per il rilascio](docs/PUBLIC_RELEASE_AUDIT.md), [changelog](CHANGELOG.md).
+
+## Come posso contribuire?
+
+Provalo su un progetto che hai già e [apri una issue](https://github.com/danielemartelli954-blip/relay/issues) con quello che ti ha confuso o che si è rotto: è la cosa più utile adesso. Per il codice vedi [CONTRIBUTING.md](CONTRIBUTING.md). Per i problemi di sicurezza vedi [SECURITY.md](docs/it/SECURITY.md).
+
+[MIT](LICENSE)

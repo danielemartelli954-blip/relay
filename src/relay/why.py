@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from . import symbols
 from .engine import Relay, _git, _is_secret, _read
-from .models import Decision, clean
+from .models import Decision, clean, local
 
 
 def parse_target(relay: Relay, target: str) -> tuple[str, int, str]:
@@ -85,7 +85,7 @@ def report(result: dict) -> str:
             out += [f"## Decision: {d.title}", f"Why: {d.reason}"]
             if d.alternatives:
                 out.append(f"Alternatives considered: {', '.join(d.alternatives)}")
-            out.append(f"Recorded {d.made_at:%Y-%m-%d}" + (f" by {d.author}" if d.author else ""))
+            out.append(f"Recorded {local(d.made_at):%Y-%m-%d}" + (f" by {d.author}" if d.author else ""))
     else:
         out.append("No recorded decision for this line.")
     out += ["", f"Evidence: {result['confidence']}"]
