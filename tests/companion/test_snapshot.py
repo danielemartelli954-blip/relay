@@ -1,7 +1,7 @@
 """The companion's read-only view of a project, against the real engine and coordination code."""
-import pytest
 import json
 
+import pytest
 from typer.testing import CliRunner
 
 from relay import companion, services

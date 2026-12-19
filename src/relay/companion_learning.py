@@ -149,7 +149,7 @@ def _lessons(key: str) -> list[dict]:
 
 def progress(key: str) -> tuple[list[str], dict | None]:
     done = _data()["topics"].get(key, {}).get("done", [])
-    nxt = next((l for l in _lessons(key) if l["id"] not in done), None)
+    nxt = next((item for item in _lessons(key) if item["id"] not in done), None)
     return done, nxt
 
 
@@ -176,7 +176,7 @@ def pending(window: int = 1800) -> tuple[str, str] | None:
 
 
 def lesson_text(key: str, lesson: dict) -> str:
-    number = [l["id"] for l in _lessons(key)].index(lesson["id"]) + 1
+    number = [item["id"] for item in _lessons(key)].index(lesson["id"]) + 1
     return (f"Lezione {number}/{len(_lessons(key))}: {lesson['title']}\n\n{lesson['explain']}\n\nEsempio:\n{lesson['example']}\n\n"
             f"Verifichiamo: {lesson['question']}")
 
@@ -186,14 +186,14 @@ def recap(key: str) -> str | None:
     done, nxt = progress(key)
     if not done:
         return None
-    titles = [l["title"].lower() for l in _lessons(key) if l["id"] in done]
+    titles = [item["title"].lower() for item in _lessons(key) if item["id"] in done]
     said = "Abbiamo già affrontato: " + ", ".join(titles) + "."
     return said + (f" Oggi possiamo passare a: {nxt['title'].lower()}." if nxt else " Il corso è completo.")
 
 
 def gaps(key: str) -> list[str]:
     wrong = _data()["topics"].get(key, {}).get("wrong", {})
-    return [l["title"] for l in _lessons(key) if wrong.get(l["id"], 0) >= 2]
+    return [item["title"] for item in _lessons(key) if wrong.get(item["id"], 0) >= 2]
 
 
 def _answer_norm(text: str) -> str:
@@ -201,7 +201,7 @@ def _answer_norm(text: str) -> str:
 
 
 def check(key: str, lesson_id: str, answer: str) -> tuple[bool, str]:
-    lesson = next(l for l in _lessons(key) if l["id"] == lesson_id)
+    lesson = next(item for item in _lessons(key) if item["id"] == lesson_id)
     ok = _answer_norm(answer) in [_answer_norm(a) for a in lesson["accept"]]
     data = _data()
     if data["enabled"] and _norm(key) not in data["blocked"]:

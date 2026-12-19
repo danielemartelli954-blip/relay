@@ -14,7 +14,6 @@ from pathlib import Path
 
 from . import companion_core as core
 
-
 # ---- context --------------------------------------------------------------------------------------------
 
 def active_window_title() -> str | None:
