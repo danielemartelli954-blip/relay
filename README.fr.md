@@ -80,7 +80,7 @@ Installez d'abord Relay (ci-dessus) : le plugin appelle la commande `relay`, il 
 /plugin install relay@relay
 ```
 
-Puis tapez `/relay`, ou dites simplement « on reprend ». `/relay save` et `/relay handoff` font les deux autres. En début de session, l'agent reçoit de lui-même un résumé court ; la sauvegarde a lieu quand vous ou l'agent lancez save. Testé dans de vraies sessions Claude Code 2.1.334 sous Windows. [Détails](docs/fr/CLAUDE_CODE.md)
+Puis tapez `/relay`, ou dites simplement « on reprend ». `/relay save` et `/relay handoff` font les deux autres. En début de session, l'agent reçoit de lui-même un résumé court (la dernière sauvegarde, l'étape suivante, les tâches ouvertes, les notes à revérifier) ; la sauvegarde a lieu quand vous ou l'agent lancez save. Testé dans de vraies sessions Claude Code 2.1.334 sous Windows. [Détails](docs/fr/CLAUDE_CODE.md)
 
 ## Comment l'utiliser avec Codex ?
 
@@ -130,7 +130,7 @@ Il saute les fichiers qui contiennent d'habitude des secrets, mais ce n'est pas 
 
 <p align="center"><a href="assets/demo/short-demo.mp4"><img alt="Video" src="assets/demo/video-thumbnail.png" width="420"></a></p>
 
-[Relay en 60 secondes](assets/demo/short-demo.mp4) (1:09) · [Tutoriel complet](assets/demo/full-walkthrough.mp4) (6:39). Muettes, en anglais, montées à partir de sorties réelles. [Scripts et sous-titres](assets/demo/narration-en.md), en anglais et en italien.
+[Relay en 60 secondes](assets/demo/short-demo.mp4) (1:09) · [Tutoriel complet](assets/demo/full-walkthrough.mp4) (6:39). Muettes, en anglais, montées à partir de sorties réelles d'une version 0.5.0 antérieure : quelques lignes de `resume` et `save` diffèrent aujourd'hui. [Scripts et sous-titres](assets/demo/narration-en.md), en anglais et en italien.
 
 ## Questions fréquentes
 
@@ -143,6 +143,8 @@ Il saute les fichiers qui contiennent d'habitude des secrets, mais ce n'est pas 
 **Est-ce que ça économise des tokens ?** Nous ne l'avons pas mesuré, donc nous ne le promettons pas.
 
 **J'ai cloné un projet qui contient déjà un dossier `.relay/`.** Relay ne le lira pas sans votre accord, car ces notes ont été écrites par quelqu'un d'autre. Si vous leur faites confiance, lancez `relay init --trust`.
+
+**Quelle différence entre `relay share` et `relay handoff` ?** `share` écrit `.relay/handoff.link`, le fichier que lisent une autre session, un autre agent ou `relay check`. `handoff` écrit une copie Markdown pour une personne et met à jour le même fichier `.link`. Pour passer le travail, les deux conviennent.
 
 **Quels systèmes ?** Python 3.11+. Développé et testé à la main sous Windows 11 ; macOS et Linux passent en CI. Détails : [plateformes prises en charge](docs/fr/SUPPORTED_PLATFORMS.md).
 

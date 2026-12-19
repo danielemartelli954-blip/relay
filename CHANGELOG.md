@@ -11,6 +11,8 @@
 - `relay resume` names facts to check again with their text, shows the 5 latest decisions and the newest failed attempt.
 - Dashboard: "Needs your attention" counts changed items only; notes nobody confirmed yet are listed after them.
 - `relay --help`: `init` is in Everyday, overlapping commands name the everyday one, plain types are hidden; README leads with "check again".
+- Dashboard: lists across projects name a project once per group, not above every row; counts read "1 failed attempt", not "1 failed attempts".
+- Screenshots and the README GIF are regenerated from this version (`tools/make_media.py` takes `RELAY_BIN` to pick which `relay` it runs). The videos still show an earlier 0.5.0 build.
 
 ## 0.5.0 (prepared 2026-12-17, not yet published)
 

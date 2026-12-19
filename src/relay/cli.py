@@ -516,8 +516,9 @@ def resume():
         typer.echo(f"and {len(current) - 5} older decisions (all of them: relay handoff, or the dashboard's Memory page)")
     failed = [a for a in relay.items("attempt", Attempt) if a.outcome == "failed"]
     if failed:
-        typer.echo(f"tried before: {failed[-1].approach} (failed)"
-                   + (f", and {len(failed) - 1} more" if len(failed) > 1 else "") + ": relay lessons")
+        last = failed[-1]
+        typer.echo(f"tried before: {last.approach} (failed)" + (f": {last.lesson}" if last.lesson else "")
+                   + (f"; {len(failed) - 1} more: relay lessons" if len(failed) > 1 else ""))
     if found := services.next_step(relay):
         typer.echo(f"next ({found[1]}): {found[0]}")
     else:

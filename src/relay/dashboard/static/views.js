@@ -34,7 +34,7 @@ function chart(activity, range) {
     const sums = {};
     busy.forEach((b) => Object.entries(b.counts).forEach(([k, v]) => { sums[k] = (sums[k] || 0) + v; }));
     return h("p", {}, `${busy.reduce((a, b) => a + total(b), 0)} recorded events in this period: `,
-      Object.entries(sums).map(([k, v]) => `${v} ${(LABELS[k] || k).toLowerCase()}`).join(", "), ".");
+      Object.entries(sums).map(([k, v]) => `${(LABELS[k] || k).toLowerCase()} (${v})`).join(", "), ".");
   }
   const tick = (label) => (range === "24h" ? `${label.slice(11)}:00` : label);
   const describe = (b) => `${tick(b.label)} UTC: ` + (Object.entries(b.counts).map(([k, v]) => `${v} ${LABELS[k] || k}`).join(", ") || "nothing");
@@ -345,7 +345,8 @@ function handoffPreview(handoff) {
   };
   return [meta([["Summary", link.project_summary], ["Written", when(link.generated_at)], ["File", handoff.path],
     ["Size", `about ${link.estimated_context_tokens} tokens (estimated)`],
-    ["Contains", `${link.facts.length} facts, ${link.open_tasks.length} open tasks, ${link.recent_decisions.length} decisions, ${(link.tried || []).length} failed attempts`],
+    ["Contains", [[link.facts.length, "fact"], [link.open_tasks.length, "open task"], [link.recent_decisions.length, "decision"],
+      [(link.tried || []).length, "failed attempt"]].map(([n, word]) => `${n} ${word}${n === 1 ? "" : "s"}`).join(", ")],
     ["Next step", (link.next_steps || [])[0] || "none saved"]]),
   h("div", { class: "row" },
     action("Copy file location", async () => { await navigator.clipboard.writeText(handoff.path); toast("Location copied"); }),
@@ -570,8 +571,8 @@ async function tasks(app) {
     const q = search.value.toLowerCase();
     const found = all.filter(({ t }) => test[state.value](t) && `${t.title} ${t.files.join(" ")} ${t.id}`.toLowerCase().includes(q))
       .sort((a, b) => Number(a.t.done) - Number(b.t.done) || PRIORITY[a.t.priority] - PRIORITY[b.t.priority]);
-    list.replaceChildren(...found.map(({ p, t }) => h("div", { onfocusin: () => app.select(p.id), onclick: () => app.select(p.id) },
-      h("div", { class: "small muted" }, p.name), taskRow(app, t))));
+    list.replaceChildren(...found.map(({ p, t }, i) => h("div", { onfocusin: () => app.select(p.id), onclick: () => app.select(p.id) },
+      newProject(found, i) ? h("div", { class: "small muted" }, p.name) : null, taskRow(app, t))));
     if (!found.length) list.append(h("p", { class: "muted" }, all.length ? "No task matches." : "No task recorded yet."));
   };
   state.addEventListener("input", draw);
@@ -579,6 +580,9 @@ async function tasks(app) {
   draw();
   return [head("Tasks", "Every project's tasks. Adding one goes to the current project.", app.project ? addTask(app) : null), h("div", { class: "row" }, state, search), list];
 }
+
+// In a list across projects, name the project only where it changes from the row above.
+const newProject = (rows, i) => i === 0 || rows[i - 1].p.id !== rows[i].p.id;
 
 async function decisions(app) {
   if (!app.meta.projects.length) return noProjects();
@@ -590,7 +594,7 @@ async function decisions(app) {
     const q = search.value.toLowerCase();
     const found = all.filter(({ d }) => (!current.value || (current.value === "current") === !d.superseded_by)
       && `${d.title} ${d.reason} ${d.alternatives.join(" ")} ${d.evidence.map((e) => e.file).join(" ")} ${d.id}`.toLowerCase().includes(q)).reverse();
-    list.replaceChildren(...found.map(({ p, d }) => h("div", {}, h("div", { class: "small muted" }, p.name), decisionRow(d))));
+    list.replaceChildren(...found.map(({ p, d }, i) => h("div", {}, newProject(found, i) ? h("div", { class: "small muted" }, p.name) : null, decisionRow(d))));
     if (!found.length) list.append(h("p", { class: "muted" }, all.length ? "No decision matches." : "No decision recorded yet."));
   };
   current.addEventListener("input", draw);
