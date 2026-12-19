@@ -78,7 +78,7 @@ Install Relay first (above): the plugin calls the `relay` command, it does not i
 /plugin install relay@relay
 ```
 
-Then type `/relay`, or just say "let's pick up". `/relay save` and `/relay handoff` do the other two. The agent sees a short brief at the start of each session by itself; saving happens when you or the agent run save. Tested in real Claude Code 2.1.334 sessions on Windows. [Details](docs/CLAUDE_CODE.md)
+Then type `/relay`, or just say "let's pick up". `/relay save` and `/relay handoff` do the other two. The agent gets a short brief at the start of each session by itself (the last save, the next step, open tasks, notes to check again); saving happens when you or the agent run save. Tested in real Claude Code 2.1.334 sessions on Windows. [Details](docs/CLAUDE_CODE.md)
 
 ## How do I use it with Codex?
 
@@ -128,7 +128,7 @@ It skips files that usually hold secrets, but it is not a secret scanner: read a
 
 <p align="center"><a href="assets/demo/short-demo.mp4"><img alt="Video" src="assets/demo/video-thumbnail.png" width="420"></a></p>
 
-[Relay in 60 seconds](assets/demo/short-demo.mp4) (1:09) · [Complete tutorial](assets/demo/full-walkthrough.mp4) (6:39). Silent, assembled from real output. [Scripts and subtitles](assets/demo/narration-en.md), in English and Italian.
+[Relay in 60 seconds](assets/demo/short-demo.mp4) (1:09) · [Complete tutorial](assets/demo/full-walkthrough.mp4) (6:39). Silent, assembled from real output of an earlier 0.5.0 build: a few lines of `resume` and `save` read differently now. [Scripts and subtitles](assets/demo/narration-en.md), in English and Italian.
 
 ## FAQ
 
@@ -141,6 +141,8 @@ It skips files that usually hold secrets, but it is not a secret scanner: read a
 **Will it save tokens?** We have not measured that, so we do not claim it.
 
 **I cloned a project that already has a `.relay/` folder.** Relay will not read it until you say so, because those notes were written by someone else. If you trust them, run `relay init --trust`.
+
+**What is the difference between `relay share` and `relay handoff`?** `share` writes `.relay/handoff.link`, the file another session, agent or `relay check` reads. `handoff` writes a Markdown copy for a person, and refreshes the same `.link` file. To hand over, either is fine.
 
 **Which systems?** Python 3.11+. Developed and tested by hand on Windows 11; macOS and Linux run in CI. Details: [supported platforms](docs/SUPPORTED_PLATFORMS.md).
 
