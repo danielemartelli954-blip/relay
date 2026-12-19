@@ -3,3 +3,10 @@ __pycache__/
 build/
 dist/
 .pytest_cache/
+
+# Relay Companion
+*.blend1
+companion-desktop/node_modules/
+companion-desktop/dist/
+companion-desktop/src-tauri/target/
+companion-desktop/src-tauri/gen/

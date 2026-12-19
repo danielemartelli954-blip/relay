@@ -670,6 +670,32 @@ async function system(app) {
   ];
 }
 
+// ----- companion: the optional 3D desktop mascot -----
+async function companion(app) {
+  const data = await api("/api/companion");
+  const p = app.project;
+  const run = (label, name) => h("button", { class: "btn", onclick: async (e) => {
+    e.target.disabled = true;
+    try {
+      await app.act(name);
+      await new Promise((done) => setTimeout(done, 900));
+      await app.refresh();
+    } catch (error) { toast(error.message, true); e.target.disabled = false; }
+  } }, label);
+  return [
+    head("Companion", "The optional 3D mascot that lives on your desktop and reacts to Relay events. Relay works the same without it."),
+    panel("App", meta([["State", data.running ? `running (pid ${data.pids.join(", ")})` : "not running"],
+        ["App", data.app || "not registered"], ["Settings folder", data.settings_dir]]),
+      !data.registered ? h("p", { class: "small muted" }, "Register the app first, in a terminal: relay companion install <path to relay-companion>")
+        : !p ? h("p", { class: "small muted" }, "Select a project to start the companion for it.")
+        : data.running ? run("Stop companion", "companion_stop") : run(`Start for ${p.name}`, "companion_start"),
+      h("p", { class: "small muted" }, "Size, quality, notifications, quiet hours, wandering and startup are in the app: click the mascot, then Impostazioni.")),
+    panel("3D viewer", data.viewer
+      ? [h("p", {}, "The real GLB model with all its animation clips."), h("a", { class: "btn", href: "/companion-viewer/preview.html", target: "_blank", rel: "noopener" }, "Open the 3D viewer")]
+      : h("p", { class: "small muted" }, "Not built. In a source checkout run: npm ci, then npm run build, inside companion-desktop.")),
+  ];
+}
+
 // ----- insights -----
 async function insights(app) {
   if (!app.meta.projects.length) return noProjects();
@@ -928,4 +954,4 @@ async function guide(app) {
     h("p", { class: "small muted" }, "Full command list: docs/CLI_REFERENCE.md. Installation problems: docs/INSTALLATION.md.")];
 }
 
-export const VIEWS = { overview, inbox, projects, project, sessions, guide, memory, tasks, decisions, lessons, insights, mesh, knowledge, replay, timeline, handoffs, context, system };
+export const VIEWS = { overview, inbox, projects, project, sessions, guide, memory, tasks, decisions, lessons, insights, mesh, knowledge, replay, timeline, handoffs, context, system, companion };

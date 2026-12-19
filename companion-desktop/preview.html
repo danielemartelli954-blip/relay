@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Relay Companion: 3D preview</title>
+
+<canvas id="view"></canvas>
+<aside>
+  <h1>Relay Companion</h1>
+  <div id="clips"></div>
+  <button id="reset">Reset camera</button>
+  <button id="bg">Dark / light</button>
+  <label for="light">Key light</label>
+  <input id="light" type="range" min="0" max="5" step="0.1" value="2.2">
+  <p>Drag to rotate, scroll to zoom.</p>
+  <div id="status">Loading…</div>
+</aside>
+<script type="module" src="/src/preview.ts"></script>
+</html>

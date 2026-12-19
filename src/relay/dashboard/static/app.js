@@ -8,7 +8,7 @@ const NAV = [
   [null, [["overview", "Where things stand"], ["tasks", "Tasks"], ["handoffs", "Hand over"], ["memory", "Memory"]]],
   ["All projects", [["projects", "Projects"], ["inbox", "Needs attention"]]],
   ["More", [["timeline", "Activity"], ["decisions", "Decisions"], ["lessons", "Lessons and saves"], ["context", "What the agent reads"],
-    ["sessions", "Live sessions"], ["replay", "Replay"], ["knowledge", "Knowledge graph"], ["mesh", "Mesh"], ["insights", "Insights"]]],
+    ["sessions", "Live sessions"], ["replay", "Replay"], ["knowledge", "Knowledge graph"], ["mesh", "Mesh"], ["insights", "Insights"], ["companion", "Companion"]]],
   ["Help", [["guide", "Guide"], ["system", "System"]]],
 ];
 const FOLDED = new Set(["More"]);

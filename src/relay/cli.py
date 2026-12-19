@@ -1233,6 +1233,10 @@ from . import cli_coord  # noqa: E402  (registers the coordination commands)
 
 cli_coord.register(app, command)
 
+from . import companion  # noqa: E402
+
+app.add_typer(companion.app, name="companion")
+
 
 # `relay --help` groups the commands; nothing is renamed or removed.
 PANELS = {
