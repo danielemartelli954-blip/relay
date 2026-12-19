@@ -36,9 +36,11 @@ A command-line tool that keeps notes about a code project in a `.relay/` folder 
 
 ## Why should I use it?
 
+For developers who work on one project across many AI coding sessions, or hand it between agents and people.
+
+- Notes point at the code they came from. When that code changes, Relay marks the note **check again** instead of repeating something that may no longer be true.
 - A new session starts from a short brief instead of re-reading the codebase and asking you again.
 - Decisions keep their reason, so the next agent knows not to undo them.
-- Notes point at the code they came from. When that code changes, Relay marks the note **check again** instead of repeating something that may no longer be true.
 - You can switch agent, or hand the work to a colleague, with one file.
 
 ## How does it work?

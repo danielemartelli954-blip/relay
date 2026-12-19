@@ -61,11 +61,11 @@ Explica por qué una tarea no puede avanzar.
 - `--reason`
 
 ## `relay brief`
-Un texto breve para darle a un asistente al empezar una sesión.
+Un texto breve para darle a un asistente al empezar una sesión: la línea del último guardado y el siguiente paso (siempre presentes), archivos cambiados, tareas abiertas, hechos (primero los que hay que revisar), las 5 decisiones más recientes y los 3 últimos intentos fallidos. El hook SessionStart da por sí solo el nivel tiny. Para personas se lee mejor `relay resume`.
 - `--level` tiny, standard o deep
 
 ## `relay check <file>`
-Comprueba un traspaso recibido contra el código de aquí. No guarda nada.
+Comprueba un traspaso recibido contra el código de aquí. No guarda nada. Lee el `.relay/handoff.link` que escribe `relay share` (o `relay handoff`); si recibe la copia Markdown, comprueba el `handoff.link` que está al lado. Sale con 1 solo si algo cambió desde que se escribió el traspaso; los hechos que el remitente ya había marcado obsoletos aparecen como líneas `note:` y no hacen fallar la comprobación.
 
 ## `relay checkpoint [note]`
 Guarda una nota breve y duradera de en qué punto está el trabajo (no una transcripción): la nota, la siguiente tarea, el número de tareas abiertas y los archivos cambiados desde el checkpoint anterior. Ejecuta antes `relay update`. Sin nota, o con `--list`, muestra los 20 últimos.
@@ -147,7 +147,7 @@ Anota algo sobre el proyecto, vigilando el archivo del que procede.
 - `--end`
 
 ## `relay handoff`
-Un traspaso legible por una persona.
+Un traspaso legible por una persona: en qué punto está el trabajo y el siguiente paso, tareas abiertas, decisiones, hechos e intentos fallidos. Después de un guardado también actualiza `.relay/handoff.link` (el archivo que leen otro agente y `relay check`) conservando el resumen que escribió `relay share --summary`, o con la línea del último guardado si aún no existe.
 - `--format`
 - `--output`
 
@@ -192,10 +192,10 @@ Vuelve a poner una copia de seguridad. La copia se comprueba primero, y el estad
 - `--yes` Sustituye el estado actual.
 
 ## `relay resume`
-Dónde se detuvo el trabajo y qué hacer después, según lo registrado: el último cambio registrado, el último guardado (su nota, siguientes pasos y pruebas notificadas), los archivos cambiados desde entonces, los hechos por revisar, las tareas abiertas, las decisiones recientes y la siguiente tarea. Si ninguna tarea está lista, se muestra el siguiente paso indicado en el último guardado.
+Dónde se detuvo el trabajo y qué hacer después, según lo registrado: el último cambio registrado, el último guardado (su nota, siguientes pasos y pruebas notificadas), los archivos cambiados desde entonces, cada hecho por revisar con su texto (los cinco primeros), las tareas abiertas, las 5 decisiones más recientes, el último intento fallido (con `relay lessons` para los demás) y la siguiente tarea. Si ninguna tarea está lista, se muestra el siguiente paso indicado en el último guardado.
 
 ## `relay save [note]`
-Guarda en qué punto está el trabajo en un solo paso: qué cambió en los archivos desde el último guardado (como `relay update`) y después un checkpoint desde el que retomará la siguiente sesión. Sin nota solo actualiza y pide una línea. Guardar otra vez la misma nota sin que haya cambiado nada no añade un checkpoint nuevo.
+Guarda en qué punto está el trabajo en un solo paso: qué cambió en los archivos desde el último guardado (como `relay update`) y después un checkpoint desde el que retomará la siguiente sesión. Sin nota solo actualiza y pide una línea. Guardar otra vez la misma nota sin que haya cambiado nada no añade un checkpoint nuevo. Un guardado sin `--next` conserva el siguiente paso de un guardado anterior (y lo dice) hasta que se cierra una tarea o se da un nuevo `--next`.
 - `--next` El siguiente paso; repetible
 - `--test` Una prueba que ejecutaste y su resultado; repetible
 - `--session` Tu id de sesión, cuando varias sesiones comparten el proyecto
@@ -205,7 +205,7 @@ Encuentra hechos, decisiones, tareas, eventos y símbolos que contienen todas la
 - `--limit`
 
 ## `relay share`
-Escribe .relay/handoff.link.
+Escribe .relay/handoff.link (formato 1.1, ver FORMAT.md): resumen, hechos, tareas abiertas, decisiones recientes, el siguiente paso del último guardado y hasta 5 intentos fallidos.
 - `--summary` Qué es el proyecto y en qué punto está.
 - `--format` link o svg
 

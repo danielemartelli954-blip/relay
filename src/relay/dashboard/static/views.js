@@ -64,15 +64,22 @@ function review(app, project, ref) {
 
 const KIND = { unverified: "not checked yet" };
 
-function inboxList(app, items) {
-  if (!items.length) return h("p", { class: "muted" }, "Nothing needs your attention.");
+// Items that changed or need a person, apart from notes nobody has confirmed yet (many, rarely urgent).
+const urgent = (items) => items.filter((i) => i.kind !== "unverified");
+
+function inboxList(app, all) {
+  const items = urgent(all);
+  const unconfirmed = all.length - items.length;
+  const later = unconfirmed ? h("p", { class: "small muted" }, `${unconfirmed} note${unconfirmed > 1 ? "s" : ""} not confirmed yet (written by Relay or an agent): `,
+    h("a", { href: "#/inbox" }, "review them")) : null;
+  if (!items.length) return [h("p", { class: "muted" }, "Nothing changed that needs you."), later];
   return [rows(items.slice(0, 8).map((item) => h("li", {},
     h("div", { class: "grow" }, h("div", {}, chip(KIND[item.kind] || item.kind, "warn"), " ", item.title),
       h("div", { class: "small muted" }, `${item.project_name} · ${item.why}`)),
     h("div", { class: "row" },
       item.kind === "fact" ? button(app, "Confirm", () => change(app, "fact_confirm", { fact: item.ref }, `${item.ref} confirmed`, item.project), { title: "I checked it: it is still true" }) : null,
       h("button", { class: "btn quiet", onclick: () => review(app, item.project, item.ref) }, "Review"))))),
-    items.length > 8 ? h("p", { class: "small muted" }, `${items.length - 8} more: see Memory, Needs checking.`) : null];
+    items.length > 8 ? h("p", { class: "small muted" }, `${items.length - 8} more: see Needs attention.`) : null, later];
 }
 
 // What to show as "next" when no task is ready: none at all is not the same as all blocked.
@@ -152,12 +159,12 @@ async function overview(app) {
     head("Where things stand", "Relay keeps notes on your project between AI coding sessions. Nothing leaves this computer."),
     last ? nextCard(last) : null,
     howItWorks(),
-    h("div", { class: "stats" }, stat(data.inbox.length, "to look at"), stat(sum("open_tasks"), "open tasks"),
+    h("div", { class: "stats" }, stat(urgent(data.inbox).length, "to look at"), stat(sum("open_tasks"), "open tasks"),
       stat(sum("to_check"), "notes to check again"), stat(data.changes_7d, "file changes this week"),
       app.meta.projects.length > 1 ? stat(app.meta.projects.length, unreadable ? `projects (${unreadable} unreadable)` : "projects") : null,
       running ? stat(running, "autopilot running") : null),
     h("div", { class: "split" },
-      panel(`Needs your attention (${data.inbox.length})`, data.inbox.length ? inboxList(app, data.inbox)
+      panel(`Needs your attention (${urgent(data.inbox).length})`, data.inbox.length ? inboxList(app, data.inbox)
         : h("p", { class: "muted" }, "Nothing to review. Facts whose code changed, unchecked tasks and received handoffs appear here.")),
       panel("Activity", h("div", { class: "segment", role: "group", "aria-label": "Period" },
         ["24h", "7d", "30d"].map((r) => h("button", { class: "btn", "aria-pressed": String(r === range), onclick: () => { app.filter.range = r; app.go("#/overview"); } }, r))), chart(data.activity, range))),
@@ -338,7 +345,8 @@ function handoffPreview(handoff) {
   };
   return [meta([["Summary", link.project_summary], ["Written", when(link.generated_at)], ["File", handoff.path],
     ["Size", `about ${link.estimated_context_tokens} tokens (estimated)`],
-    ["Contains", `${link.facts.length} facts, ${link.open_tasks.length} open tasks, ${link.recent_decisions.length} decisions`]]),
+    ["Contains", `${link.facts.length} facts, ${link.open_tasks.length} open tasks, ${link.recent_decisions.length} decisions, ${(link.tried || []).length} failed attempts`],
+    ["Next step", (link.next_steps || [])[0] || "none saved"]]),
   h("div", { class: "row" },
     action("Copy file location", async () => { await navigator.clipboard.writeText(handoff.path); toast("Location copied"); }),
     h("button", { class: "btn", onclick: download }, "Download")),

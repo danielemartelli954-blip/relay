@@ -61,11 +61,11 @@ Spiega perché un task non può andare avanti.
 - `--reason`
 
 ## `relay brief`
-Un breve testo da dare a un assistente all'inizio di una sessione.
+Un breve testo da dare a un assistente all'inizio di una sessione: la riga dell'ultimo salvataggio e il passo successivo (sempre presenti), file cambiati, task aperti, fatti (prima quelli da ricontrollare), le 5 decisioni più recenti e gli ultimi 3 tentativi falliti. L'hook SessionStart dà da solo il livello tiny. Per le persone si legge meglio `relay resume`.
 - `--level` tiny, standard o deep
 
 ## `relay check <file>`
-Controlla un handoff ricevuto rispetto al codice di qui. Non salva nulla.
+Controlla un handoff ricevuto rispetto al codice di qui. Non salva nulla. Legge il `.relay/handoff.link` scritto da `relay share` (o da `relay handoff`); se riceve la copia Markdown, controlla il `handoff.link` accanto. Esce con 1 solo se qualcosa è cambiato da quando l'handoff è stato scritto; i fatti che il mittente aveva già marcato obsoleti compaiono come righe `note:` e non fanno fallire il controllo.
 
 ## `relay checkpoint [note]`
 Salva una nota breve e duratura di a che punto è il lavoro (non una trascrizione): la nota, il prossimo task, il numero di task aperti e i file cambiati dal checkpoint precedente. Esegue prima `relay update`. Senza nota, o con `--list`, mostra gli ultimi 20.
@@ -147,7 +147,7 @@ Annota qualcosa sul progetto, seguendo il file da cui viene.
 - `--end`
 
 ## `relay handoff`
-Un handoff leggibile da una persona.
+Un handoff leggibile da una persona: a che punto è il lavoro e il passo successivo, task aperti, decisioni, fatti e tentativi falliti. Dopo un salvataggio aggiorna anche `.relay/handoff.link` (il file che leggono un altro agente e `relay check`) mantenendo il riassunto scritto da `relay share --summary`, o con la riga dell'ultimo salvataggio se il file non c'è ancora.
 - `--format`
 - `--output`
 
@@ -192,10 +192,10 @@ Rimette al suo posto un backup. Il backup viene controllato prima, e lo stato ch
 - `--yes` Sostituisce lo stato attuale.
 
 ## `relay resume`
-Dove si è fermato il lavoro e cosa fare dopo, da ciò che è registrato: l'ultima modifica registrata, l'ultimo salvataggio (nota, passi successivi e test riportati), i file cambiati da allora, i fatti da ricontrollare, i task aperti, le decisioni recenti e il prossimo task. Se nessun task è pronto, viene mostrato il passo successivo indicato nell'ultimo salvataggio.
+Dove si è fermato il lavoro e cosa fare dopo, da ciò che è registrato: l'ultima modifica registrata, l'ultimo salvataggio (nota, passi successivi e test riportati), i file cambiati da allora, ogni fatto da ricontrollare con il suo testo (i primi cinque), i task aperti, le 5 decisioni più recenti, l'ultimo tentativo fallito (con `relay lessons` per gli altri) e il prossimo task. Se nessun task è pronto, viene mostrato il passo successivo indicato nell'ultimo salvataggio.
 
 ## `relay save [note]`
-Salva a che punto è il lavoro in un solo passo: cosa è cambiato nei file dall'ultimo salvataggio (come `relay update`), poi un checkpoint da cui ripartirà la prossima sessione. Senza nota aggiorna soltanto e chiede una riga. Salvare di nuovo la stessa nota senza che sia cambiato nulla non aggiunge un nuovo checkpoint.
+Salva a che punto è il lavoro in un solo passo: cosa è cambiato nei file dall'ultimo salvataggio (come `relay update`), poi un checkpoint da cui ripartirà la prossima sessione. Senza nota aggiorna soltanto e chiede una riga. Salvare di nuovo la stessa nota senza che sia cambiato nulla non aggiunge un nuovo checkpoint. Un salvataggio senza `--next` conserva il passo successivo di un salvataggio precedente (e lo dice) finché non si chiude un task o si dà un nuovo `--next`.
 - `--next` Il passo successivo; ripetibile
 - `--test` Un test che hai eseguito e il suo risultato; ripetibile
 - `--session` Il tuo id di sessione, quando più sessioni condividono il progetto
@@ -205,7 +205,7 @@ Trova fatti, decisioni, task, eventi e simboli che contengono tutte le parole.
 - `--limit`
 
 ## `relay share`
-Scrive .relay/handoff.link.
+Scrive .relay/handoff.link (formato 1.1, vedi FORMAT.md): riassunto, fatti, task aperti, decisioni recenti, il passo successivo dell'ultimo salvataggio e fino a 5 tentativi falliti.
 - `--summary` Cos'è il progetto e a che punto è.
 - `--format` link o svg
 

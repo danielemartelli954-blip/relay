@@ -1,0 +1,9 @@
+participant_code,date,os,shell,agent,relay_version,preinstalled,t1_understanding_1to5,t1_own_words,t2_install_done,t2_minutes,t3_init_done,t3_minutes,t4_resume_done,t4_minutes,t4_next_step_stated,t4_stale_fact_noticed,t5_save_done,t5_minutes,t5_used_next_unprompted,t6_handoff_done,t6_minutes,t6_named_handoff_link,t6_used_relay_handoff_by_mistake,t7_dashboard_items_found_0to5,t7_dashboard_understood_1to5,assists_total,critical_errors,repeated_steps,abandoned_tasks,confusion_quotes,perceived_utility_1to5,reuse_intent_1to5,would_use_why,would_stop_why,notes
+P1,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+P2,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+P3,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+P4,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+P5,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+P6,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+P7,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+P8,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,

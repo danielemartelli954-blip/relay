@@ -136,8 +136,11 @@ def test_check_reports_what_changed_since_the_handoff(project):
     (project / "a.py").unlink()
     out = run("check", str(link)).output
     assert "file deleted" in out and "task already done here" in out and "differ" in out
-    link.write_text(link.read_text().replace('"version": "1.0"', '"version": "9.0"'))
-    assert run("check", str(link)).exit_code == 1
+    from relay.models import FORMAT_VERSION
+    assert f'"version": "{FORMAT_VERSION}"' in link.read_text()
+    link.write_text(link.read_text().replace(f'"version": "{FORMAT_VERSION}"', '"version": "9.0"'))
+    result = run("check", str(link))
+    assert result.exit_code == 1 and "not supported" in str(result.output) + str(result.exception)
 
 
 def test_hooks_are_removed_without_touching_other_lines(project):

@@ -59,11 +59,11 @@ Say why a task cannot move.
 - `--reason`
 
 ## `relay brief`
-A short text to give an assistant at the start of a session.
+A short text to give an assistant at the start of a session: the last save's line and the next step (kept at every level), changed files, open tasks, facts (those to check again first), the 5 latest decisions and the 3 latest failed attempts. The SessionStart hook gives the tiny level by itself. For people, `relay resume` reads better.
 - `--level` tiny, standard or deep
 
 ## `relay check <file>`
-Check a handoff you received against the code here. Saves nothing.
+Check a handoff you received against the code here. Saves nothing. It reads the `.relay/handoff.link` that `relay share` (or `relay handoff`) writes; given the Markdown copy, it checks the `handoff.link` next to it instead. Exits 1 only when something changed since the handoff was written; facts the sender had already marked stale are listed as `note:` lines and do not fail the check.
 
 ## `relay checkpoint [note]`
 Save a short, durable note of where work stands (not a transcript): the note, the next task, the number of open tasks, and the files changed since the previous checkpoint. Runs `relay update` first. With no note, or with `--list`, shows the last 20.
@@ -140,14 +140,14 @@ Export the handoff (same as `handoff`, HTML by default).
 
 ## `relay fact <statement>`
 Note something about the project, watching the file it comes from.
-- `--file`
-- `--start`
-- `--end`
+- `--file` The file it comes from. Relay marks the fact CHECK AGAIN when that file (or those lines) change.
+- `--start` First line it is about (optional)
+- `--end` Last line it is about (optional)
 
 ## `relay handoff`
-A readable handoff for a person.
-- `--format`
-- `--output`
+A Markdown or HTML handoff for a person to read: where things stand and the next step, open tasks, decisions, facts and failed attempts. After a save it also refreshes `.relay/handoff.link` (the file another agent and `relay check` read) keeping the summary `relay share --summary "..."` wrote, or with the last save's line when there is no link yet.
+- `--format` md, html or json
+- `--output` Where to write it (default: .relay/handoff.<format>)
 
 ## `relay history`
 What happened, oldest first.
@@ -190,10 +190,10 @@ Put a backup back. The backup is checked first, and the state it replaces (even 
 - `--yes` Replace the current state.
 
 ## `relay resume`
-Where work stopped and what to do next, from what is recorded: the last recorded change, the last save (its note, next steps and reported tests), files changed since, facts to check, open tasks, recent decisions and the next task. With no task ready, the next step from the last save is shown.
+Where work stopped and what to do next, from what is recorded: the last recorded change, the last save (its note, next steps and reported tests), files changed since, each fact to check again with its text (the first five), open tasks, the 5 latest decisions, the newest failed attempt (with `relay lessons` for the rest) and the next task. With no task ready, the next step from the last save is shown.
 
 ## `relay save [note]`
-Save where work stands in one step: what changed in the files since the last save (as `relay update`), then a checkpoint the next session resumes from. Without a note it only updates and asks for one line. Saving the same note again with nothing changed adds no new checkpoint.
+Save where work stands in one step: what changed in the files since the last save (as `relay update`), then a checkpoint the next session resumes from. Without a note it only updates and asks for one line. Saving the same note again with nothing changed adds no new checkpoint. A save without `--next` keeps the next step of an earlier save (it says so) until a task is closed or a new `--next` is given.
 - `--next` The next step; repeat
 - `--test` A test you ran and its result; repeat
 - `--session` Your session id, when several sessions share the project
@@ -203,7 +203,7 @@ Find facts, decisions, tasks, events and symbols that contain every word.
 - `--limit`
 
 ## `relay share`
-Write .relay/handoff.link.
+Write .relay/handoff.link (format 1.1, see FORMAT.md): summary, facts, open tasks, recent decisions, the next step from the last save and up to 5 failed attempts.
 - `--summary` What the project is and where it stands.
 - `--format` link or svg
 
@@ -215,7 +215,7 @@ Counts of what Relay knows.
 
 ## `relay task <title>`
 Add an open task.
-- `--priority`
+- `--priority` high, medium or low
 - `--file` A file it concerns. Repeatable.
 - `--after` A task id that must close first. Repeatable.
 

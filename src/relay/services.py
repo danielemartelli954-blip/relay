@@ -44,9 +44,16 @@ def open_tasks(relay: Relay) -> list[Task]:
 def saved_next(relay: Relay) -> str | None:
     """The next step written at the last deliberate save, until a task is closed after it. Shown by resume and the
     dashboard before any task: it is what the previous session said to do."""
+    found = saved_next_source(relay)
+    return found[0] if found else None
+
+
+def saved_next_source(relay: Relay) -> tuple[str, Checkpoint] | None:
+    """The next step and the save it was written at. A later save without a next step keeps the earlier one: saving a
+    note only should not erase what the previous session said to do. It lapses once a task is closed after it."""
     found = [c for c in relay.items("checkpoint", Checkpoint) if c.trigger in ("manual", "milestone")]
-    saved = found[-1] if found else None
-    if not saved or not saved.next_actions:
+    saved = next((c for c in reversed(found) if c.next_actions), None)
+    if not saved:
         return None
     tasks = relay.items("task", Task)
     if saved.closed_tasks is None:
@@ -55,7 +62,7 @@ def saved_next(relay: Relay) -> str | None:
         closed_since = any(t.done and t.id not in saved.closed_tasks for t in tasks)
     if closed_since:
         return None
-    return saved.next_actions[0]
+    return saved.next_actions[0], saved
 
 
 def next_task(relay: Relay) -> Task | None:
@@ -66,8 +73,10 @@ def next_task(relay: Relay) -> Task | None:
 def next_step(relay: Relay) -> tuple[str, str] | None:
     """The one next step every view shows, and where it comes from: the step written at the last save, else the
     first open task that can start."""
-    if step := saved_next(relay):
-        return step, "from the last save"
+    if found := saved_next_source(relay):
+        step, saved = found
+        deliberate = [c for c in relay.items("checkpoint", Checkpoint) if c.trigger in ("manual", "milestone")]
+        return step, "from the last save" if deliberate[-1].id == saved.id else f"from save {saved.id}"
     if task := next_task(relay):
         return f"{task.id} {task.title}", "first open task"
     return None

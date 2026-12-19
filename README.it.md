@@ -38,9 +38,11 @@ Uno strumento a riga di comando che tiene le note di un progetto di codice in un
 
 ## Perché dovrei usarlo?
 
+Per chi lavora a un progetto in tante sessioni con un agente AI, o lo passa tra agenti e persone.
+
+- Le note puntano al codice da cui vengono. Se quel codice cambia, Relay le marca **da ricontrollare** invece di ripetere qualcosa che forse non è più vero.
 - Una nuova sessione parte da un riassunto breve, senza rileggere il codice e senza richiederti tutto.
 - Le decisioni conservano il motivo, così l'agente successivo sa di non disfarle.
-- Le note puntano al codice da cui vengono. Se quel codice cambia, Relay le marca **da ricontrollare** invece di ripetere qualcosa che forse non è più vero.
 - Puoi cambiare agente, o passare il lavoro a un collega, con un file.
 
 ## Come funziona?

@@ -61,11 +61,11 @@ Dit pourquoi une tâche ne peut pas avancer.
 - `--reason`
 
 ## `relay brief`
-Un court texte à donner à un assistant au début d'une session.
+Un court texte à donner à un assistant au début d'une session : la ligne de la dernière sauvegarde et l'étape suivante (toujours présentes), les fichiers modifiés, les tâches ouvertes, les faits (ceux à revérifier d'abord), les 5 décisions les plus récentes et les 3 dernières tentatives échouées. Le hook SessionStart donne seul le niveau tiny. Pour une personne, `relay resume` se lit mieux.
 - `--level` tiny, standard ou deep
 
 ## `relay check <file>`
-Vérifie une passation reçue par rapport au code d'ici. N'enregistre rien.
+Vérifie une passation reçue par rapport au code d'ici. N'enregistre rien. Il lit le `.relay/handoff.link` écrit par `relay share` (ou `relay handoff`) ; avec la copie Markdown, il vérifie le `handoff.link` voisin. Il sort avec 1 seulement si quelque chose a changé depuis la passation ; les faits que l'expéditeur avait déjà marqués périmés apparaissent en lignes `note:` sans faire échouer la vérification.
 
 ## `relay checkpoint [note]`
 Enregistre une note courte et durable de l'état du travail (pas une transcription) : la note, la prochaine tâche, le nombre de tâches ouvertes et les fichiers modifiés depuis le checkpoint précédent. Lance d'abord `relay update`. Sans note, ou avec `--list`, affiche les 20 derniers.
@@ -147,7 +147,7 @@ Note quelque chose sur le projet, en surveillant le fichier d'où cela vient.
 - `--end`
 
 ## `relay handoff`
-Une passation lisible par une personne.
+Une passation lisible par une personne : où en est le travail et l'étape suivante, tâches ouvertes, décisions, faits et tentatives échouées. Après une sauvegarde, elle met aussi à jour `.relay/handoff.link` (le fichier que lisent un autre agent et `relay check`) en gardant le résumé écrit par `relay share --summary`, ou avec la ligne de la dernière sauvegarde s'il n'existe pas encore.
 - `--format`
 - `--output`
 
@@ -192,10 +192,10 @@ Remet une sauvegarde en place. La sauvegarde est vérifiée d'abord, et l'état 
 - `--yes` Remplace l'état actuel.
 
 ## `relay resume`
-Où le travail s'est arrêté et quoi faire ensuite, d'après ce qui est enregistré : le dernier changement enregistré, la dernière sauvegarde (sa note, ses prochaines étapes et ses tests signalés), les fichiers modifiés depuis, les faits à revérifier, les tâches ouvertes, les décisions récentes et la prochaine tâche. Si aucune tâche n'est prête, l'étape suivante notée lors de la dernière sauvegarde est affichée.
+Où le travail s'est arrêté et quoi faire ensuite, d'après ce qui est enregistré : le dernier changement enregistré, la dernière sauvegarde (sa note, ses prochaines étapes et ses tests signalés), les fichiers modifiés depuis, chaque fait à revérifier avec son texte (les cinq premiers), les tâches ouvertes, les 5 décisions les plus récentes, la dernière tentative échouée (avec `relay lessons` pour les autres) et la prochaine tâche. Si aucune tâche n'est prête, l'étape suivante notée lors de la dernière sauvegarde est affichée.
 
 ## `relay save [note]`
-Enregistre l'état du travail en une étape : ce qui a changé dans les fichiers depuis la dernière sauvegarde (comme `relay update`), puis un checkpoint d'où repartira la prochaine session. Sans note, il met seulement à jour et demande une ligne. Enregistrer de nouveau la même note sans aucun changement n'ajoute pas de nouveau checkpoint.
+Enregistre l'état du travail en une étape : ce qui a changé dans les fichiers depuis la dernière sauvegarde (comme `relay update`), puis un checkpoint d'où repartira la prochaine session. Sans note, il met seulement à jour et demande une ligne. Enregistrer de nouveau la même note sans aucun changement n'ajoute pas de nouveau checkpoint. Une sauvegarde sans `--next` garde l'étape suivante d'une sauvegarde précédente (et le dit) jusqu'à ce qu'une tâche soit fermée ou qu'un nouveau `--next` soit donné.
 - `--next` La prochaine étape ; répétable
 - `--test` Un test lancé et son résultat ; répétable
 - `--session` Votre id de session, quand plusieurs sessions partagent le projet
@@ -205,7 +205,7 @@ Trouve les faits, décisions, tâches, événements et symboles qui contiennent 
 - `--limit`
 
 ## `relay share`
-Écrit .relay/handoff.link.
+Écrit .relay/handoff.link (format 1.1, voir FORMAT.md) : résumé, faits, tâches ouvertes, décisions récentes, l'étape suivante de la dernière sauvegarde et jusqu'à 5 tentatives échouées.
 - `--summary` Ce qu'est le projet et où il en est.
 - `--format` link ou svg
 
