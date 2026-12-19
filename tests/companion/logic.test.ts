@@ -92,3 +92,20 @@ test("quiet hours, also across midnight", () => {
   assert.ok(!inQuietHours("22:00", "08:00", at(12)));
   assert.ok(!inQuietHours("", "", at(12)));
 });
+
+test("the companion core: approval waiting, suggestions, acting and the stop button", () => {
+  const c = (over = {}) => ({ pending: 0, suggestions: 0, acting: false, stopped: false, ...over });
+  const before = snap({ companion: c() });
+  const approval = interpret(before, snap({ companion: c({ pending: 1 }) }));
+  assert.equal(approval.base, "waiting");
+  assert.equal(approval.reactions[0].message, "Un'azione aspetta la tua approvazione.");
+  const idea = interpret(before, snap({ companion: c({ suggestions: 1 }) }));
+  assert.equal(idea.reactions[0].message, "Ho un suggerimento per te.");
+  assert.equal(interpret(before, snap({ companion: c({ acting: true }) })).base, "working");
+  // the stop button wins over a running session and a pending approval
+  const stopped = interpret(before, snap({ sessions: { active: 2, waiting: 1, idle: 0, paused: 0, stale: 0 }, companion: c({ stopped: true, pending: 1 }) }));
+  assert.equal(stopped.base, "idle");
+  // old snapshots without the field still work, and the first snapshot never replays anything
+  assert.equal(interpret(snap(), snap()).reactions.length, 0);
+  assert.equal(interpret(null, snap({ companion: c({ pending: 3, suggestions: 3 }) })).reactions.length, 0);
+});

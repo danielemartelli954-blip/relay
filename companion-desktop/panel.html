@@ -26,9 +26,34 @@
   label.col { display: flex; flex-direction: column; gap: 4px; }
   h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 8px 0 0; }
   small { color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; } .chip { font-size: 11px; padding: 3px 8px; border-radius: 99px; background: var(--raised); border: 1px solid var(--border); color: var(--muted); }
+  .chip.verified { color: var(--cyan); } .chip.inferred { color: var(--warn); border-style: dashed; }
+  #ask { font-size: 15px; padding: 11px 12px; border-radius: 12px; border-color: var(--cyan); }
+  .result { padding: 10px; background: var(--raised); border-radius: 12px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; max-height: 230px; overflow: auto; }
+  .tag { font-size: 10px; color: var(--muted); }
+  button[hidden], .result[hidden], details[hidden], .row2[hidden] { display: none; }
+  .row2 { display: flex; gap: 6px; } .row2 button { flex: 1; }
 </style>
 <main>
   <header><b id="title">Relay Companion</b><button id="close" aria-label="Chiudi">✕</button></header>
+
+  <section id="launcher" hidden>
+    <input type="text" id="ask" maxlength="4000" placeholder="Chiedi a Relay: dove ero rimasto? spiega questo errore…" autocomplete="off" spellcheck="false">
+    <div class="chips" id="ctx" aria-label="Contesto disponibile"></div>
+    <label class="row"><small>Usa gli appunti, una volta (solo se attivati nelle opzioni)</small><input type="checkbox" id="useclip"></label>
+    <div class="chips" id="quick">
+      <button class="chip" data-q="dove ero rimasto?" data-run="1">Continua il lavoro</button>
+      <button class="chip" data-q="spiega ">Spiega questo</button>
+      <button class="chip" data-q="cosa è cambiato" data-run="1">Cosa è cambiato</button>
+      <button class="chip" data-q="bozza ">Crea qualcosa</button>
+      <button class="chip" data-q="prepara questo lavoro per Codex" data-run="1">Gestisci agenti</button>
+    </div>
+    <div class="tag" id="tag" hidden></div>
+    <div class="result" id="answer" hidden></div>
+    <div class="row2" id="approval" hidden><button class="primary" id="yes">Approva</button><button id="no">Rifiuta</button></div>
+    <button id="stop" hidden>Stop</button>
+    <details id="more" hidden><summary class="tag">Dettagli tecnici</summary><pre id="detail"></pre></details>
+  </section>
 
   <section id="home">
     <dl>
@@ -47,7 +72,15 @@
       <button id="dashboard">Dashboard</button>
       <button data-go="settings">Impostazioni</button>
     </div>
-    <label class="col">Salva un checkpoint
+    <div class="grid">
+      <button data-action="companion_pending">Cosa aspetta</button>
+      <button data-action="companion_suggest">Suggerimenti</button>
+      <button data-action="companion_halt">Ferma azioni</button>
+      <button data-action="companion_resume">Riprendi azioni</button>
+      <button data-action="companion_approve">Approva (id sotto)</button>
+      <button data-action="companion_reject">Rifiuta (id sotto)</button>
+    </div>
+    <label class="col">Salva un checkpoint, oppure scrivi qui l'id di un'azione
       <input type="text" id="note" maxlength="300" placeholder="Dove sei arrivato, in una riga">
     </label>
     <button data-action="save">Salva</button>
@@ -72,6 +105,9 @@
     <label class="col">Ore silenziose, da<input type="time" data-key="quiet_from"></label>
     <label class="col">Ore silenziose, a<input type="time" data-key="quiet_to"></label>
     <label class="row">Avvisi critici anche in silenzio<input type="checkbox" data-key="critical_in_quiet"></label>
+    <h2>Instant Access</h2>
+    <label class="col">Scorciatoia globale<input type="text" id="shortcut" placeholder="Ctrl+Alt+Space"></label>
+    <small id="shortcutnote">Cambiala se un'altra app la usa. Ctrl+Space è sconsigliata: toglie l'autocompletamento a VS Code.</small>
     <h2>Avvio</h2>
     <label class="row">Avvia con il sistema<input type="checkbox" id="autostart"></label>
     <label class="col">Eseguibile di Relay<input type="text" data-key="relay_bin" placeholder="relay (dal PATH)"></label>

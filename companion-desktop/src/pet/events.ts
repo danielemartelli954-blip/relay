@@ -12,6 +12,8 @@ export interface Snapshot {
   stale_facts: number;
   autopilot: boolean;
   tasks: { open: number; current: string | null; high: string[] };
+  /** Present only once the personal-companion core was used. Counts only, never text. */
+  companion?: { pending: number; suggestions: number; acting: boolean; stopped: boolean };
 }
 
 export interface Outcome { base: Clip; reactions: (Reaction & { message?: string })[] }
@@ -32,6 +34,9 @@ const FAILED: Reaction & { message: string } = { clip: "concern", kind: "failure
 
 export function baseClip(s: Snapshot | null): Clip {
   if (!s) return "idle";
+  if (s.companion?.stopped) return "idle"; // the stop button wins over everything
+  if (s.companion?.acting) return "working";
+  if (s.companion && s.companion.pending > 0) return "waiting"; // an action needs the person's approval
   if (s.sessions.waiting > 0) return "waiting";
   if (s.sessions.active > 0) return "working";
   if (s.autopilot) return "scan";
@@ -58,6 +63,11 @@ export function interpret(previous: Snapshot | null, next: Snapshot): Outcome {
     out.reactions.push(ON_EVENT.resource_conflict_detected);
   if (next.stale_facts > previous.stale_facts)
     out.reactions.push({ clip: "thinking", kind: "activity", message: "Un fatto salvato potrebbe essere obsoleto." });
+  const c = next.companion, was = previous.companion;
+  if (c && c.pending > (was?.pending ?? 0))
+    out.reactions.push({ clip: "attention", kind: "handoff", message: "Un'azione aspetta la tua approvazione." });
+  if (c && c.suggestions > (was?.suggestions ?? 0))
+    out.reactions.push({ clip: "curious", kind: "completion", message: "Ho un suggerimento per te." });
   const fresh = next.tasks.high.filter((t) => !previous.tasks.high.includes(t));
   if (fresh.length)
     out.reactions.push({ clip: "attention", kind: "completion", message: "Nuovo task importante: " + fresh[0] });

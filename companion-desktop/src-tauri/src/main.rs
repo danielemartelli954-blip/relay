@@ -14,19 +14,91 @@ use std::{
 use tauri::{
     menu::{CheckMenuItem, ContextMenu, Menu, MenuItem, PredefinedMenuItem, Submenu},
     tray::TrayIconBuilder,
-    AppHandle, Emitter, Manager, PhysicalPosition, RunEvent, WebviewWindow, WindowEvent,
+    AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, RunEvent, WebviewWindow, WindowEvent,
 };
 use tauri_plugin_autostart::ManagerExt as _;
 use tauri_plugin_dialog::DialogExt as _;
-use tauri_plugin_global_shortcut::{GlobalShortcutExt as _, ShortcutState};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt as _, Shortcut, ShortcutState};
 
 const RECOVER: &str = "Ctrl+Alt+R";
+/// Default Instant Access shortcut. Ctrl+Space is deliberately not the default: it is autocomplete in VS Code and an
+/// input-method toggle on some layouts, and a global registration takes it from those apps without any error.
+const LAUNCHER: &str = "Ctrl+Alt+Space";
 
 struct State {
     settings: Mutex<Value>,
     interactive: Mutex<bool>,
     dashboard: Mutex<Option<Child>>,
+    last_app: Mutex<Option<Value>>,
     position_dirty: Mutex<bool>,
+    launcher: Mutex<String>,
+}
+
+/// The foreground window, read natively at the moment of the shortcut (title and program name, nothing else).
+#[cfg(windows)]
+mod win {
+    use std::ffi::c_void;
+    type Handle = *mut c_void;
+    #[link(name = "user32")]
+    extern "system" {
+        fn GetForegroundWindow() -> Handle;
+        fn GetWindowTextLengthW(h: Handle) -> i32;
+        fn GetWindowTextW(h: Handle, buf: *mut u16, max: i32) -> i32;
+        fn GetWindowThreadProcessId(h: Handle, pid: *mut u32) -> u32;
+    }
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn OpenProcess(access: u32, inherit: i32, pid: u32) -> Handle;
+        fn QueryFullProcessImageNameW(h: Handle, flags: u32, buf: *mut u16, size: *mut u32) -> i32;
+        fn CloseHandle(h: Handle) -> i32;
+    }
+    pub fn foreground() -> Option<(String, String)> {
+        unsafe {
+            let h = GetForegroundWindow();
+            if h.is_null() {
+                return None;
+            }
+            let mut pid = 0u32;
+            GetWindowThreadProcessId(h, &mut pid);
+            if pid == std::process::id() {
+                return None; // our own window is never "the app you were in"
+            }
+            let len = GetWindowTextLengthW(h);
+            let mut title = String::new();
+            if len > 0 {
+                let mut buf = vec![0u16; len as usize + 1];
+                let n = GetWindowTextW(h, buf.as_mut_ptr(), len + 1);
+                title = String::from_utf16_lossy(&buf[..n.max(0) as usize]);
+            }
+            let mut process = String::new();
+            let p = OpenProcess(0x1000, 0, pid); // PROCESS_QUERY_LIMITED_INFORMATION
+            if !p.is_null() {
+                let mut buf = vec![0u16; 520];
+                let mut size = buf.len() as u32;
+                if QueryFullProcessImageNameW(p, 0, buf.as_mut_ptr(), &mut size) != 0 {
+                    let path = String::from_utf16_lossy(&buf[..size as usize]);
+                    process = path.rsplit(['\\', '/']).next().unwrap_or("").to_string();
+                }
+                CloseHandle(p);
+            }
+            Some((title.chars().take(200).collect(), process))
+        }
+    }
+}
+#[cfg(not(windows))]
+mod win {
+    pub fn foreground() -> Option<(String, String)> {
+        None
+    }
+}
+
+/// Reads one boolean of the companion core's options (core.json, written by `relay companion option`).
+fn core_flag(app: &AppHandle, key: &str) -> bool {
+    fs::read_to_string(config_dir(app).join("core.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        .map(|v| v[key].as_bool().unwrap_or(false))
+        .unwrap_or(false)
 }
 
 fn config_dir(app: &AppHandle) -> PathBuf {
@@ -98,7 +170,11 @@ fn relay_command(app: &AppHandle) -> Result<Command, String> {
     Ok(c)
 }
 
-fn run(mut c: Command) -> Result<String, String> {
+fn run(c: Command) -> Result<String, String> {
+    run_for(c, 60)
+}
+
+fn run_for(mut c: Command, secs: u64) -> Result<String, String> {
     let mut child = c
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -119,9 +195,9 @@ fn run(mut c: Command) -> Result<String, String> {
         if let Some(s) = child.try_wait().map_err(|e| e.to_string())? {
             break s;
         }
-        if begin.elapsed() > Duration::from_secs(60) {
+        if begin.elapsed() > Duration::from_secs(secs) {
             let _ = child.kill();
-            return Err("Relay non ha risposto entro 60 secondi.".into());
+            return Err(format!("Relay non ha risposto entro {secs} secondi."));
         }
         thread::sleep(Duration::from_millis(40));
     };
@@ -177,9 +253,146 @@ async fn relay_action(app: AppHandle, action: String, note: String) -> Result<St
             }
             c.args(["checkpoint", &note])
         }
+        // The personal-companion core. The id comes from `pending`, is 8 hex characters, and is passed as one argument.
+        "companion_pending" => c.args(["companion", "pending"]),
+        "companion_suggest" => c.args(["companion", "suggest"]),
+        "companion_suggest_json" => c.args(["companion", "suggest", "--json"]),
+        "companion_halt" => c.args(["companion", "halt"]),
+        "companion_resume" => c.args(["companion", "resume"]),
+        "companion_approve" | "companion_reject" => {
+            let id = note.trim();
+            if id.len() != 8 || !id.chars().all(|ch| ch.is_ascii_hexdigit()) {
+                return Err("Scrivi l'id dell'azione (8 caratteri) nel campo sotto.".into());
+            }
+            c.args(["companion", if action == "companion_approve" { "approve" } else { "reject" }, id])
+        }
         _ => return Err("Azione sconosciuta.".into()),
     };
     tauri::async_runtime::spawn_blocking(move || run(c)).await.map_err(|e| e.to_string())?
+}
+
+/// Instant Access: one typed request. The text is a single argument after `--`; it can never become an option.
+#[tauri::command]
+async fn ia_ask(app: AppHandle, text: String, clipboard: bool) -> Result<String, String> {
+    let text: String = text.trim().chars().filter(|c| *c != '\0').take(4000).collect();
+    if text.is_empty() {
+        return Err("Scrivi una richiesta.".into());
+    }
+    let mut c = relay_command(&app)?;
+    c.args(["companion", "ia", "ask", "--json"]);
+    add_app(&app, &mut c);
+    if clipboard {
+        c.arg("--clipboard");
+    }
+    c.arg("--").arg(&text);
+    // 200 s: a request that reaches an AI provider can legitimately take that long; Stop ends it sooner.
+    tauri::async_runtime::spawn_blocking(move || run_for(c, 200)).await.map_err(|e| e.to_string())?
+}
+
+/// The tutor, for requests no rule and no provider could take. Same rule as above: the text is one argument after `--`.
+#[tauri::command]
+async fn tutor_ask(app: AppHandle, text: String, clipboard: bool) -> Result<String, String> {
+    let text: String = text.trim().chars().filter(|c| *c != '\0').take(4000).collect();
+    if text.is_empty() {
+        return Err("Scrivi una richiesta.".into());
+    }
+    let mut c = relay_command(&app)?;
+    c.args(["companion", "tutor", "ask", "--json"]);
+    if clipboard {
+        c.arg("--clipboard");
+    }
+    c.arg("--").arg(&text);
+    tauri::async_runtime::spawn_blocking(move || run_for(c, 60)).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn ia_context(app: AppHandle, clipboard: bool) -> Result<String, String> {
+    let mut c = relay_command(&app)?;
+    c.args(["companion", "ia", "context", "--json"]);
+    add_app(&app, &mut c);
+    if clipboard {
+        c.arg("--clipboard");
+    }
+    tauri::async_runtime::spawn_blocking(move || run(c)).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn ia_approve(app: AppHandle, id: String, approve: bool) -> Result<String, String> {
+    if id.len() != 8 || !id.chars().all(|ch| ch.is_ascii_hexdigit()) {
+        return Err("Id dell'azione non valido.".into());
+    }
+    let mut c = relay_command(&app)?;
+    c.args(["companion", if approve { "approve" } else { "reject" }, &id]);
+    if approve {
+        c.arg("--json");
+    }
+    tauri::async_runtime::spawn_blocking(move || run_for(c, 200)).await.map_err(|e| e.to_string())?
+}
+
+/// Passes the window captured at the shortcut, only if the person allowed window titles.
+fn add_app(app: &AppHandle, c: &mut Command) {
+    if !core_flag(app, "window_title") {
+        return;
+    }
+    if let Some(Value::Object(w)) = app.state::<State>().last_app.lock().unwrap().clone() {
+        c.arg("--app-title").arg(w["title"].as_str().unwrap_or(""));
+        c.arg("--app-process").arg(w["process"].as_str().unwrap_or(""));
+    }
+}
+
+/// The panel tells the mascot what the launcher is really doing (open, working, done, error, approval).
+#[tauri::command]
+fn launcher_signal(app: AppHandle, kind: String) {
+    if let Some(pet) = app.get_webview_window("pet") {
+        let _ = pet.emit("launcher", kind);
+    }
+}
+
+fn now_ms() -> u128 {
+    SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0)
+}
+
+/// The Instant Access shortcut: capture the foreground window FIRST (once the panel has focus it would be us),
+/// then show the launcher. No process of the core starts here and no AI is involved.
+fn open_launcher(app: &AppHandle) {
+    trace_line(app, &format!("launcher shortcut {}", now_ms()));
+    let captured = if core_flag(app, "window_title") { win::foreground() } else { None };
+    *app.state::<State>().last_app.lock().unwrap() = captured.map(|(title, process)| json!({ "title": title, "process": process }));
+    show_panel(app, "launcher");
+    if let Some(pet) = app.get_webview_window("pet") {
+        let _ = pet.emit("launcher", "open");
+    }
+}
+
+fn trace_line(app: &AppHandle, line: &str) {
+    if std::env::var_os("RELAY_COMPANION_TRACE").is_none() {
+        return;
+    }
+    if let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(config_dir(app).join("trace.log")) {
+        let _ = writeln!(f, "{} {line}", now_ms());
+    }
+}
+
+fn register_launcher(app: &AppHandle, shortcut: &str) -> Result<(), String> {
+    let parsed: Shortcut = shortcut.parse().map_err(|_| format!("«{shortcut}» non è una scorciatoia valida (esempio: Ctrl+Alt+Space)."))?;
+    if shortcut.eq_ignore_ascii_case(RECOVER) {
+        return Err("Quella è la scorciatoia di recupero della mascotte.".into());
+    }
+    let gs = app.global_shortcut();
+    let old = app.state::<State>().launcher.lock().unwrap().clone();
+    if let Ok(prev) = old.parse::<Shortcut>() {
+        let _ = gs.unregister(prev);
+    }
+    gs.register(parsed).map_err(|e| format!("«{shortcut}» è già usata da un'altra applicazione o dal sistema ({e}). Scegline un'altra."))?;
+    *app.state::<State>().launcher.lock().unwrap() = shortcut.to_string();
+    Ok(())
+}
+
+#[tauri::command]
+fn set_launcher_shortcut(app: AppHandle, shortcut: String) -> Result<(), String> {
+    register_launcher(&app, shortcut.trim())?;
+    update_settings(&app, json!({ "launcher_shortcut": shortcut.trim() }));
+    Ok(())
 }
 
 fn open_dashboard(app: &AppHandle) {
@@ -253,17 +466,12 @@ fn set_interactive(app: AppHandle, on: bool) {
 /// Appends to trace.log, only when RELAY_COMPANION_TRACE is set. Used to verify behavior in tests.
 #[tauri::command]
 fn trace(app: AppHandle, line: String) {
-    if std::env::var_os("RELAY_COMPANION_TRACE").is_none() {
-        return;
-    }
-    if let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(config_dir(&app).join("trace.log")) {
-        let ms = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
-        let _ = writeln!(f, "{ms} {line}");
-    }
+    trace_line(&app, &line);
 }
 
 fn show_panel(app: &AppHandle, view: &str) {
     let (Some(panel), Some(pet)) = (app.get_webview_window("panel"), app.get_webview_window("pet")) else { return };
+    let _ = if view == "launcher" { panel.set_size(LogicalSize::new(420.0, 540.0)) } else { panel.set_size(LogicalSize::new(340.0, 500.0)) };
     if let (Ok(p), Ok(size), Ok(psize), Ok(Some(m))) = (pet.outer_position(), pet.outer_size(), panel.outer_size(), pet.current_monitor()) {
         let area = m.work_area();
         let (left, top) = (area.position.x, area.position.y);
@@ -356,6 +564,7 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         &item("show", "Mostra il Companion")?,
         &item("hide", "Nascondi il Companion")?,
         &PredefinedMenuItem::separator(app)?,
+        &item("launcher", "Chiedi a Relay…")?,
         &item("panel", "Azioni rapide")?,
         &item("dashboard", "Apri la dashboard di Relay")?,
         &item("project", "Cambia progetto…")?,
@@ -387,6 +596,7 @@ fn on_menu(app: &AppHandle, id: &str) {
             hide_panel(app.clone());
         }
         "panel" => show_panel(app, "home"),
+        "launcher" => open_launcher(app),
         "settings" => show_panel(app, "settings"),
         "dashboard" => open_dashboard(app),
         "project" => pick_project(app.clone()),
@@ -420,16 +630,23 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
-                .with_handler(|app, _, event| {
-                    if event.state() == ShortcutState::Pressed {
+                .with_handler(|app, shortcut, event| {
+                    if event.state() != ShortcutState::Pressed {
+                        return;
+                    }
+                    // Dispatch on WHICH shortcut fired: the recovery key must keep working beside the launcher key.
+                    if RECOVER.parse::<Shortcut>().map(|r| &r == shortcut).unwrap_or(false) {
                         recover(app);
+                    } else {
+                        open_launcher(app);
                     }
                 })
                 .build(),
         )
         .invoke_handler(tauri::generate_handler![
             snapshot, stamp, relay_action, dashboard, get_settings, set_settings, set_autostart, pet_ready,
-            set_interactive, trace, panel, hide_panel, pick_project, context_menu
+            set_interactive, trace, panel, hide_panel, pick_project, context_menu, ia_ask, tutor_ask, ia_context, ia_approve,
+            launcher_signal, set_launcher_shortcut
         ])
         .on_menu_event(|app, event| on_menu(app, event.id().as_ref()))
         .on_window_event(|window, event| match event {
@@ -457,7 +674,7 @@ fn main() {
                 "always_on_top": true, "click_through": false, "wander": false, "reactions": true,
                 "bubbles": true, "idle_actions": true, "sleep_minutes": 10, "reduced_motion": false,
                 "quiet_from": "", "quiet_to": "", "critical_in_quiet": false, "dnd": false, "paused": false,
-                "welcomed": false, "position": null
+                "welcomed": false, "position": null, "launcher_shortcut": "Ctrl+Alt+Space"
             });
             if let Some(saved) = fs::read_to_string(config_dir(&handle).join("settings.json"))
                 .ok()
@@ -479,7 +696,9 @@ fn main() {
                 settings: Mutex::new(settings),
                 interactive: Mutex::new(true),
                 dashboard: Mutex::new(None),
+                last_app: Mutex::new(None),
                 position_dirty: Mutex::new(false),
+                launcher: Mutex::new(String::new()),
             });
             // Windows are created only now: a webview can call a command while it is being built,
             // and every command needs the state managed above.
@@ -496,6 +715,20 @@ fn main() {
                 .build(app)?;
             if let Err(e) = app.global_shortcut().register(RECOVER) {
                 eprintln!("could not register {RECOVER}: {e}; use the tray icon to recover the mascot");
+            }
+            let wanted = handle.state::<State>().settings.lock().unwrap()["launcher_shortcut"].as_str().unwrap_or(LAUNCHER).to_string();
+            // The wanted shortcut first, then fallbacks: a shortcut another program already holds cannot be shared.
+            let mut chosen = None;
+            for candidate in [wanted.as_str(), LAUNCHER, "Ctrl+Shift+Alt+Space", "Ctrl+Alt+Q"] {
+                match register_launcher(&handle, candidate) {
+                    Ok(()) => { chosen = Some(candidate.to_string()); break; }
+                    Err(e) => trace_line(&handle, &format!("launcher shortcut failed: {e}")),
+                }
+            }
+            match chosen {
+                Some(c) if c != wanted => update_settings(&handle, json!({ "launcher_shortcut": c })),
+                Some(_) => {}
+                None => eprintln!("no launcher shortcut could be registered; use the tray menu: Chiedi a Relay…"),
             }
             // Global pointer position for eye tracking and hit testing, plus debounced position saving.
             thread::spawn(move || {

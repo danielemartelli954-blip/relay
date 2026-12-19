@@ -90,6 +90,17 @@ async function applySettings(next: Settings) {
 let previous: Snapshot | null = null;
 let relayBase: Clip = "idle";
 let stamp = "", asked = -1e9, asking = false, online: boolean | null = null;
+let suggested = -1e9;
+
+/** Initiative: only for people who use the companion core (the snapshot carries `companion`), at most every 5 minutes. */
+async function suggest(next: Snapshot) {
+  if (!next.companion || !settings.reactions || now - suggested < 300) return;
+  suggested = now;
+  try {
+    const shown = JSON.parse(await invoke<string>("relay_action", { action: "companion_suggest_json", note: "" })) as { text: string }[];
+    for (const item of shown.slice(0, 1)) { say(item.text); trace("suggestion shown"); }
+  } catch (error) { trace("suggest failed " + String(error).slice(0, 80)); }
+}
 
 async function poll() {
   if (asking || !settings.project) return;
@@ -108,6 +119,7 @@ async function poll() {
     previous = next;
     trace(`snapshot seq=${next.seq} events=${next.events.map((e) => e.type).join(",")} base=${outcome.base}`);
     for (const r of outcome.reactions) { if (react(r)) trace(`reaction ${r.clip} (${r.kind})`); }
+    void suggest(next);
   } catch (error) {
     if (online !== false) { say("Relay non è raggiungibile.", true); trace("offline " + String(error)); }
     online = false;
@@ -193,6 +205,18 @@ void listen<{ x: number; y: number }>("cursor", ({ payload }) => {
   const soft = (v: number) => v / (1 + Math.abs(v));
   pet.gaze.x = soft((payload.x - cx) / 260);
   pet.gaze.y = soft((cy - payload.y) / 260);
+});
+// Instant Access: the mascot mirrors what the launcher is really doing. Nothing here runs unless the launcher signals.
+const LAUNCHER_CLIP: Record<string, { clip: "curious" | "thinking" | "happy" | "concern" | "attention"; kind: "click" | "activity" | "completion" | "failure" | "handoff" }> = {
+  open: { clip: "curious", kind: "click" }, working: { clip: "thinking", kind: "activity" },
+  done: { clip: "happy", kind: "completion" }, error: { clip: "concern", kind: "failure" }, approval: { clip: "attention", kind: "handoff" },
+};
+void listen<string>("launcher", ({ payload }) => {
+  const r = LAUNCHER_CLIP[payload];
+  if (!r) return;
+  wakeUp();
+  trace("launcher " + payload);
+  machine.react(r, now);
 });
 void listen<Settings>("settings", ({ payload }) => {
   const projectChanged = payload.project !== settings.project;

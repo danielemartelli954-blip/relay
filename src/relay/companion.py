@@ -59,6 +59,13 @@ def snapshot(path: Path, since: int = -1) -> dict:
         out["tasks"] = {"open": len(tasks), "current": current.title[:120] if current else None,
                         "high": [t.title[:120] for t in tasks if t.priority == "high"][:5]}
         out["autopilot"] = bool(autopilot.status(relay)["running"])
+    try:  # counts only, from small files in the settings folder; absent when the core was never used
+        from . import companion_core
+        if (companion_core.home() / "core.json").is_file() or (companion_core.home() / "pending.json").is_file() \
+                or (companion_core.home() / "suggestions.json").is_file():
+            out["companion"] = companion_core.summary()
+    except Exception:  # never let the optional core break the mascot's snapshot
+        pass
     return out
 
 
@@ -139,6 +146,13 @@ def describe() -> dict:
 
 
 app = typer.Typer(help="The optional 3D desktop mascot.", no_args_is_help=True)
+
+
+try:  # the personal-companion commands are optional: a problem there must never break `relay`
+    from . import companion_cli
+    app.add_typer(companion_cli.app, name="")
+except Exception:  # pragma: no cover
+    pass
 
 
 def _fail(message: str) -> None:
