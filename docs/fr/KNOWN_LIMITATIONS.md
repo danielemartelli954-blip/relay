@@ -45,13 +45,10 @@ La compatibilité par plateforme et par agent est dans [SUPPORTED_PLATFORMS.md](
 - `relay drift` liste à part les `functions()` que le code ne mentionne jamais, comme « non prouvées fausses » : une fonction de bibliothèque
   que le projet n'utilise pas y apparaît.
 - La correspondance par nom de preflight est large pour les noms de fichiers très courts.
-- Le vérificateur de types (mypy) signale 61 erreurs, surtout des chaînes simples passées là où les modèles attendent un ensemble fixe de mots ;
-  les modèles les valident à l'exécution.
 - Pas encore sur PyPI : installation depuis l'archive GitHub (voir [INSTALLATION.md](INSTALLATION.md)).
 
 ## Hors du cœur de Relay
 
-- Un `relay save` sans `--next` masque la prochaine étape précédente, car la nouvelle sauvegarde n'en a pas.
 - Si `.relay/state.db` est supprimé, `relay init` repart de zéro sans mentionner la mémoire précédente. Faites des copies avec `relay backup`.
 - Le Companion (mascotte de bureau) est un projet séparé. Le cœur de Relay ne l'inclut pas et n'en a pas besoin, et il n'est pas couvert par l'audit de cette version.
 

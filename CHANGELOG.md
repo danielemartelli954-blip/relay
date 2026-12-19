@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 (2026-12-19, pre-release)
 
 ### Changed (product audit, docs/product-audit/)
 - A save without `--next` keeps the earlier save's next step, and says so, until a task is closed or a new `--next` is given.
@@ -14,7 +14,7 @@
 - Dashboard: lists across projects name a project once per group, not above every row; counts read "1 failed attempt", not "1 failed attempts".
 - Screenshots and the README GIF are regenerated from this version (`tools/make_media.py` takes `RELAY_BIN` to pick which `relay` it runs). The videos still show an earlier 0.5.0 build.
 
-## 0.5.0 (prepared 2026-12-17, not yet published)
+## 0.5.0 (2026-12-17, pre-release)
 
 ### Fixed (release gate)
 - Windows: a character outside the system code page (an arrow, an emoji) in any note made `resume`, `brief`, `history` and `search` fail when output was piped or redirected, made `save` exit 1 after saving, and silently removed the automatic brief from Claude Code sessions. Relay now reads and writes UTF-8.
