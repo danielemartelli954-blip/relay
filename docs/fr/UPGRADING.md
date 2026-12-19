@@ -38,6 +38,7 @@ relay doctor --full      # dans un projet
 - Le format des données a un numéro de version (`PRAGMA user_version`, actuellement 1). Toutes les versions jusqu'ici l'ont gardé à 1 : les nouveaux champs ont été ajoutés avec des valeurs par défaut, donc un projet écrit par un Relay plus ancien s'ouvre sans changement, et rien n'est réécrit avant que vous lanciez une commande qui enregistre.
 - Si un projet a été écrit par un Relay **plus récent** que le vôtre, Relay refuse d'y toucher et affiche `this state was written by a newer Relay: update Relay`. Il ne rétrograde jamais un fichier.
 - Un Relay plus ancien qui ouvre un projet écrit par un plus récent avec la même version de format ignore les champs qu'il ne connaît pas. Vérifié avec la 0.4.0 lisant des données écrites par le code actuel (voir la vérification de mise à jour dans [RELEASE_CHECKLIST.md](../RELEASE_CHECKLIST.md), en anglais).
+- Depuis la 0.6.0, `relay share` et `relay handoff` écrivent le format de passation 1.1, qui ajoute l'étape suivante et les tentatives échouées. Relay 0.5.0 lit toujours ces fichiers et ignore les nouveaux champs.
 - Depuis la 0.5.0, Relay ne lit la mémoire d'un projet que si elle a été créée sur cet ordinateur. Après avoir copié ou déplacé un projet, ou s'il arrive par téléchargement, lancez une fois `relay init --trust` dedans.
 - `.relay/coord.db` (coordination entre sessions actives) ne contient pas de mémoire. Si une version le change un jour de façon incompatible, les notes de version diront d'arrêter d'abord toutes les sessions.
 

@@ -159,7 +159,7 @@ def test_doctor_and_version(project):
     assert "not initialized" in run("doctor").output
     Relay(project).init("quick")
     assert "database integrity" in run("doctor").output
-    assert "relay 0.5.0" in run("--version").output
+    assert "relay 0.6.0" in run("--version").output
     assert run("hook", "session-start").exit_code == 0
 
 

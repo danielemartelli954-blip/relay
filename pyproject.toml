@@ -1,6 +1,6 @@
 [project]
 name = "project-relay"
-version = "0.5.0"
+version = "0.6.0"
 description = "Local project memory and coordination for AI coding agents: facts checked against the code, handoffs, preflight."
 readme = "README.md"
 license = "MIT"

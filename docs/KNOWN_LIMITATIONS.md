@@ -43,13 +43,10 @@ Compatibility by platform and agent is in [SUPPORTED_PLATFORMS.md](SUPPORTED_PLA
 - `relay drift` lists `functions()` that the code never mentions separately, as "not proven wrong": a library function
   the project does not use appears there.
 - Preflight matching by name is broad for very short file names.
-- The type checker (mypy) reports 61 errors, mostly plain strings passed where the models expect a fixed set of words;
-  the models validate these at run time.
 - Not on PyPI yet: install from the GitHub archive (see INSTALLATION.md).
 
 ## Not part of Relay core
 
-- A `relay save` without `--next` hides the previous next step, because the new save has none.
 - If `.relay/state.db` is deleted, `relay init` starts empty and does not mention the earlier memory. Keep backups with `relay backup`.
 - The Companion (desktop mascot) is a separate project. Relay core neither includes nor needs it, and it is not covered by this release's audit.
 

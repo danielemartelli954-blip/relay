@@ -128,7 +128,7 @@ It skips files that usually hold secrets, but it is not a secret scanner: read a
 
 <p align="center"><a href="assets/demo/short-demo.mp4"><img alt="Video" src="assets/demo/video-thumbnail.png" width="420"></a></p>
 
-[Relay in 60 seconds](assets/demo/short-demo.mp4) (1:09) · [Complete tutorial](assets/demo/full-walkthrough.mp4) (6:39). Silent, assembled from real output of an earlier 0.5.0 build: a few lines of `resume` and `save` read differently now. [Scripts and subtitles](assets/demo/narration-en.md), in English and Italian.
+[Relay in 60 seconds](assets/demo/short-demo.mp4) (1:09) · [Complete tutorial](assets/demo/full-walkthrough.mp4) (6:39). Silent, assembled from real output of Relay 0.5.0: a few lines of `resume` and `save` read differently now. [Scripts and subtitles](assets/demo/narration-en.md), in English and Italian.
 
 ## FAQ
 

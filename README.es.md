@@ -130,7 +130,7 @@ Salta los archivos que suelen contener secretos, pero no es un detector de secre
 
 <p align="center"><a href="assets/demo/short-demo.mp4"><img alt="Video" src="assets/demo/video-thumbnail.png" width="420"></a></p>
 
-[Relay en 60 segundos](assets/demo/short-demo.mp4) (1:09) · [Tutorial completo](assets/demo/full-walkthrough.mp4) (6:39). Sin sonido, en inglés, montados con salida real de una versión 0.5.0 anterior: algunas líneas de `resume` y `save` hoy son distintas. [Guiones y subtítulos](assets/demo/narration-en.md), en inglés e italiano.
+[Relay en 60 segundos](assets/demo/short-demo.mp4) (1:09) · [Tutorial completo](assets/demo/full-walkthrough.mp4) (6:39). Sin sonido, en inglés, montados con salida real de Relay 0.5.0: algunas líneas de `resume` y `save` hoy son distintas. [Guiones y subtítulos](assets/demo/narration-en.md), en inglés e italiano.
 
 ## Preguntas frecuentes
 

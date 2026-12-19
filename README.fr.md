@@ -130,7 +130,7 @@ Il saute les fichiers qui contiennent d'habitude des secrets, mais ce n'est pas 
 
 <p align="center"><a href="assets/demo/short-demo.mp4"><img alt="Video" src="assets/demo/video-thumbnail.png" width="420"></a></p>
 
-[Relay en 60 secondes](assets/demo/short-demo.mp4) (1:09) · [Tutoriel complet](assets/demo/full-walkthrough.mp4) (6:39). Muettes, en anglais, montées à partir de sorties réelles d'une version 0.5.0 antérieure : quelques lignes de `resume` et `save` diffèrent aujourd'hui. [Scripts et sous-titres](assets/demo/narration-en.md), en anglais et en italien.
+[Relay en 60 secondes](assets/demo/short-demo.mp4) (1:09) · [Tutoriel complet](assets/demo/full-walkthrough.mp4) (6:39). Muettes, en anglais, montées à partir de sorties réelles de Relay 0.5.0 : quelques lignes de `resume` et `save` diffèrent aujourd'hui. [Scripts et sous-titres](assets/demo/narration-en.md), en anglais et en italien.
 
 ## Questions fréquentes
 

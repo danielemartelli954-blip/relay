@@ -130,7 +130,7 @@ Salta i file che di solito contengono segreti, ma non è un secret scanner: legg
 
 <p align="center"><a href="assets/demo/short-demo.mp4"><img alt="Video" src="assets/demo/video-thumbnail.png" width="420"></a></p>
 
-[Relay in 60 secondi](assets/demo/short-demo.mp4) (1:09) · [Tutorial completo](assets/demo/full-walkthrough.mp4) (6:39). Muti, montati da output reale di una versione 0.5.0 precedente: qualche riga di `resume` e `save` oggi è diversa. [Script e sottotitoli](assets/demo/narration-it.md), in italiano e inglese.
+[Relay in 60 secondi](assets/demo/short-demo.mp4) (1:09) · [Tutorial completo](assets/demo/full-walkthrough.mp4) (6:39). Muti, montati da output reale di Relay 0.5.0: qualche riga di `resume` e `save` oggi è diversa. [Script e sottotitoli](assets/demo/narration-it.md), in italiano e inglese.
 
 ## Domande frequenti
 

@@ -36,6 +36,7 @@ relay doctor --full      # in a project
 - The state format has one version number (`PRAGMA user_version`, currently 1). Every release so far kept it at 1: new fields were added with defaults, so a project written by an older Relay opens unchanged, and nothing is rewritten until you run a command that saves.
 - If a project was written by a **newer** Relay than the one you run, Relay refuses to touch it and says `this state was written by a newer Relay: update Relay`. It never downgrades a file.
 - An older Relay that opens a project written by a newer one with the same format version ignores the fields it does not know. Checked for 0.4.0 reading state written by the current code (see the upgrade check in [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md)).
+- From 0.6.0, `relay share` and `relay handoff` write handoff format 1.1, which adds the next step and failed attempts. Relay 0.5.0 still reads these files and ignores the new fields.
 - From 0.5.0, Relay reads project memory only if it was set up on this computer. After you copy or move a project, or when one arrives in a download, run `relay init --trust` there once.
 - `.relay/coord.db` (coordination between live sessions) holds no memory. If a release ever changes it incompatibly, the release notes will say to stop all sessions first.
 
