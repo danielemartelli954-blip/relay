@@ -84,6 +84,18 @@ STEPS = [
         "check": "confirmed",
     },
     {
+        "id": "work", "title": "Hand work between AI tools", "skill": "Work packages between AI tools",
+        "why": "A spec written in ChatGPT, a review from Codex, a task for Claude Code: one work package carries it, with "
+               "its criteria and permissions, and the result comes back with the files that really changed.",
+        "say": ["check my inbox", "ask Codex to review this"],
+        "run": ["relay work create \"<title>\" --goal \"<goal>\" --to codex", "relay work open <id>",
+                "relay work show <id> --for-agent", "relay work accept <id>   # only after you checked the result"],
+        "see": "An agent can start a package only after you approve it, and only you accept its result. "
+               "The Work between tools page shows them all.",
+        "links": [["work", "Work between tools"]],
+        "check": None,
+    },
+    {
         "id": "preflight", "title": "Check before a significant change", "skill": "Three things the user asks for",
         "why": "Decisions to respect, approaches that already failed, open tasks, stale evidence, importers and tests, in one place.",
         "say": ["before you change cart.py, check what we know about it"],

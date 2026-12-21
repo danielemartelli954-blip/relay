@@ -92,6 +92,26 @@ Restart Codex, then type `$relay` or pick the skill from `/skills`. Same CLI, sa
 
 > **Not verified yet.** The skill follows OpenAI's documentation, but it has not been run inside a real Codex session. If you try it, [tell us what happened](https://github.com/danielemartelli954-blip/relay/issues). [Details](docs/CODEX.md)
 
+## Move work between AI tools (Work Exchange)
+
+**Relay connects the AI tools you already use, so your work can move between them without losing context.** Think in ChatGPT, build in Claude Code, review with Codex: a spec, a task or a review travels as a **work package** with its goal, acceptance criteria and permissions, and comes back as a **result** that shows what the agent says it did *and* which files really changed. You approve before an agent starts, and you decide when it is done.
+
+```
+relay work paste --project . --to claude_code    # a spec you copied from ChatGPT
+relay work open <id>                             # approve it; one line to give Claude Code
+relay work show <id>                             # its result, and the files that really changed
+relay work review <id> --to chatgpt              # optional second opinion
+relay work accept <id>                           # or: relay work rework <id> --corrections "..."
+```
+
+| Tool | How it connects | Verified |
+|---|---|---|
+| Claude Code | MCP (`relay mcp`), CLI, skill | **yes**, in a real session |
+| Codex, Gemini CLI, Cursor, Windsurf | MCP (`relay work connect <tool>`) | configured from their docs, not run yet |
+| ChatGPT, Claude, Gemini, Perplexity (web) | "Send to Relay" browser extension, or copy and paste | extension host tested; popup not yet run in a real browser |
+
+No AI decides anything, nothing leaves your computer, no provider login is stored. The dashboard has a **Work between tools** page. [First work package](docs/guides/FIRST_WORK_PACKAGE.md) · [How it works](docs/architecture/WORK_EXCHANGE.md) · [What is verified](docs/testing/COMPATIBILITY_MATRIX.md)
+
 ## What does the dashboard look like?
 
 `relay dashboard` opens the same memory in your browser, on `127.0.0.1` only: next step, tasks, decisions, handoffs, and what needs your attention. [Details](docs/DASHBOARD.md)
@@ -155,6 +175,7 @@ It skips files that usually hold secrets, but it is not a secret scanner: read a
 | Run several agents on one project | `relay sessions` | [Coordination](docs/RELAY_COORDINATION_PROTOCOL.md) |
 | See who uses code shared between projects (experimental) | `relay mesh impact` | [Mesh](docs/MESH.md) |
 | Keep the memory updated by itself (experimental) | `relay autopilot run` | [Autopilot](docs/AUTOPILOT.md) |
+| Hand work between AI tools | `relay work` | [Work Exchange](docs/architecture/WORK_EXCHANGE.md) |
 | Fix something that is not working | `relay doctor` | [Troubleshooting](docs/TROUBLESHOOTING.md) |
 
 `relay --help` lists every command, in groups.

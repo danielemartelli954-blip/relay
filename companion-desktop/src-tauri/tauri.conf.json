@@ -1,0 +1,36 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Relay Companion",
+  "version": "0.1.0",
+  "identifier": "dev.relay.companion",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "pet", "create": false, "url": "index.html", "title": "Relay Companion",
+        "width": 300, "height": 360, "visible": false, "transparent": true, "decorations": false,
+        "shadow": false, "alwaysOnTop": true, "skipTaskbar": true, "resizable": false, "maximizable": false,
+        "minimizable": false, "focus": false
+      },
+      {
+        "label": "panel", "create": false, "url": "panel.html", "title": "Relay Companion panel",
+        "width": 340, "height": 500, "visible": false, "transparent": true, "decorations": false,
+        "shadow": false, "alwaysOnTop": true, "skipTaskbar": true, "resizable": false, "maximizable": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost blob:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "windows": { "nsis": { "installMode": "currentUser" } }
+  }
+}

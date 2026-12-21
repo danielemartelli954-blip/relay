@@ -51,3 +51,20 @@ Compatibility by platform and agent is in [SUPPORTED_PLATFORMS.md](SUPPORTED_PLA
 - The Companion (desktop mascot) is a separate project. Relay core neither includes nor needs it, and it is not covered by this release's audit.
 
 Ideas noticed but not built: [FUTURE_IDEAS.md](FUTURE_IDEAS.md).
+
+## Work Exchange
+
+- **Only Claude Code has been run against `relay mcp`.** Codex, Gemini CLI, Cursor and Windsurf are configured from
+  their documentation and tested with simulated clients. [Compatibility matrix](testing/COMPATIBILITY_MATRIX.md).
+- **The browser extension popup has not been run in a real browser yet.** Its native messaging host is tested,
+  including as a real process. Firefox is not supported.
+- **No ChatGPT MCP connector.** It would need a server reachable from the internet; Relay uses the extension or
+  the clipboard instead.
+- **Approval needs an interactive terminal, the dashboard or the extension.** This stops automatic approvals; it
+  is not a security boundary against an agent that can run any command as you (it could set
+  `RELAY_WORK_HUMAN=1` or edit the files). [Work Exchange security](architecture/SECURITY.md).
+- **Permissions in a package are instructions to the agent**, enforced by the agent's own permission system, not
+  by Relay.
+- **Observed changes compare file contents**, so they show what changed, not who changed it.
+- **The Companion does not show work packages yet**: `relay work summary` exists, the snapshot change is proposed
+  in [integrations/COMPANION.md](integrations/COMPANION.md).

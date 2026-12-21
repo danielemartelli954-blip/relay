@@ -35,6 +35,8 @@ ROUTES = {
     "handoffs": ["Hand over", "Received"],
     "context": ["What the agent reads"],
     "system": ["System", "Doctor"],
+    "work": ["Work between AI tools", "No work packages here", "Nothing here is sample data"],
+    "companion": ["Companion", "Relay works the same without it"],
 }
 
 

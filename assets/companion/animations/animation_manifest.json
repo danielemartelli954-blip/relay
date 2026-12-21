@@ -1,0 +1,208 @@
+{
+  "schema": 1,
+  "model": "../models/relay_companion.glb",
+  "triangles": 27665,
+  "materials": [
+    "pearl",
+    "graphite",
+    "navy",
+    "cyan_glow",
+    "blue",
+    "amber"
+  ],
+  "joints": [
+    "Root",
+    "Hips",
+    "Leg_L",
+    "Shin_L",
+    "Foot_L",
+    "Leg_R",
+    "Shin_R",
+    "Foot_R",
+    "Spine",
+    "Chest",
+    "Arm_L",
+    "Forearm_L",
+    "Hand_L",
+    "Arm_R",
+    "Forearm_R",
+    "Hand_R",
+    "Neck",
+    "Head",
+    "Antenna",
+    "Eye_L",
+    "Eye_R"
+  ],
+  "morphTargets": [
+    "blink",
+    "happy",
+    "concern",
+    "focus",
+    "wide",
+    "cheeks"
+  ],
+  "clips": [
+    {
+      "name": "attention",
+      "duration": 2.6,
+      "loop": false,
+      "face": {
+        "wide": 1
+      }
+    },
+    {
+      "name": "celebrate",
+      "duration": 2.8,
+      "loop": false,
+      "face": {
+        "happy": 1,
+        "cheeks": 1
+      }
+    },
+    {
+      "name": "concern",
+      "duration": 3.2,
+      "loop": false,
+      "face": {
+        "concern": 1
+      }
+    },
+    {
+      "name": "curious",
+      "duration": 2.4,
+      "loop": false,
+      "face": {
+        "wide": 0.9
+      }
+    },
+    {
+      "name": "drag",
+      "duration": 1.6,
+      "loop": true,
+      "face": {
+        "wide": 1
+      }
+    },
+    {
+      "name": "handoff",
+      "duration": 2.8,
+      "loop": false,
+      "face": {
+        "happy": 0.7,
+        "cheeks": 0.7
+      }
+    },
+    {
+      "name": "happy",
+      "duration": 2,
+      "loop": false,
+      "face": {
+        "happy": 1,
+        "cheeks": 1
+      }
+    },
+    {
+      "name": "idle",
+      "duration": 4,
+      "loop": true,
+      "face": {}
+    },
+    {
+      "name": "idle_breathing",
+      "duration": 4.5,
+      "loop": true,
+      "face": {}
+    },
+    {
+      "name": "jump",
+      "duration": 1.4,
+      "loop": false,
+      "face": {
+        "wide": 0.6
+      }
+    },
+    {
+      "name": "landing",
+      "duration": 1.1,
+      "loop": false,
+      "face": {
+        "happy": 0.6
+      }
+    },
+    {
+      "name": "look_around",
+      "duration": 4.2,
+      "loop": false,
+      "face": {}
+    },
+    {
+      "name": "run",
+      "duration": 0.6,
+      "loop": true,
+      "face": {
+        "focus": 0.4
+      }
+    },
+    {
+      "name": "scan",
+      "duration": 3,
+      "loop": true,
+      "face": {
+        "focus": 0.55
+      }
+    },
+    {
+      "name": "sleep",
+      "duration": 5,
+      "loop": true,
+      "face": {
+        "blink": 1
+      }
+    },
+    {
+      "name": "thinking",
+      "duration": 3.6,
+      "loop": false,
+      "face": {
+        "focus": 0.75
+      }
+    },
+    {
+      "name": "waiting",
+      "duration": 4,
+      "loop": true,
+      "face": {
+        "wide": 0.5
+      }
+    },
+    {
+      "name": "wake",
+      "duration": 2.6,
+      "loop": false,
+      "face": {}
+    },
+    {
+      "name": "walk",
+      "duration": 1,
+      "loop": true,
+      "face": {}
+    },
+    {
+      "name": "wave",
+      "duration": 2.4,
+      "loop": false,
+      "face": {
+        "happy": 1,
+        "cheeks": 1
+      }
+    },
+    {
+      "name": "working",
+      "duration": 2.4,
+      "loop": true,
+      "face": {
+        "focus": 0.8
+      }
+    }
+  ]
+}

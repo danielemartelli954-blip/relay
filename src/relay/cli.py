@@ -1233,6 +1233,14 @@ from . import cli_coord  # noqa: E402  (registers the coordination commands)
 
 cli_coord.register(app, command)
 
+from . import companion  # noqa: E402
+
+app.add_typer(companion.app, name="companion")
+
+from .work import cli as work_cli  # noqa: E402  (registers relay work and relay mcp)
+
+work_cli.register(app)
+
 
 # `relay --help` groups the commands; nothing is renamed or removed.
 PANELS = {
@@ -1243,6 +1251,7 @@ PANELS = {
     "Questions about the code": ["why", "impact", "preflight", "drift", "verify", "stats", "benchmark"],
     "Several sessions and projects": ["sessions", "session", "claim", "claims", "release", "conflicts", "recover",
                                       "proof", "coordination", "mesh", "autopilot"],
+    "Between AI tools": ["work", "mcp"],
     "For integrations and demos": ["event", "protocol", "demo"],
     "Setup and care": ["doctor", "support", "backup", "restore", "config", "uninstall", "codex-skill",
                        "agents-md"],

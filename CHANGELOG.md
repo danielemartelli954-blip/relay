@@ -1,5 +1,33 @@
 # Changelog
 
+## Unreleased (consolidation, docs/consolidation/FINAL_CONSOLIDATION_REPORT.md)
+
+Not released. Brings together three lines of work that existed apart: the 0.6.0 release, the Work Exchange (an
+uncommitted worktree) and the Companion (draft PR #3).
+
+### Added (Work Exchange, docs/architecture/WORK_EXCHANGE.md)
+- `relay work`: work packages that move between AI tools (create, paste, open, start, result, review, feedback, accept, rework, export, import, providers, connect, summary, events, schema, doctor). Versioned Work Package and Result Package formats with JSON Schemas in `docs/protocol/`.
+- A result keeps what the agent reported apart from the files Relay observed changing since it started, and from the person's decision. Agents cannot mark a package completed.
+- `relay mcp`: a local stdio MCP server (10 tools, no approve or accept tool) for Claude Code, Codex, Gemini CLI, Cursor and Windsurf. Verified with Claude Code 2.1.352.
+- Browser extension "Send to Relay" (`extension/`, Chrome/Edge MV3) and its native messaging host (`relay work bridge install`).
+- Dashboard: **Work between tools** page (approve, accept, rework, archive). Guide step and skill sections for Claude Code and Codex.
+- `relay work providers` reports each tool's real connection (connected / available / extension / manual / not installed / not configured).
+
+### Added (Companion, experimental, docs/RELAY_COMPANION_USER_GUIDE.md)
+- `relay companion`: the optional 3D desktop mascot (Tauri app in `companion-desktop/`, built separately), Instant Access, the rule-based tutor, permissions with a ceiling, an audit chain and a stop flag. Dashboard page **Companion**.
+
+### Changed (consolidation)
+- One Work Exchange: packages the tutor prepares are ordinary Work Packages (`relay work`, dashboard, MCP) instead of a second store under `<project>/.relay/exchange/`. Sending to a provider records the person's approval on the package; the result goes through the same lifecycle (review needed until a person accepts it) and Relay observes changed files by content hash.
+- Fields that `relay work paste` or the browser extension extract from imported text (title, goal, requirements, criteria) are labelled as extracted in the brief, so neither the person approving nor the agent mistakes text copied from a chat for the person's own words.
+
+### Fixed (consolidation)
+- The tutor routes "choose between X and Y" requests to Think-with-me, and "continuiamo con python" resumes a lesson already started (keeping the person's goal) instead of running the project resume.
+- A Windows-only call is no longer type-checked on Linux and macOS (mypy clean on all three).
+- Stopping a provider (or the timeout) now ends the processes it started too, not only the direct child. On Windows a provider also ends when Relay itself is killed, so it cannot keep editing a project unsupervised.
+- A provider that fails or is stopped marks its package failed instead of leaving it "in progress".
+- Type errors in the companion modules that made `mypy` (and CI) fail.
+- Tests no longer can write into the real companion settings folder (APPDATA): `RELAY_COMPANION_HOME` is isolated like `RELAY_HOME`.
+
 ## 0.6.0 (2026-12-19, pre-release)
 
 ### Changed (product audit, docs/product-audit/)

@@ -34,3 +34,22 @@ Only with `relay coordination policy strict`. Add to your project's `.claude/set
 ```
 
 An edit to a file that another live session in the same checkout has claimed is then denied, with the claim and how to release it. Under the other policies the hook does nothing.
+
+## Work packages from other AI tools (Work Exchange)
+
+Claude Code can receive work from ChatGPT, Codex or a person, and send its result back, through `relay mcp`
+([integrations/MCP.md](integrations/MCP.md)):
+
+```
+claude mcp add --scope user relay -- relay mcp
+```
+
+Then, for a package someone approved: `relay work open <id> --to claude_code --launch` opens Claude Code with the
+one line to read it, or ask Claude Code "check my Relay inbox". It reads the brief (`relay_get_work_package`),
+starts (`relay_start_work_package`), works, and reports (`relay_submit_result`). Without MCP the skill uses the same
+commands through the CLI (`relay work show <id> --for-agent`, `relay work result ...`).
+
+Verified in a real headless Claude Code 2.1.352 session on Windows (2026-12-18), with Relay's server given through
+`--mcp-config` and nothing registered globally: Claude Code read a package, started it, changed the file and
+submitted a result; Relay recorded the change it observed on disk. Details:
+[testing/WORK_EXCHANGE_TESTING.md](testing/WORK_EXCHANGE_TESTING.md).
