@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<title>Relay Companion</title>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; user-select: none; }
+  canvas { width: 100%; height: 100%; display: block; }
+  #bubble {
+    position: fixed; left: 50%; top: 4px; transform: translateX(-50%); width: max-content; max-width: 90%;
+    box-sizing: border-box; padding: 7px 12px; border-radius: 14px; cursor: pointer;
+    background: #131822; color: #e8ecf2; border: 1px solid #22d3ee80;
+    font: 500 12px/1.35 system-ui; text-align: center;
+  }
+  #bubble[hidden], #dot[hidden], #fallback[hidden] { display: none; }
+  #dot { position: fixed; right: 22%; bottom: 7%; width: 10px; height: 10px; border-radius: 50%; background: #f2b45a; border: 2px solid #131822; }
+  #fallback { position: fixed; inset: auto 12px 12px; padding: 12px; border-radius: 12px; background: #131822; color: #e8ecf2; font: 12px/1.4 system-ui; }
+</style>
+<canvas id="view"></canvas>
+<div id="bubble" role="status" title="Chiudi" hidden></div>
+<div id="dot" title="Relay non raggiungibile" hidden></div>
+<div id="fallback" hidden></div>
+<script type="module" src="/src/main.ts"></script>
+</html>

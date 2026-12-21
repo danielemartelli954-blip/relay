@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Send to Relay</title>
+  <link rel="stylesheet" href="capture.css">
+</head>
+<body>
+  <header>
+    <img src="icons/relay-32.png" alt="" width="20" height="20">
+    <strong>Send to Relay</strong>
+    <span id="link" class="pill">checking…</span>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="tab-new" aria-selected="true">New work</button>
+    <button role="tab" id="tab-review" aria-selected="false">Review for a package</button>
+  </nav>
+
+  <form id="new">
+    <label>Title <input id="title" maxlength="200" placeholder="Taken from the text"></label>
+    <label>Text to send
+      <textarea id="text" rows="9" placeholder="Select text on the page first, or use the last answer"></textarea>
+    </label>
+    <div class="row">
+      <button type="button" id="use-answer" class="link" hidden>Use the last answer instead</button>
+      <span id="count" class="muted"></span>
+    </div>
+    <label class="check"><input type="checkbox" id="with-prompt"> Include my prompt above it <span id="prompt-hint" class="muted"></span></label>
+    <div class="grid">
+      <label>Project <select id="project"><option value="">None yet</option></select></label>
+      <label>Send to
+        <select id="destination">
+          <option value="">Decide later</option>
+          <option value="claude_code">Claude Code</option>
+          <option value="codex">Codex</option>
+          <option value="gemini_cli">Gemini CLI</option>
+          <option value="chatgpt">ChatGPT</option>
+          <option value="claude_web">Claude</option>
+        </select>
+      </label>
+    </div>
+    <label class="check"><input type="checkbox" id="approve"> Ready to work on (I approve it)</label>
+    <button type="submit" id="send" class="primary">Send to Relay</button>
+  </form>
+
+  <form id="review" hidden>
+    <label>Package <select id="package"></select></label>
+    <label>Review text <textarea id="review-text" rows="10"></textarea></label>
+    <button type="submit" class="primary">Attach review</button>
+  </form>
+
+  <p id="status" role="status"></p>
+  <footer class="muted">Only what you see here is sent, to Relay on this computer. Nothing goes to a server.</footer>
+  <script src="sites.js"></script>
+  <script src="capture.js"></script>
+</body>
+</html>

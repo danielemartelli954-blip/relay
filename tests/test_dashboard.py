@@ -1,6 +1,8 @@
 import json
+import os
 import threading
 from http.client import HTTPConnection
+from pathlib import Path
 
 import pytest
 from typer.testing import CliRunner
@@ -230,3 +232,22 @@ def test_session_radar_reads_coordination_and_acts(project):
     assert board.act(pid, "claim_release", {"claim": claim.claim_id})["status"] == "overridden"
     assert board.act(pid, "session_mark_ended", {"session": "A"})["status"] == "stopped"
     assert Coord(project).session("A").status_source == "user"
+
+
+def test_the_system_page_writes_the_home_folder_as_a_tilde(client, project, monkeypatch):
+    # The project and Relay's home live under the user's home folder here, as they usually do.
+    home = project.resolve().parent
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
+    status, _, raw = client.call("GET", f"/api/system?id={client.pid}")
+    assert status == 200
+    data = json.loads(raw)
+    assert data["project"]["path"] == "~" + os.sep + "shop"
+    assert data["home"].startswith("~")
+    def texts(value):
+        if isinstance(value, dict):
+            return [x for v in value.values() for x in texts(v)]
+        if isinstance(value, list):
+            return [x for v in value for x in texts(v)]
+        return [value] if isinstance(value, str) else []
+
+    assert not [x for x in texts(data) if str(home) in x or home.as_posix() in x]

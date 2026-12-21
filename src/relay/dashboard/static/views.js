@@ -343,7 +343,7 @@ function handoffPreview(handoff) {
     h("a", { href: url, download: "handoff.link" }).click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
-  return [meta([["Summary", link.project_summary], ["Written", when(link.generated_at)], ["File", handoff.path],
+  return [meta([["Summary", link.project_summary], ["Written", when(link.generated_at)], ["File", ".relay/handoff.link, in the project folder (Copy file location gives the full path)"],
     ["Size", `about ${link.estimated_context_tokens} tokens (estimated)`],
     ["Contains", [[link.facts.length, "fact"], [link.open_tasks.length, "open task"], [link.recent_decisions.length, "decision"],
       [(link.tried || []).length, "failed attempt"]].map(([n, word]) => `${n} ${word}${n === 1 ? "" : "s"}`).join(", ")],
@@ -670,6 +670,32 @@ async function system(app) {
   ];
 }
 
+// ----- companion: the optional 3D desktop mascot -----
+async function companion(app) {
+  const data = await api("/api/companion");
+  const p = app.project;
+  const run = (label, name) => h("button", { class: "btn", onclick: async (e) => {
+    e.target.disabled = true;
+    try {
+      await app.act(name);
+      await new Promise((done) => setTimeout(done, 900));
+      await app.refresh();
+    } catch (error) { toast(error.message, true); e.target.disabled = false; }
+  } }, label);
+  return [
+    head("Companion", "The optional 3D mascot that lives on your desktop and reacts to Relay events. Relay works the same without it."),
+    panel("App", meta([["State", data.running ? `running (pid ${data.pids.join(", ")})` : "not running"],
+        ["App", data.app || "not registered"], ["Settings folder", data.settings_dir]]),
+      !data.registered ? h("p", { class: "small muted" }, "Register the app first, in a terminal: relay companion install <path to relay-companion>")
+        : !p ? h("p", { class: "small muted" }, "Select a project to start the companion for it.")
+        : data.running ? run("Stop companion", "companion_stop") : run(`Start for ${p.name}`, "companion_start"),
+      h("p", { class: "small muted" }, "Size, quality, notifications, quiet hours, wandering and startup are in the app: click the mascot, then Impostazioni.")),
+    panel("3D viewer", data.viewer
+      ? [h("p", {}, "The real GLB model with all its animation clips."), h("a", { class: "btn", href: "/companion-viewer/preview.html", target: "_blank", rel: "noopener" }, "Open the 3D viewer")]
+      : h("p", { class: "small muted" }, "Not built. In a source checkout run: npm ci, then npm run build, inside companion-desktop.")),
+  ];
+}
+
 // ----- insights -----
 async function insights(app) {
   if (!app.meta.projects.length) return noProjects();
@@ -928,4 +954,36 @@ async function guide(app) {
     h("p", { class: "small muted" }, "Full command list: docs/CLI_REFERENCE.md. Installation problems: docs/INSTALLATION.md.")];
 }
 
-export const VIEWS = { overview, inbox, projects, project, sessions, guide, memory, tasks, decisions, lessons, insights, mesh, knowledge, replay, timeline, handoffs, context, system };
+// ----- work packages between AI tools (relay work) -----
+const WORK_STATES = [["incoming", "Incoming"], ["ready", "Ready"], ["in_progress", "In progress"], ["blocked", "Blocked"],
+  ["review_needed", "Review needed"], ["completed", "Completed"], ["failed", "Failed"]];
+async function work(app) {
+  const { packages, summary } = await api("/api/work");
+  const state = app.filter.work || "";
+  const act = (name, args, message) => change(app, name, args, message, ""); // work packages belong to no single project
+  const tabs = h("div", { class: "row" }, [["", `All (${packages.length})`], ...WORK_STATES.map(([k, l]) => [k, `${l} (${summary.counts[k] || 0})`])]
+    .map(([k, l]) => h("button", { class: "btn quiet", "aria-pressed": String(state === k), onclick: () => { app.filter.work = k; app.go("#/work"); } }, l)));
+  const shown = packages.filter((p) => !state || p.status === state);
+  const list = rows(shown.map((p) => h("li", {},
+    h("div", { class: "grow" },
+      h("div", {}, chip(WORK_STATES.find(([k]) => k === p.status)?.[1] || p.status, ["blocked", "review_needed", "failed"].includes(p.status) ? "warn" : ""), " ",
+        h("code", {}, p.id), " ", p.title),
+      h("div", { class: "small muted" }, [p.source, " → ", p.to || "not chosen", p.project ? ` · ${p.project}` : "", ` · ${p.type}`,
+        p.results ? ` · ${p.results} result${p.results > 1 ? "s" : ""}` : "", ` · ${p.age}`].join(""))),
+    h("div", { class: "row" },
+      p.status === "incoming" ? button(app, "Approve", () => act("work_approve", { package: p.id }, `${p.id} is ready`), { title: "I read it: an agent may work on it" }) : null,
+      p.status === "review_needed" ? button(app, "Accept", () => act("work_accept", { package: p.id }, `${p.id} completed`), { title: "I checked the result" }) : null,
+      p.status === "review_needed" ? button(app, "Rework", async () => {
+        const corrections = prompt(`What needs to change in ${p.id}?`);
+        if (corrections) await act("work_rework", { package: p.id, corrections }, `${p.id} sent back`);
+      }, { class: "quiet" }) : null,
+      ["completed", "failed"].includes(p.status) ? button(app, "Archive", () => act("work_archive", { package: p.id }, `${p.id} archived`), { class: "quiet" }) : null,
+      h("button", { class: "btn quiet", onclick: () => navigator.clipboard?.writeText(`relay work show ${p.id}`).then(() => toast("Copied")) , title: "Copy the command that shows the whole package" }, "Copy command")))));
+  return [head(`Work between AI tools (${summary.needs_attention} need you)`,
+    "Work packages captured from ChatGPT, Claude, Codex, the browser extension or the command line. An agent can start one only after a person approves it, and only a person accepts its result. Details: relay work show <id>.", tabs),
+    shown.length ? list : empty("No work packages here", h("p", {}, "Create one from a terminal:"),
+      h("pre", {}, 'relay work create "Add CSV export" --goal "..." --to claude_code'),
+      h("p", { class: "muted" }, "or with the Send to Relay browser extension. Nothing here is sample data."))];
+}
+
+export const VIEWS = { overview, inbox, work, projects, project, sessions, guide, memory, tasks, decisions, lessons, insights, mesh, knowledge, replay, timeline, handoffs, context, system, companion };

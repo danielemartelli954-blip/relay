@@ -292,3 +292,39 @@ Prints the event types and JSON Schemas; `--write <folder>` writes them.
 
 ### `relay demo coordination`
 Two simulated sessions, labelled as such, on a synthetic project in a new temporary folder (or `--dir`, empty or a previous demo with `--reset`). Relay's side is real: registry, claims, conflict detection with the import graph, checkpoint, handoff and recovery. It never touches another folder.
+
+## `relay work`
+
+Work packages between AI tools ([architecture/WORK_EXCHANGE.md](architecture/WORK_EXCHANGE.md)). With no
+subcommand: what needs you, what is ready, what is being worked on. Ids accept any unique prefix of 4+ characters.
+
+| Command | What it does |
+|---|---|
+| `relay work list` | Packages, newest first. `--status`, `--query`, `--provider`, `--all` (archived too), `--json`. |
+| `relay work create [title]` | `--goal`, `--text` / `--stdin` / `--paste` / `--text-file` (a spec, kept as imported data), `--from`, `--project`, `--type`, `--priority`, `--accept` (repeat), `--constraint` (repeat), `--file` (repeat), `--to`, `--ready` (approve now; interactive terminal only), `--json`. |
+| `relay work paste` | Same, from the clipboard. `--from`, `--project`, `--to`, `--title`, `--json`. |
+| `relay work show <id>` | The package and its results. `--for-agent` (the brief an agent reads), `--history`, `--json`. |
+| `relay work suggest <id>` | Providers ranked for this package, from what is installed and the kind of work. |
+| `relay work open <id>` | Route it (`--to`, or its preferred provider), approve it if run in an interactive terminal, and print the one line to give the tool. `--launch` opens the tool, `--copy/--no-copy`, `--json`. |
+| `relay work approve <id>` | Approve with its permissions. Interactive terminal only; exit code 4 otherwise. |
+| `relay work start <id>` | `--provider`: the tool starts; Relay records a baseline of the project's files. Refused until approved. |
+| `relay work block <id> --reason` / `unblock <id>` | Blocked and back to ready. |
+| `relay work note <id> <text>` | `--kind` note, decision, blocker... |
+| `relay work result <id>` | `--status` completed, partial, blocked, failed, needs_review; `--summary`; `--provider`; `--file`, `--test`, `--failed-test`, `--skipped`, `--decision`, `--limitation`, `--remaining`, `--evidence` (repeat); `--session`; or `--from-json <file>`; `--json`. Relay adds observed changes; the package goes to review. |
+| `relay work review <id> --to <provider>` | Chat tools: a review request on the clipboard. Coding agents: a read-only review package of its own. |
+| `relay work feedback <id> <text>` | Attach a review from another AI (`--from`), kept as untrusted. |
+| `relay work accept <id>` | Accept the latest result: completed. Interactive terminal only. |
+| `relay work rework <id>` | Back to ready with `--corrections` and/or `--use-review`; `--to` another provider. |
+| `relay work fail <id> --reason` / `archive <id>` | Give up (can be retried) / hide (nothing deleted). |
+| `relay work export <id>` / `import <file>` | One portable `.relaywork.json` file / import it (arrives incoming, unapproved). |
+| `relay work providers` | Each tool and how it is really connected here. `--json`. |
+| `relay work connect <provider>` | The tool's own MCP registration command; `--run` runs it. |
+| `relay work summary` | JSON counts for the Companion and status bars. |
+| `relay work events` | Event log as JSON lines. `--since <seq>`, `--limit`. |
+| `relay work schema` | JSON Schemas; `--write` writes them to `docs/protocol/`. |
+| `relay work doctor` | Checks the store. |
+| `relay work bridge install --extension-id <id>` / `status` / `uninstall` | The browser extension's native messaging host. `--browser chrome, edge, brave, chromium`. |
+
+## `relay mcp`
+
+Runs the local MCP server on stdin/stdout, for an AI tool to start ([integrations/MCP.md](integrations/MCP.md)).

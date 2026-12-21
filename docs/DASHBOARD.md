@@ -29,6 +29,8 @@ The sidebar shows the everyday pages first (Where things stand, Tasks, Hand over
 | Insights | Per-project counts from memory: facts checked and with a source, tasks done with a check, median open-task age, decisions replaced, attempts by outcome, checkpoints, handoffs. No scores or estimates |
 | Mesh | For a folder with `relay mesh init`: which project uses which symbols of another, as a graph and a table, from the saved baseline |
 | System | `relay doctor` checks, integrations (Claude Code, Codex skill, AGENTS.md block, Git hooks), autopilot state, settings and log, storage and backups. View only |
+| Work between tools | Work packages from every tool, by state (incoming, ready, in progress, blocked, review needed, completed, failed), with their results and the files Relay saw change. Approve an incoming package, accept or send back a result: only a person, and not in `--readonly` mode. Copy command gives the matching `relay work` line |
+| Companion | The optional desktop mascot (experimental): whether it runs, where its settings live (home folder shown as `~`), and a viewer for its 3D model. Settings are changed in the app or with `relay companion` |
 | Activity | Filter by text, project, category and dates. This is Relay's event history, not Git's |
 | Guide | Every part of the Relay skill in order: installing, connecting the agent, init, resume, save, handoff, picking up, preflight, code questions, several sessions, recovery, proof and the rules. Each step says what to say to the agent, the commands it runs (with Copy buttons), what you will see and where to look in the dashboard. Progress for the current project comes from its stored state; the page runs no command and works with no project |
 | Sessions | Sessions on the current project from `.relay/coord.db`: provider, task, branch, worktree, declared scope, claims, status with its source (stale or unknown when silent), conflicts with evidence and suggestion, and the coordination log. Release a claim (logged as an override), mark a conflict handled, mark a session ended (recorded as done by a person) |
@@ -50,8 +52,10 @@ A link can choose the project: `#/lessons?project=<id>`; `?theme=dark` forces a 
 ![System](../assets/screenshots/dashboard-system-light.png)
 ![Memory](../assets/screenshots/dashboard-memory-dark.png)
 ![What the agent reads](../assets/screenshots/dashboard-context-light.png)
+![Work between tools](../assets/screenshots/dashboard-work-dark.png)
+![Companion](../assets/screenshots/dashboard-companion-light.png)
 
-The screenshots were taken from real local projects created for the purpose (the demo shop, a copy of Relay's source, and a two-project mesh), filled with real `relay` commands.
+The screenshots come from a demo project made for the purpose and filled with real `relay` commands, including three work packages and one result submitted over Relay's MCP tools; `tools/make_screens.py` rebuilds them, in a temporary folder, and refuses to save a page that shows a local path or user name.
 
 ## Security
 - Listens on `127.0.0.1` only. There is no option to expose it.

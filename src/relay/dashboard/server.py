@@ -19,6 +19,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+from .. import companion
 from .api import READ_ACTIONS, Dashboard, NotFound
 
 STATIC = Path(__file__).with_name("static")
@@ -107,6 +108,12 @@ class Handler(BaseHTTPRequestHandler):
         if url.path in FILES:
             name, kind = FILES[url.path]
             return self._send(200, (STATIC / name).read_bytes(), kind)
+        if url.path.startswith("/companion-viewer/") and self._signed_in():
+            # Looked up in a fixed list of built files, like FILES: never joined to the file system.
+            file = companion.viewer_files().get(url.path.removeprefix("/companion-viewer/"))
+            if file:
+                kind = {".html": "text/html", ".js": "text/javascript", ".css": "text/css"}.get(file.suffix, "model/gltf-binary")
+                return self._send(200, file.read_bytes(), kind)
         if not url.path.startswith("/api/"):
             return self._error(404, "not found")
         if not self._signed_in():
@@ -114,6 +121,8 @@ class Handler(BaseHTTPRequestHandler):
         board, pid = self.server.dashboard, query.get("id", "")
 
         def work():
+            if url.path == "/api/companion":
+                return companion.describe()
             if url.path == "/api/meta":
                 return board.meta()
             if url.path == "/api/overview":
@@ -130,6 +139,8 @@ class Handler(BaseHTTPRequestHandler):
                 return board.radar(pid)
             if url.path == "/api/mesh":
                 return board.mesh()
+            if url.path == "/api/work":
+                return board.work()
             if url.path == "/api/inbox":
                 return board.inbox(query.get("all") == "1", query.get("scan") == "1")
             if url.path == "/api/benchmark":

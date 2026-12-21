@@ -1,0 +1,344 @@
+{
+ "$defs": {
+  "Artifact": {
+   "properties": {
+    "name": {
+     "title": "Name",
+     "type": "string"
+    },
+    "kind": {
+     "default": "file",
+     "enum": [
+      "file",
+      "link",
+      "text"
+     ],
+     "title": "Kind",
+     "type": "string"
+    },
+    "ref": {
+     "title": "Ref",
+     "type": "string"
+    },
+    "sha256": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Sha256"
+    },
+    "size": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Size"
+    },
+    "note": {
+     "default": "",
+     "title": "Note",
+     "type": "string"
+    }
+   },
+   "required": [
+    "name",
+    "ref"
+   ],
+   "title": "Artifact",
+   "type": "object"
+  },
+  "Observation": {
+   "description": "What Relay saw in the project itself, by comparing file hashes from when work started with now.",
+   "properties": {
+    "method": {
+     "default": "none",
+     "enum": [
+      "file_hashes",
+      "none"
+     ],
+     "title": "Method",
+     "type": "string"
+    },
+    "files_changed": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Files Changed",
+     "type": "array"
+    },
+    "files_added": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Files Added",
+     "type": "array"
+    },
+    "files_removed": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Files Removed",
+     "type": "array"
+    },
+    "claimed_but_unchanged": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Claimed But Unchanged",
+     "type": "array"
+    },
+    "changed_but_unclaimed": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Changed But Unclaimed",
+     "type": "array"
+    },
+    "git_commit_before": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Git Commit Before"
+    },
+    "git_commit_after": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Git Commit After"
+    },
+    "note": {
+     "default": "",
+     "title": "Note",
+     "type": "string"
+    }
+   },
+   "title": "Observation",
+   "type": "object"
+  },
+  "Tests": {
+   "description": "Tests as the agent reported them. Relay never runs tests itself.",
+   "properties": {
+    "executed": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Executed",
+     "type": "array"
+    },
+    "passed": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Passed",
+     "type": "array"
+    },
+    "failed": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Failed",
+     "type": "array"
+    },
+    "skipped": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Skipped",
+     "type": "array"
+    }
+   },
+   "title": "Tests",
+   "type": "object"
+  }
+ },
+ "properties": {
+  "schema": {
+   "const": "relay.result-package",
+   "default": "relay.result-package",
+   "title": "Schema",
+   "type": "string"
+  },
+  "schema_version": {
+   "default": "1.0.0",
+   "title": "Schema Version",
+   "type": "string"
+  },
+  "result_id": {
+   "title": "Result Id",
+   "type": "string"
+  },
+  "work_package_id": {
+   "title": "Work Package Id",
+   "type": "string"
+  },
+  "provider": {
+   "title": "Provider",
+   "type": "string"
+  },
+  "agent": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Agent"
+  },
+  "status": {
+   "enum": [
+    "completed",
+    "partial",
+    "blocked",
+    "failed",
+    "needs_review"
+   ],
+   "title": "Status",
+   "type": "string"
+  },
+  "summary": {
+   "title": "Summary",
+   "type": "string"
+  },
+  "files_changed": {
+   "items": {
+    "type": "string"
+   },
+   "title": "Files Changed",
+   "type": "array"
+  },
+  "tests": {
+   "$ref": "#/$defs/Tests"
+  },
+  "decisions": {
+   "items": {
+    "type": "string"
+   },
+   "title": "Decisions",
+   "type": "array"
+  },
+  "assumptions": {
+   "items": {
+    "type": "string"
+   },
+   "title": "Assumptions",
+   "type": "array"
+  },
+  "limitations": {
+   "items": {
+    "type": "string"
+   },
+   "title": "Limitations",
+   "type": "array"
+  },
+  "remaining_work": {
+   "items": {
+    "type": "string"
+   },
+   "title": "Remaining Work",
+   "type": "array"
+  },
+  "artifacts": {
+   "items": {
+    "$ref": "#/$defs/Artifact"
+   },
+   "title": "Artifacts",
+   "type": "array"
+  },
+  "evidence": {
+   "items": {
+    "type": "string"
+   },
+   "title": "Evidence",
+   "type": "array"
+  },
+  "session_reference": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Session Reference"
+  },
+  "started_at": {
+   "anyOf": [
+    {
+     "format": "date-time",
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Started At"
+  },
+  "completed_at": {
+   "anyOf": [
+    {
+     "format": "date-time",
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Completed At"
+  },
+  "received_at": {
+   "format": "date-time",
+   "title": "Received At",
+   "type": "string"
+  },
+  "observed": {
+   "$ref": "#/$defs/Observation"
+  },
+  "verification": {
+   "default": "agent_reported",
+   "enum": [
+    "agent_reported",
+    "human_accepted",
+    "human_rejected"
+   ],
+   "title": "Verification",
+   "type": "string"
+  }
+ },
+ "required": [
+  "work_package_id",
+  "provider",
+  "status",
+  "summary"
+ ],
+ "title": "ResultPackage",
+ "type": "object"
+}

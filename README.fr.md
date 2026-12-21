@@ -18,7 +18,7 @@
   <img alt="Status: alpha" src="https://img.shields.io/badge/status-alpha-F2B45A">
 </p>
 
-<p align="center"><img alt="relay init, save, resume, share" src="assets/demo/relay-demo.gif" width="800"><br><sub>Sortie réelle des commandes, sur un petit projet de démonstration.</sub></p>
+<p align="center"><img alt="relay init, save, resume, share" src="assets/demo/relay-demo.gif" width="800"><br><sub>Sortie réelle des commandes, sur un petit projet de démonstration : sauvegarder, reprendre, passer la main, et une tâche confiée à un autre outil IA.</sub></p>
 
 > Traduction de [README.md](README.md), qui reste la référence.
 
@@ -80,7 +80,7 @@ Installez d'abord Relay (ci-dessus) : le plugin appelle la commande `relay`, il 
 /plugin install relay@relay
 ```
 
-Puis tapez `/relay`, ou dites simplement « on reprend ». `/relay save` et `/relay handoff` font les deux autres. En début de session, l'agent reçoit de lui-même un résumé court (la dernière sauvegarde, l'étape suivante, les tâches ouvertes, les notes à revérifier) ; la sauvegarde a lieu quand vous ou l'agent lancez save. Testé dans de vraies sessions Claude Code 2.1.334 sous Windows. [Détails](docs/fr/CLAUDE_CODE.md)
+Puis tapez `/relay`, ou dites simplement « on reprend ». `/relay save` et `/relay handoff` font les deux autres. En début de session, l'agent reçoit de lui-même un résumé court (la dernière sauvegarde, l'étape suivante, les tâches ouvertes, les notes à revérifier) ; la sauvegarde a lieu quand vous ou l'agent lancez save. Testé dans de vraies sessions Claude Code sous Windows (2.1.334 pour le plugin, 2.1.352 pour le Work Exchange via MCP). [Détails](docs/fr/CLAUDE_CODE.md)
 
 ## Comment l'utiliser avec Codex ?
 
@@ -94,14 +94,38 @@ Redémarrez Codex, puis tapez `$relay` ou choisissez la skill dans `/skills`. M�
 
 > **Pas encore vérifié.** La skill suit la documentation d'OpenAI, mais n'a pas tourné dans une vraie session Codex. Si vous l'essayez, [dites-nous ce qui s'est passé](https://github.com/danielemartelli954-blip/relay/issues). [Détails](docs/fr/CODEX.md)
 
+## Passer le travail d'un outil IA à l'autre (Work Exchange)
+
+**Relay relie les outils IA que vous utilisez déjà, pour que le travail passe de l'un à l'autre sans perdre le contexte.** Réfléchir dans ChatGPT, construire dans Claude Code, faire relire par Codex : une spécification, une tâche ou une relecture voyage comme **paquet de travail**, avec objectif, critères d'acceptation et permissions, et revient comme **résultat** qui montre ce que l'agent dit avoir fait *et* quels fichiers ont vraiment changé.
+
+```
+relay work paste --project . --to claude_code    # une spécification copiée depuis ChatGPT
+relay work open <id>                             # vous l'approuvez ; une ligne à donner à Claude Code
+relay work show <id>                             # le résultat et les fichiers vraiment changés
+relay work accept <id>                           # ou : relay work rework <id> --corrections "..."
+```
+
+Seule une personne approuve un paquet (au terminal ou avec le bouton Approve du tableau de bord) et seule une personne en accepte le résultat : le serveur MCP n'a aucun outil pour cela. Le texte copié d'une discussion reste marqué comme donnée importée, jamais comme vos instructions. Aucune IA ne décide, rien ne quitte l'ordinateur.
+
+| Outil | Connexion | Vérifié |
+|---|---|---|
+| Claude Code | MCP (`relay mcp`), CLI, skill | **oui**, dans une vraie session |
+| Codex, Gemini CLI, Cursor, Windsurf | MCP (`relay work connect <tool>`) | configuré d'après leur documentation, pas encore essayé |
+| ChatGPT, Claude, Gemini, Perplexity (web) | extension « Send to Relay », ou copier-coller | côté hôte testé ; l'extension pas encore dans un vrai navigateur |
+
+<p align="center"><img alt="La page Work between tools du tableau de bord" src="assets/screenshots/dashboard-work-dark.png" width="800"></p>
+
+[Premier paquet de travail](docs/guides/FIRST_WORK_PACKAGE.md) · [Fonctionnement](docs/architecture/WORK_EXCHANGE.md) · [Ce qui est vérifié](docs/testing/COMPATIBILITY_MATRIX.md) (en anglais)
+
 ## À quoi ressemble le tableau de bord ?
 
 `relay dashboard` ouvre la même mémoire dans le navigateur, sur `127.0.0.1` uniquement : prochaine étape, tâches, décisions, passations et ce qui demande votre attention. L'interface est en anglais. [Détails](docs/fr/DASHBOARD.md)
 
 <p align="center"><img alt="Relay dashboard" src="assets/screenshots/dashboard-overview-dark.png" width="800"></p>
 
-<details><summary>Autres captures : tâches, passations, terminal</summary>
+<details><summary>Autres captures : thème clair, tâches, passations, terminal</summary>
 
+![Where things stand, thème clair](assets/screenshots/dashboard-overview-light.png)
 ![Tasks](assets/screenshots/dashboard-tasks-dark.png)
 ![Handoffs](assets/screenshots/dashboard-handoffs-dark.png)
 ![relay resume](assets/screenshots/cli-resume.png)
@@ -110,15 +134,32 @@ Redémarrez Codex, puis tapez `$relay` ou choisissez la skill dans `/skills`. M�
 
 </details>
 
-## Le compagnon 3D
+## Le compagnon 3D et le tuteur (expérimentaux)
 
 <img alt="Relay companion" src="assets/screenshots/mascot.png" width="150" align="right">
 
-Un petit robot posé sur votre bureau, qui réagit à ce qui se passe dans le projet : une session qui démarre, une sauvegarde, une passation, une vérification échouée.
+Un petit robot posé sur votre bureau, qui réagit à ce qui se passe dans le projet : une session qui démarre, une sauvegarde, une passation, une vérification échouée. Relay n'en a pas besoin.
 
-Il est **expérimental et pas encore publié** : il se compile depuis les sources, n'a tourné que sous Windows 11 et ne fait partie ni de ce dépôt ni de cette installation. Relay n'en a pas besoin.
+Il est **expérimental**. Les sources sont dans [`companion-desktop/`](companion-desktop/) (Tauri et Three.js) et il n'y a pas de téléchargement prêt : vous le compilez, avec Node.js et Rust. Il n'a tourné que sous Windows 11 et le binaire n'a pas été recompilé pour cette version. Les commandes `relay companion` sont livrées avec Relay et marchent sans l'application : un plafond de permissions que vous seul pouvez relever, un journal, un interrupteur d'arrêt et une page **Companion** dans le tableau de bord.
+
+**Le tuteur** (`relay companion tutor ask "..."`) n'a pas de modèle IA à lui et décide avec des règles fixes. Il répond seul uniquement là où Relay sait vraiment : un cours Python intégré, avec exercices, et les messages d'erreur courants. Sinon il indique qu'il faut un fournisseur IA que *vous* avez déclaré, montre ce qui serait envoyé et n'envoie rien avant votre accord. Ses textes sont **en italien uniquement** pour l'instant ; les réponses d'un vrai fournisseur IA via le tuteur n'ont pas encore été testées. [Tuteur](docs/RELAY_COMPANION_TUTOR.md) · [Sécurité](docs/COMPANION_SECURITY.md)
 
 <br clear="right">
+
+## Ce qui marche aujourd'hui
+
+| Partie | État | Comment c'est vérifié |
+|---|---|---|
+| Mémoire du projet : save, resume, passation, décisions, tâches | stable au quotidien | tests automatiques sous Windows, macOS et Linux ; utilisé à la main sous Windows |
+| Tableau de bord | stable | tests automatiques, dont un qui ouvre chaque page dans un vrai navigateur |
+| Work Exchange : paquets, approbation, résultats | nouveau, testé | tests automatiques ; un parcours complet avec une vraie session Claude Code |
+| Serveur MCP (`relay mcp`) | Claude Code **vérifié** ; Codex, Gemini CLI, Cursor, Windsurf **non vérifiés** | vraie session Claude Code 2.1.352 |
+| Extension « Send to Relay » | côté hôte testé | l'extension pas encore dans un vrai navigateur |
+| Compagnon de bureau | expérimental | le front end compile et passe ses tests ; le binaire non compilé pour cette version |
+| Tuteur | expérimental, italien uniquement | exécutions réelles sans fournisseur ; le chemin vers un vrai fournisseur n'est pas testé |
+| Voix, captures d'écran et documents en entrée | non disponibles | |
+
+Ce qu'a trouvé la dernière revue complète, et ce qui reste ouvert : [rapport de consolidation](docs/consolidation/FINAL_CONSOLIDATION_REPORT.md) · [limites connues](docs/KNOWN_LIMITATIONS.md) (en anglais).
 
 ## Mes données restent-elles privées ?
 
@@ -130,7 +171,7 @@ Il saute les fichiers qui contiennent d'habitude des secrets, mais ce n'est pas 
 
 <p align="center"><a href="assets/demo/short-demo.mp4"><img alt="Video" src="assets/demo/video-thumbnail.png" width="420"></a></p>
 
-[Relay en 60 secondes](assets/demo/short-demo.mp4) (1:09) · [Tutoriel complet](assets/demo/full-walkthrough.mp4) (6:39). Muettes, en anglais, montées à partir de sorties réelles de Relay 0.5.0 : quelques lignes de `resume` et `save` diffèrent aujourd'hui. [Scripts et sous-titres](assets/demo/narration-en.md), en anglais et en italien.
+[Démo courte](assets/demo/short-demo.mp4) (2:00) · [Tutoriel complet](assets/demo/full-walkthrough.mp4) (5:10). Muettes, en anglais, montées à partir de sorties réelles de Relay 0.6.0 sur un projet de démonstration et de vraies captures du tableau de bord ; elles montrent aussi le Work Exchange et le tuteur. Le côté de l'agent (via MCP) est décrit, pas filmé. [Scripts et sous-titres](assets/demo/narration-en.md), en anglais et en italien.
 
 ## Questions fréquentes
 

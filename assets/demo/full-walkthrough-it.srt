@@ -1,80 +1,127 @@
 1
-00:00:00,000 --> 00:00:09,000
-Questo è il tutorial completo di Relay.
+00:00:00,000 --> 00:00:05,000
+Relay. Non perdere il contesto, non ripartire da zero.
 
 2
-00:00:09,000 --> 00:00:29,000
-Relay è una memoria locale per un progetto di codice. Fa tre cose: riprendere, salvare e passare il lavoro.
+00:00:05,000 --> 00:00:12,500
+Nuova sessione: rispiegare, rileggere. Relay ricorda, sul tuo computer.
 
 3
-00:00:29,000 --> 00:00:45,000
-Relay non ha un'AI propria e non invia nulla. Le note restano nella cartella .relay dentro il progetto.
+00:00:12,500 --> 00:00:20,180
+Si inizializza una volta: file, decisioni e rischi restano sul tuo computer.
 
 4
-00:00:45,000 --> 00:01:10,000
-Serve Python 3.11 o più recente. Scarica install.py dal repository ed eseguilo, poi apri un nuovo terminale e lancia relay doctor.
+00:00:20,180 --> 00:00:34,597
+Attività aperte, bloccate o abbandonate: non si perde nulla.
 
 5
-00:01:10,000 --> 00:01:34,000
-Entra nel progetto e lancia relay init, una volta sola. Registra i file e cerca le decisioni già scritte.
+00:00:34,597 --> 00:00:42,527
+Decisioni e fatti con la loro fonte: cosa si è scelto e cosa scartato.
 
 6
-00:01:34,000 --> 00:01:58,000
-Puoi registrare fatti, decisioni e task. Un fatto punta alle righe da cui viene: se cambiano, Relay ti chiede di ricontrollarlo.
+00:00:42,527 --> 00:00:50,354
+Perché questa riga è così? Solo motivi registrati e cronologia.
 
 7
-00:01:58,000 --> 00:02:20,000
-relay brief stampa il testo breve che un agente legge all'inizio della sessione.
+00:00:50,354 --> 00:00:57,383
+Solo ciò che è cambiato, e le note da ricontrollare.
 
 8
-00:02:20,000 --> 00:02:52,000
-Con il plugin scrivi /relay in Claude Code. Questa è una sessione vera: l'agente ha eseguito relay resume e relay brief, letto due file e riassunto il progetto.
+00:00:57,383 --> 00:01:08,103
+Le note superate si fanno notare: si verificano e si confermano.
 
 9
-00:02:52,000 --> 00:03:12,000
-La stessa skill salva con /relay save e prepara il passaggio di consegne con /relay handoff.
+00:01:08,103 --> 00:01:17,993
+Cercare, vedere chi usa un file, trovare documentazione superata.
 
 10
-00:03:12,000 --> 00:03:34,000
-Per Codex c'è la stessa skill, richiamata con $relay. Segue il formato di OpenAI, ma non è ancora stata provata in una sessione Codex vera.
+00:01:17,993 --> 00:01:25,168
+Un piccolo file da passare: chi lo riceve lo controlla sul suo codice.
 
 11
-00:03:34,000 --> 00:03:59,000
-Salvare è un comando. Relay vede quali file sono cambiati, segnala le note coinvolte e conserva la tua riga con il prossimo passo.
+00:01:25,168 --> 00:01:31,608
+Oppure un documento leggibile per le persone.
 
 12
-00:03:59,000 --> 00:04:26,000
-Resume mostra l'ultimo salvataggio, i fatti da ricontrollare, i task aperti, le decisioni e il prossimo passo che avevi scritto.
+00:01:31,608 --> 00:01:43,616
+Un compito preso da una chat diventa un pacchetto, e aspetta che una persona lo approvi.
 
 13
-00:04:26,000 --> 00:04:45,000
-relay share scrive il file di passaggio. Senza un riassunto usa la riga dell'ultimo salvataggio.
+00:01:43,616 --> 00:01:47,636
+Gli agenti si collegano via MCP. Solo una persona approva o accetta; Relay controlla i file cambiati.
 
 14
-00:04:45,000 --> 00:05:04,000
-Chi riceve il file lo controlla sulla propria copia del codice prima di fidarsi.
+00:01:47,636 --> 00:01:54,106
+Un tutor che risponde in locale quando sa davvero, e lo dice quando serve un provider. Sperimentale.
 
 15
-00:05:04,000 --> 00:05:21,000
-relay dashboard apre una pagina locale. La panoramica ti dice il prossimo passo e cosa richiede la tua attenzione.
+00:01:54,106 --> 00:02:06,568
+Basta scrivere relay: a che punto è il progetto e cosa fare dopo.
 
 16
-00:05:21,000 --> 00:05:34,000
-Task, decisioni e memoria hanno ciascuno la propria pagina.
+00:02:06,568 --> 00:02:20,546
+Prima di modificare: decisioni da rispettare, tentativi falliti, chi importa il file, quali test.
 
 17
-00:05:34,000 --> 00:05:47,000
-I passaggi di consegne si creano, si scaricano e si controllano da qui.
+00:02:20,546 --> 00:02:27,266
+Un checkpoint breve di dove sei arrivato, non una trascrizione.
 
 18
-00:05:47,000 --> 00:06:09,000
-Relay ha anche una mascotte 3D per il desktop che reagisce a ciò che succede nel progetto. È sperimentale, provata solo su Windows 11 e non ancora rilasciata. Relay funziona del tutto senza.
+00:02:27,266 --> 00:03:00,266
+La stessa memoria nel browser, solo in locale: panoramica, inbox, grafo, lezioni, contesto.
 
 19
-00:06:09,000 --> 00:06:29,000
-Le guide sono nella cartella docs, in quattro lingue. Se qualcosa non va lancia relay doctor, e usa relay support per preparare una segnalazione.
+00:03:00,266 --> 00:03:08,876
+Dove eravamo? La sessione successiva parte da un breve riassunto.
 
 20
-00:06:29,000 --> 00:06:39,000
-Questo è Relay: riprendi, salva, passa il lavoro.
+00:03:08,876 --> 00:03:16,943
+La storia del progetto e il resoconto di un periodo.
 
+21
+00:03:16,943 --> 00:03:24,313
+Numeri onesti: stime di testo, dichiarate come tali.
+
+22
+00:03:24,313 --> 00:03:38,319
+Più progetti insieme: chi usa ciò che cambi.
+
+23
+00:03:38,319 --> 00:03:50,193
+Le rinomine si vedono in anteprima, si applicano solo su richiesta.
+
+24
+00:03:50,193 --> 00:04:04,194
+Si aggiorna da solo, in locale, senza chiamate all'IA.
+
+25
+00:04:04,194 --> 00:04:11,057
+Hook Git e impostazioni, sempre in anteprima.
+
+26
+00:04:11,057 --> 00:04:23,659
+Copia, ripristino e controllo dello stato.
+
+27
+00:04:23,659 --> 00:04:28,299
+Uscire è facile: elenca cosa cancellerebbe e aspetta.
+
+28
+00:04:28,299 --> 00:04:35,669
+Collega il tuo agente: nulla viene scritto senza il tuo sì.
+
+29
+00:04:35,669 --> 00:04:44,169
+Claude Code verificato; Codex e Gemini CLI non ancora verificati; qualsiasi terminale.
+
+30
+00:04:44,169 --> 00:04:52,169
+Niente API di IA, nessuna rete, non esegue il codice, non fa commit né push.
+
+31
+00:04:52,169 --> 00:05:03,169
+Tutto Relay: memoria, continuità, codice, Work Exchange, mesh, autopilot, cura.
+
+32
+00:05:03,169 --> 00:05:10,169
+Relay. Locale, open source, pre-release. Non ancora su PyPI.

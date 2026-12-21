@@ -42,6 +42,8 @@ Ctrl+K busca en hechos, decisiones, tareas, eventos y símbolos. Tema: del siste
 Un enlace puede elegir el proyecto: `#/lessons?project=<id>`; `?theme=dark` fuerza un tema.
 
 ![Where things stand](../../assets/screenshots/dashboard-overview-dark.png)
+![Work between tools](../../assets/screenshots/dashboard-work-dark.png)
+![Companion](../../assets/screenshots/dashboard-companion-light.png)
 ![Needs attention](../../assets/screenshots/dashboard-inbox-dark.png)
 ![Lessons y preflight](../../assets/screenshots/dashboard-lessons-light.png)
 ![Insights](../../assets/screenshots/dashboard-insights-dark.png)

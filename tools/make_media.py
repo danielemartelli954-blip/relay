@@ -181,7 +181,10 @@ class Demo:
         (self.mesh / "shop-api" / "app.py").write_text(
             "from shopcore.money import format_price\n\nprint(format_price(300))\n", encoding="utf-8")
         (self.mesh / "shop-api" / "tests" / "test_app.py").write_text("import app\n", encoding="utf-8")
-        self.env = {**os.environ, "RELAY_HOME": str(folder / "home"), "PYTHONIOENCODING": "utf-8", "COLUMNS": "100"}
+        self.env = {**os.environ, "RELAY_HOME": str(folder / "home"), "RELAY_COMPANION_HOME": str(folder / "companion"),
+                    "PYTHONIOENCODING": "utf-8", "COLUMNS": "100"}
+        if os.environ.get("RELAY_BIN"):  # the relay being filmed is also the one on PATH, not an older install
+            self.env["PATH"] = str(Path(os.environ["RELAY_BIN"]).resolve().parent) + os.pathsep + self.env.get("PATH", "")
 
     def git(self, *args):
         subprocess.run(["git", "-c", "user.name=Demo", "-c", "user.email=demo@example.com", *args],
@@ -192,6 +195,8 @@ class Demo:
         cwd = cwd or self.work
         done = subprocess.run([os.environ.get("RELAY_BIN", "relay"), *args], cwd=cwd, env=self.env, capture_output=True, encoding="utf-8")
         text = (done.stdout + done.stderr).replace(str(cwd), ".").replace(str(self.folder), ".")
+        if os.environ.get("RELAY_BIN"):  # where relay is installed on this machine is not part of the demo
+            text = text.replace(str(Path(os.environ["RELAY_BIN"]).resolve().parent), "<venv>/Scripts")
         text = text.replace(str(Path.home()), "~").replace("\\", "/")
         lines = text.rstrip().split("\n")
         if "Traceback" in text:
@@ -234,6 +239,15 @@ def everyday(demo: Demo) -> dict:
     received = demo.folder / "received.link"
     shutil.copy(demo.work / ".relay" / "handoff.link", received)
     r["check"] = demo.run("check", str(received))
+    spec = ("Add a CSV export of orders\n\nRequirements:\n- one row per order\n- totals in cents\n\n"
+            "Acceptance criteria:\n- a test covers an empty order list")
+    (demo.work / "spec.txt").write_text(spec, encoding="utf-8")  # as pasted from a chat
+    r["work_create"] = demo.run("work", "create", "Add a CSV export of orders", "--goal", "Orders can be exported as CSV",
+                                "--from", "chatgpt", "--text-file", "spec.txt", "--project", ".", "--to", "claude_code")
+    r["work_list"] = demo.run("work", "list")
+    short = r["work_list"][1].split()[0] if len(r["work_list"]) > 1 else ""
+    r["work_show"] = demo.run("work", "show", short, keep=22)
+    r["tutor"] = demo.run("companion", "tutor", "ask", "spiegami questo errore: ModuleNotFoundError: No module named 'requests'")
     return r
 
 
@@ -290,7 +304,10 @@ def cli_stills(e):
     """The three README stills of the daily path, from the same run as the GIF."""
     folder = ASSETS / "screenshots"
     shots = {"cli-save": e["save1"] + [""] + e["change"] + e["save2"], "cli-resume": e["resume"],
-             "cli-handoff": e["share"] + [""] + e["check"]}
+             "cli-handoff": e["share"] + [""] + e["check"],
+             "cli-work-exchange": e["work_create"] + [""] + e["work_list"] + [""] + e["work_show"],
+             "cli-tutor": ["# Experimental. The tutor answers in Italian for now; this one needed no AI provider."]
+             + e["tutor"]}
     for name, lines in shots.items():
         height = 140 + int(20 * 1.42) * (len(wrap(lines, 100)) + 1)
         terminal(lines, (1280, max(height, 360)), 20).quantize(64).save(folder / f"{name}.png", optimize=True)
@@ -308,8 +325,10 @@ def gif(r):
     for caption, key, ms in [("Initialize once", "init", 2200), ("Save when you stop", "save1", 2400),
                              ("Change the code", "change", 1400), ("Save again: the next step is kept", "save2", 2800),
                              ("Next session: where were we?", "resume", 4600), ("Hand it over", "share", 2200),
-                             ("The receiver checks it", "check", 2200)]:
-        if key in ("save1", "resume", "share"):
+                             ("The receiver checks it", "check", 2200),
+                             ("Hand a task to another AI tool", "work_create", 2600),
+                             ("It waits until a person approves it", "work_list", 3000)]:
+        if key in ("save1", "resume", "share", "work_create"):
             screen.clear()
         screen.append(r[key][0])
         add(caption, 500)

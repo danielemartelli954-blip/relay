@@ -23,6 +23,22 @@ RANGES = {"24h": 1, "7d": 7, "30d": 30}
 READ_ACTIONS = {"handoff_check"}  # handoff_import without write=true only previews, but stays a write action
 
 
+
+def _tilde(value):
+    """The home folder written as ~ in every text of a page, so the System page (or a screenshot of it) does not
+    show the user name. Only for display: actions use project ids, never these strings."""
+    home = Path.home()
+    marks = sorted({str(home), home.as_posix()}, key=len, reverse=True)
+    if isinstance(value, str):
+        for mark in marks:
+            value = value.replace(mark, "~")
+        return value
+    if isinstance(value, list):
+        return [_tilde(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _tilde(v) for k, v in value.items()}
+    return value
+
 class NotFound(Exception):
     pass
 
@@ -308,7 +324,7 @@ class Dashboard:
                   "platform": f"{platform.system()} {platform.release()}", "home": str(services.trusted_file().parent),
                   "readonly": self.readonly, "checks": checks, "integrations": integrations, "project": None}
         if not pid:
-            return result
+            return _tilde(result)
         relay = self.relay(pid)
         with relay._db(write=False) as db:
             integrity = db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
@@ -339,7 +355,7 @@ class Dashboard:
             "autopilot_log": log.read_text(encoding="utf-8", errors="replace").splitlines()[-15:] if log.is_file() else [],
             "context": contexts.prefs(relay), "backups": [b.name for b in backups[-10:]],
             "state_bytes": (relay.dir / "state.db").stat().st_size}
-        return result
+        return _tilde(result)
 
     def insights(self) -> list[dict]:
         """Counts computed from stored memory, per project. No estimates, no scores."""
@@ -425,6 +441,36 @@ class Dashboard:
                 "events": [e.model_dump(mode="json") for e in coord.events(limit=100000)[-80:]][::-1]}
 
     # ----- the only things that can be changed -----
+    def work(self) -> dict:
+        """The work packages between AI tools, for the Work page (relay work list, as data)."""
+        from ..work.store import WorkStore, age
+        store = WorkStore()
+        rows = [{"id": p.short, "title": p.intent.title, "status": p.status, "type": p.intent.task_type,
+                 "priority": p.intent.priority, "source": p.source.provider, "to": p.lifecycle.assigned_provider or p.execution.preferred_provider,
+                 "project": p.project.project_name or "", "approved": bool(p.approvals), "results": len(p.results),
+                 "age": age(p.updated_at), "goal": p.intent.goal or ""}
+                for p in store.list(include_archived=False)]
+        return {"packages": rows, "summary": store.summary()}
+
+    def work_act(self, action: str, text) -> dict:
+        """A person in the dashboard (signed in, same origin) acts on a work package."""
+        from ..work.store import WorkStore
+        store, ref = WorkStore(), text("package", limit=64)
+        if action == "work_approve":
+            pkg = store.approve(ref, by="user", via="dashboard")
+        elif action == "work_accept":
+            pkg = store.accept(ref, text("note", "", limit=4000))
+        elif action == "work_rework":
+            corrections = text("corrections", limit=4000)
+            if not corrections:
+                raise ValueError("say what needs to change")
+            pkg = store.rework(ref, corrections)
+        elif action == "work_archive":
+            pkg = store.archive(ref)
+        else:
+            raise ValueError(f"unknown action {action}")
+        return {"id": pkg.short, "status": pkg.status}
+
     def act(self, pid: str, action: str, args: dict) -> dict:
         def text(name: str, default: str | None = None, limit: int = 300) -> str:
             value = args.get(name, default)
@@ -432,7 +478,15 @@ class Dashboard:
                 raise ValueError(f"'{name}' is missing or not valid")
             return value.strip()
 
+        if action.startswith("work_"):  # work packages are not tied to one project's memory
+            return self.work_act(action, text)
         relay = self.relay(pid)
+        if action == "companion_start":
+            from .. import companion
+            return {"started": companion.launch(relay.root)}
+        if action == "companion_stop":
+            from .. import companion
+            return {"stopped": companion.shut_down()}
         if action == "update":
             return relay.update()
         if action == "task_add":

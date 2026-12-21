@@ -338,8 +338,19 @@ def collect(demo):
                             "--file", "shop/cart.py"))
     say("preflight", demo.run("preflight", "shop/cart.py", keep=15))
     say("lessons", demo.run("lessons", "unknown", keep=6))
+    say("save", demo.run("save", "Unknown items still crash total()", "--next", "Make total() skip unknown items"))
     say("checkpoint", demo.run("checkpoint", "Unknown items still crash total(); receipt footer blocked"))
     say("dashboard", ["$ relay dashboard", "# opens a local page on 127.0.0.1; the next scene shows real screenshots"])
+    (demo.work / "spec.txt").write_text("Add a CSV export of orders\n\nRequirements:\n- one row per order\n"
+                                        "- totals in cents\n", encoding="utf-8")  # as pasted from a chat
+    say("work_create", demo.run("work", "create", "Add a CSV export of orders", "--goal", "Orders can be exported as CSV",
+                                "--from", "chatgpt", "--text-file", "spec.txt", "--project", ".", "--to", "claude_code"))
+    say("work_list", demo.run("work", "list"))
+    say("work_show", demo.run("work", "show", demo_short(r["work_list"]), keep=7))
+    say("mcp", ["$ relay mcp", "# an MCP server on standard input and output, started by the agent itself",
+                "# 10 tools: read, start, note, report blocked, submit a result... none can approve or accept"])
+    say("tutor", demo.run("companion", "tutor", "ask",
+                          "spiegami questo errore: ModuleNotFoundError: No module named 'requests'"))
     say("done", demo.run("done", "t1"))
     say("resume", demo.run("resume", keep=13))
     say("history", demo.run("history", keep=12))
@@ -370,6 +381,11 @@ def collect(demo):
     say("doctor", demo.run("doctor", keep=14))
     say("uninstall", demo.run("uninstall", keep=10))
     return r
+
+
+def demo_short(listing):
+    """The id of the first package in `relay work list` output."""
+    return listing[1].split()[0] if len(listing) > 1 else ""
 
 
 def check_complete(r):
@@ -409,6 +425,16 @@ def story(r):
              ["share", "check"], "Un piccolo file da passare: chi lo riceve lo controlla sul suo codice."),
         term("export", "Handoff", "Or a document for people", "A readable handoff, and an export.",
              ["handoff", "export"], "Oppure un documento leggibile per le persone."),
+        term("work", "Work Exchange", "Hand work between AI tools",
+             "A task from a chat becomes a package. It waits until a person approves it.",
+             ["work_create", "work_list", "work_show"],
+             "Un compito preso da una chat diventa un pacchetto, e aspetta che una persona lo approvi."),
+        term("mcp", "Work Exchange", "Agents connect over MCP",
+             "They read, start and submit. Only a person approves or accepts. Relay checks which files really changed.",
+             ["mcp"], "Gli agenti si collegano via MCP. Solo una persona approva o accetta; Relay controlla i file cambiati."),
+        term("tutor", "Companion (experimental)", "A tutor that says what it knows",
+             "Answers locally where Relay really knows, and says so when it needs an AI provider. Italian only for now.",
+             ["tutor"], "Un tutor che risponde in locale quando sa davvero, e lo dice quando serve un provider. Sperimentale."),
         term("home", "Next session", "Just type relay", "Where the project stands, and what to type next.",
              ["home", "context"], "Basta scrivere relay: a che punto è il progetto e cosa fare dopo."),
         term("preflight", "Before a change", "Look before you edit",
@@ -420,12 +446,14 @@ def story(r):
                 "Local only: 127.0.0.1, a token per run, no internet.", [
                     ("dashboard-overview-dark.png", "Overview: activity, inbox, projects"),
                     ("dashboard-inbox-dark.png", "Relay Inbox: what needs a person, and why"),
+                    ("dashboard-work-dark.png", "Work between tools: packages, their state, what waits for you"),
                     ("dashboard-memory-dark.png", "Memory: facts with their source and evidence"),
                     ("dashboard-knowledge-dark.png", "Knowledge graph: memory linked to files"),
                     ("dashboard-lessons-light.png", "Lessons, checkpoints and preflight"),
                     ("dashboard-context-light.png", "Context Inspector: exactly what the next session gets"),
                     ("dashboard-mesh-dark.png", "Mesh: which project uses which"),
                     ("dashboard-system-light.png", "System: doctor, integrations, autopilot"),
+                    ("dashboard-companion-light.png", "Companion (experimental): the optional desktop mascot"),
                 ], "La stessa memoria nel browser, solo in locale: panoramica, inbox, grafo, lezioni, contesto."),
         term("resume", "Next session", "Where were we?", "The next session starts from a short brief.",
              ["done", "resume"], "Dove eravamo? La sessione successiva parte da un breve riassunto."),
@@ -449,10 +477,11 @@ def story(r):
         term("agents", "Agents", "Plug in your agent", "Both are previews: nothing is written until you say so.",
              ["codex", "agents"], "Collega il tuo agente: nulla viene scritto senza il tuo sì."),
         Cards("integrations", 8.5, "Agents", "Where it works", [
-            ("Claude Code", ["Plugin with the /relay skill", "Brief when a session starts", "Update when it ends", "Tested"], GREEN),
-            ("Codex", ["Skill installs in ~/.agents/skills", "relay codex-skill --write", "Not tested inside Codex"], AMBER),
+            ("Claude Code", ["Plugin with the /relay skill", "Work Exchange over MCP", "Brief when a session starts",
+                             "Verified with 2.1.352"], GREEN),
+            ("Codex, Gemini CLI", ["Skill: relay codex-skill --write", "MCP: relay mcp", "Not verified yet"], AMBER),
             ("Any terminal", ["The same CLI for every agent", "relay agents-md", "Tested on Windows"], BLUE),
-        ], "Funziona con Claude Code (provato), Codex (non provato) e qualsiasi terminale.", columns=3),
+        ], "Claude Code verificato; Codex e Gemini CLI non ancora verificati; qualsiasi terminale.", columns=3),
         Cards("privacy", 8.0, "Privacy", "Your code stays yours", [
             ("No AI API", ["Your agent does the reasoning"], CYAN),
             ("No network", ["Relay itself makes no requests"], BLUE),
@@ -464,10 +493,10 @@ def story(r):
             ("Memory", ["init · update · fact · confirm", "decision · task · block", "done · drop"], CYAN),
             ("Continuity", ["resume · brief · context · share", "handoff · export · check", "checkpoint · dashboard"], BLUE),
             ("Code", ["why · impact · drift · preflight", "verify · search", "attempt · lessons"], GREEN),
-            ("Mesh", ["init · status · sync", "impact · migrate"], AMBER),
-            ("Autopilot", ["run · status · logs", "config · install-hooks"], CYAN),
+            ("Work Exchange", ["work create · list · show", "approve · accept · rework", "mcp · browser bridge"], AMBER),
+            ("Mesh · Autopilot", ["mesh init · status · sync", "impact · migrate", "autopilot run · status · logs"], CYAN),
             ("Care", ["digest · history · status · stats", "benchmark · doctor · backup", "restore · config · uninstall"], BLUE),
-        ], "Tutto Relay: memoria, continuità, codice, mesh, autopilot, cura.", columns=3,
+        ], "Tutto Relay: memoria, continuità, codice, Work Exchange, mesh, autopilot, cura.", columns=3,
               note="And for your agent: codex-skill, agents-md"),
         Closing("end", 7.0, "Relay", "pip install .   then   relay init",
                 "Local. Open source (MIT). Pre-release, not yet on PyPI.",
@@ -475,7 +504,7 @@ def story(r):
     ]
 
 
-SHORT = ("intro", "problem", "init", "update", "preflight", "dashboard", "resume", "share", "all", "end")
+SHORT = ("intro", "problem", "init", "update", "preflight", "dashboard", "resume", "share", "work", "all", "end")
 
 
 # ---------------------------------------------------------------- output

@@ -14,3 +14,14 @@
 6. Handing over: `relay share --summary "..."`, send `.relay/handoff.link`; the receiver runs `relay check <file>`.
 
 To remove everything: `relay uninstall` (shows what it will delete), then `relay uninstall --yes`.
+
+## Move work between AI tools
+
+7. A spec from ChatGPT, a task for Claude Code, a review from Codex:
+   ```
+   relay work create "Add CSV export" --goal "Users download orders as CSV" --accept "orders.csv downloads" --project . --to claude_code
+   relay work open <id>          # approves it (you) and gives the one line to paste in the tool
+   relay work show <id>          # after the tool reported: its result and the files that really changed
+   relay work accept <id>        # or: relay work rework <id> --corrections "..."
+   ```
+   Step by step: [guides/FIRST_WORK_PACKAGE.md](guides/FIRST_WORK_PACKAGE.md).
