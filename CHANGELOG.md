@@ -28,6 +28,20 @@ uncommitted worktree) and the Companion (draft PR #3).
 - Type errors in the companion modules that made `mypy` (and CI) fail.
 - Tests no longer can write into the real companion settings folder (APPDATA): `RELAY_COMPANION_HOME` is isolated like `RELAY_HOME`.
 
+### Fixed (independent review, docs/consolidation/SECURITY_AUDIT.md findings 6–17)
+- A provider that cannot start, or a result that cannot be recorded, marks the package failed with a readable reason. A failed package can be sent again.
+- Duplicate detection includes the goal, the project and the acceptance criteria, and ignores finished packages.
+- Imported text cannot close the fence around it in an agent's brief, whatever backticks it contains.
+- The work store lock has an owner token and a heartbeat: a holder whose lock was taken over no longer deletes the new one.
+- `relay work import` does not keep approvals, reviews, observed changes or permissions from another machine: the package needs approval again.
+- The browser bridge skips an oversized message without reading it whole. Windows handles and pipes are released after a provider stops.
+- The Companion runs a provider in the package's project folder.
+- `relay companion ceiling`, `option`, `providers add` and turning a provider on refuse without a person at a terminal.
+- The dashboard's System, Handoffs and Companion pages write the home folder as `~` instead of showing the user name.
+
+### Known issue
+- `relay companion approve` does not check for a person at a terminal, because the desktop app calls it that way: a program running as you can approve Companion packages.
+
 ## 0.6.0 (2026-12-19, pre-release)
 
 ### Changed (product audit, docs/product-audit/)

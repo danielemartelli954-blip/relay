@@ -42,6 +42,8 @@ Ctrl+K cherche dans les faits, décisions, tâches, événements et symboles. Th
 Un lien peut choisir le projet : `#/lessons?project=<id>` ; `?theme=dark` force un thème.
 
 ![Where things stand](../../assets/screenshots/dashboard-overview-dark.png)
+![Work between tools](../../assets/screenshots/dashboard-work-dark.png)
+![Companion](../../assets/screenshots/dashboard-companion-light.png)
 ![Needs attention](../../assets/screenshots/dashboard-inbox-dark.png)
 ![Lessons et preflight](../../assets/screenshots/dashboard-lessons-light.png)
 ![Insights](../../assets/screenshots/dashboard-insights-dark.png)

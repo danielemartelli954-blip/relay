@@ -326,3 +326,36 @@ def test_continuing_a_started_course_resumes_the_lesson_not_the_project(env):
     entry = next(e for e in learning.show() if e.get("topic") == "python-basics")
     assert entry["goal"] == "voglio imparare python da zero" and entry["level"] == "principiante"
     assert tutor.respond(env, "continuiamo")["mode"] == "local_action"  # without a course it is still the project
+
+
+def test_a_package_that_failed_can_be_sent_again(env, tmp_path):
+    ex.add_provider("rotto", fake_provider(tmp_path, "sys.exit(2)"), ["code", "files"], local=True)
+    pkg = ex.new_package(env, "build", "z", [])["id"]
+    ex.send(env, pkg, "rotto")
+    assert WorkStore().get(pkg).status == "failed"
+    ex.add_provider("buono", fake_provider(tmp_path, "print('ok')"), ["code", "files"], local=True)
+    ex.send(env, pkg, "buono")
+    assert WorkStore().get(pkg).status == "review_needed"
+
+
+def test_a_provider_that_cannot_start_leaves_the_package_failed(env, tmp_path, monkeypatch):
+    ex.add_provider("sparito", fake_provider(tmp_path, ""), ["code", "files"], local=True)
+    pkg = ex.new_package(env, "build", "w", [])["id"]
+
+    def gone(*a, **k):
+        raise FileNotFoundError("the program is gone")
+    import relay.instant_access as ia
+    monkeypatch.setattr(ia, "run_stoppable", gone)
+    with pytest.raises(FileNotFoundError):
+        ex.send(env, pkg, "sparito")
+    assert WorkStore().get(pkg).status == "failed"
+
+
+def test_settings_that_widen_the_companion_need_a_person(env, tmp_path):
+    from typer.testing import CliRunner
+
+    from relay.cli import app
+    for args in (["companion", "ceiling", "4"], ["companion", "option", "ai_provider", "claude"],
+                 ["companion", "tutor", "providers", "add", "x", "--caps", "code", "--", "python", "-c", "1"]):
+        done = CliRunner().invoke(app, args)
+        assert done.exit_code == 1 and "only a person" in done.output, args

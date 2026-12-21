@@ -1,80 +1,127 @@
 1
-00:00:00,000 --> 00:00:09,000
-This is the complete Relay tutorial.
+00:00:00,000 --> 00:00:05,000
+Relay. Never lose context. Never start from zero.
 
 2
-00:00:09,000 --> 00:00:29,000
-Relay is a local memory for a code project. It does three things: resume, save and hand over.
+00:00:05,000 --> 00:00:12,500
+A new session: explain again, read again. Relay remembers, on your machine.
 
 3
-00:00:29,000 --> 00:00:45,000
-Relay has no AI of its own and sends nothing anywhere. Notes stay in a .relay folder inside your project.
+00:00:12,500 --> 00:00:20,180
+Initialize once. Files, decisions and risks are recorded on your machine.
 
 4
-00:00:45,000 --> 00:01:10,000
-You need Python 3.11 or newer. Download install.py from the repository and run it, then open a new terminal and run relay doctor.
+00:00:20,180 --> 00:00:34,597
+Tasks with real states. Open, blocked, dropped: nothing gets lost.
 
 5
-00:01:10,000 --> 00:01:34,000
-Go into your project and run relay init, once. It records the files and looks for decisions already written down.
+00:00:34,597 --> 00:00:42,527
+Decisions and facts, with their source. Why something was chosen, and what was rejected.
 
 6
-00:01:34,000 --> 00:01:58,000
-You can record facts, decisions and tasks. A fact points at the lines it comes from: if they change, Relay asks you to check it again.
+00:00:42,527 --> 00:00:50,354
+Why is this line like this?. Recorded reasons and history. Nothing is guessed.
 
 7
-00:01:58,000 --> 00:02:20,000
-relay brief prints the short text an agent reads at the start of a session.
+00:00:50,354 --> 00:00:57,383
+Only what changed. Content hashes show what moved and which notes are in doubt.
 
 8
-00:02:20,000 --> 00:02:52,000
-With the plugin, type /relay in Claude Code. This is a real session: the agent ran relay resume and relay brief, read two files and summed up the project.
+00:00:57,383 --> 00:01:08,103
+Stale notes speak up. Verify them, then confirm the ones that still hold.
 
 9
-00:02:52,000 --> 00:03:12,000
-The same skill saves with /relay save and prepares a handoff with /relay handoff.
+00:01:08,103 --> 00:01:17,993
+Search, impact and drift. Find a note, see who imports a file, spot outdated docs.
 
 10
-00:03:12,000 --> 00:03:34,000
-For Codex there is the same skill, called with $relay. It follows OpenAI's format, but it has not been tested in a real Codex session yet.
+00:01:17,993 --> 00:01:25,168
+One small file to hand over. Whoever receives it checks it against their code.
 
 11
-00:03:34,000 --> 00:03:59,000
-Save is one command. Relay sees which files changed, flags the notes they affect, and stores your one-line note with the next step.
+00:01:25,168 --> 00:01:31,608
+Or a document for people. A readable handoff, and an export.
 
 12
-00:03:59,000 --> 00:04:26,000
-Resume shows the last save, the facts to check again, open tasks, decisions, and the next step you wrote down.
+00:01:31,608 --> 00:01:43,616
+Hand work between AI tools. A task from a chat becomes a package. It waits until a person approves it.
 
 13
-00:04:26,000 --> 00:04:45,000
-relay share writes the handoff file. Without a summary it uses the line from your last save.
+00:01:43,616 --> 00:01:47,636
+Agents connect over MCP. They read, start and submit. Only a person approves or accepts. Relay checks which files really changed.
 
 14
-00:04:45,000 --> 00:05:04,000
-Whoever receives the file checks it against their own copy of the code before trusting it.
+00:01:47,636 --> 00:01:54,106
+A tutor that says what it knows. Answers locally where Relay really knows, and says so when it needs an AI provider. Italian only for now.
 
 15
-00:05:04,000 --> 00:05:21,000
-relay dashboard opens a local page. The overview tells you the next step and what needs your attention.
+00:01:54,106 --> 00:02:06,568
+Just type relay. Where the project stands, and what to type next.
 
 16
-00:05:21,000 --> 00:05:34,000
-Tasks, decisions and memory each have their page.
+00:02:06,568 --> 00:02:20,546
+Look before you edit. Decisions to respect, past failures, importers and tests.
 
 17
-00:05:34,000 --> 00:05:47,000
-Handoffs can be created, downloaded and checked from here.
+00:02:20,546 --> 00:02:27,266
+Save where you are. A short checkpoint, not a transcript.
 
 18
-00:05:47,000 --> 00:06:09,000
-Relay also has a 3D desktop mascot that reacts to what happens in the project. It is experimental, tested on Windows 11 only and not released yet. Relay works fully without it.
+00:02:27,266 --> 00:03:00,266
+The same memory, in your browser. Local only: 127.0.0.1, a token per run, no internet.
 
 19
-00:06:09,000 --> 00:06:29,000
-Guides are in the docs folder, in four languages. If something breaks, run relay doctor, and use relay support to prepare a bug report.
+00:03:00,266 --> 00:03:08,876
+Where were we?. The next session starts from a short brief.
 
 20
-00:06:29,000 --> 00:06:39,000
-That's Relay: resume, save, hand over.
+00:03:08,876 --> 00:03:16,943
+The project's story. History and a digest of any period.
 
+21
+00:03:16,943 --> 00:03:24,313
+Honest numbers. Rough text sizes, clearly labelled as estimates.
+
+22
+00:03:24,313 --> 00:03:38,319
+Several projects, one view. See who uses what you are about to change.
+
+23
+00:03:38,319 --> 00:03:50,193
+Preview a migration. Renames are proposed first, applied only when you ask.
+
+24
+00:03:50,193 --> 00:04:04,194
+Stays up to date by itself. Local updates. No AI calls, no network.
+
+25
+00:04:04,194 --> 00:04:11,057
+Git hooks and settings. Previewed before anything is written.
+
+26
+00:04:11,057 --> 00:04:23,659
+Back up, restore, check. Your state is yours: copy it, recover it, inspect it.
+
+27
+00:04:23,659 --> 00:04:28,299
+Leaving is easy. It lists what it would delete, then waits.
+
+28
+00:04:28,299 --> 00:04:35,669
+Plug in your agent. Both are previews: nothing is written until you say so.
+
+29
+00:04:35,669 --> 00:04:44,169
+Where it works. Claude Code. Codex, Gemini CLI. Any terminal.
+
+30
+00:04:44,169 --> 00:04:52,169
+Your code stays yours. No AI API. No network. Never runs your code. Never commits or pushes.
+
+31
+00:04:52,169 --> 00:05:03,169
+All of Relay. Memory. Continuity. Code. Work Exchange. Mesh · Autopilot. Care.
+
+32
+00:05:03,169 --> 00:05:10,169
+Relay. pip install .   then   relay init. Local. Open source (MIT). Pre-release, not yet on PyPI.

@@ -140,10 +140,20 @@ def viewer_files() -> dict[str, Path]:
     return {f.relative_to(dist).as_posix(): f for f in found if f.is_file()}
 
 
+def _short(path: Path | None) -> str | None:
+    """A path with the home folder written as ~, so a page or a screenshot does not show the user name."""
+    if path is None:
+        return None
+    try:
+        return str(Path("~") / Path(path).resolve().relative_to(Path.home().resolve()))
+    except ValueError:
+        return str(path)
+
+
 def describe() -> dict:
     target, running = binary(), processes()
-    return {"registered": bool(target), "app": str(target) if target else None, "running": bool(running),
-            "pids": [p.pid for p in running], "settings_dir": str(config_dir()), "viewer": bool(viewer_files())}
+    return {"registered": bool(target), "app": _short(target) if target else None, "running": bool(running),
+            "pids": [p.pid for p in running], "settings_dir": _short(config_dir()), "viewer": bool(viewer_files())}
 
 
 app = typer.Typer(help="The optional 3D desktop mascot.", no_args_is_help=True)

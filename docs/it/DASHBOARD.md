@@ -42,6 +42,8 @@ Ctrl+K cerca fatti, decisioni, task, eventi e simboli. Tema: di sistema, chiaro 
 Un link può scegliere il progetto: `#/lessons?project=<id>`; `?theme=dark` forza un tema.
 
 ![Where things stand](../../assets/screenshots/dashboard-overview-dark.png)
+![Work between tools](../../assets/screenshots/dashboard-work-dark.png)
+![Companion](../../assets/screenshots/dashboard-companion-light.png)
 ![Needs attention](../../assets/screenshots/dashboard-inbox-dark.png)
 ![Lessons e preflight](../../assets/screenshots/dashboard-lessons-light.png)
 ![Insights](../../assets/screenshots/dashboard-insights-dark.png)

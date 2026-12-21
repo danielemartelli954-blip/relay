@@ -215,7 +215,8 @@ def test_a_plan_submitted_after_halt_does_not_start(env, fake_claude):
 
 def cli(env, *args, home):
     return subprocess.run([sys.executable, "-m", "relay.cli", "companion", *args], cwd=env, capture_output=True, text=True,
-                          env={**os.environ, "RELAY_COMPANION_HOME": str(home), "PYTHONIOENCODING": "utf-8"}, timeout=120)
+                          env={**os.environ, "RELAY_COMPANION_HOME": str(home), "PYTHONIOENCODING": "utf-8",
+                               "RELAY_WORK_HUMAN": "1"}, timeout=120)  # the person driving the launcher
 
 
 def test_ia_ask_refuses_with_exit_code_2_and_a_way_forward(env, tmp_path):

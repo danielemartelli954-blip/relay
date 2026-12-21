@@ -25,7 +25,9 @@ import hashlib
 import json
 import os
 import re
+import threading
 import time
+import uuid
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
@@ -79,11 +81,12 @@ class WorkStore:
     def _lock(self):
         self.packages.mkdir(parents=True, exist_ok=True)
         path = self.dir / ".lock"
+        token = f"{os.getpid()} {uuid.uuid4().hex}"
         deadline = time.monotonic() + 15
         while True:
             try:
                 fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-                os.write(fd, str(os.getpid()).encode())
+                os.write(fd, token.encode())
                 os.close(fd)
                 break
             except FileExistsError:
@@ -96,10 +99,26 @@ class WorkStore:
                 if time.monotonic() > deadline:
                     raise Busy("the work exchange is busy right now: try again")
                 time.sleep(0.02)
+        held = threading.Event()
+
+        def heartbeat():  # a long snapshot (a big project) must not look like a dead holder
+            while not held.wait(LOCK_STALE_SECONDS / 4):
+                try:
+                    os.utime(path)
+                except OSError:
+                    return
+        beat = threading.Thread(target=heartbeat, daemon=True)
+        beat.start()
         try:
             yield
         finally:
-            path.unlink(missing_ok=True)
+            held.set()
+            beat.join(timeout=1)
+            try:  # remove only our own lock, never one a later holder took over
+                if path.read_text(encoding="utf-8") == token:
+                    path.unlink(missing_ok=True)
+            except OSError:
+                pass
 
     def _folder(self, package_id: str) -> Path:
         if not re.fullmatch(r"[0-9a-f-]{36}", package_id):
@@ -270,16 +289,18 @@ class WorkStore:
 
     @staticmethod
     def dedupe_key(pkg: WorkPackage) -> str:
-        basis = "\n".join([pkg.intent.title, pkg.intent.description, *(i.text for i in pkg.context.imported)])
+        basis = "\n".join([pkg.intent.title, pkg.intent.description, pkg.intent.goal, str(pkg.project.root or ""),
+                           *pkg.acceptance_criteria, *(i.text for i in pkg.context.imported)])
         return hashlib.sha256(" ".join(basis.lower().split()).encode()).hexdigest()[:20]
 
     def create(self, pkg: WorkPackage, actor: str = "user") -> tuple[WorkPackage, bool]:
         """Store a new package. The same content sent twice (a double click, a retried request) returns the
-        package already stored instead of a duplicate. Returns (package, duplicate)."""
+        package already stored instead of a duplicate, as long as that one is still open. Returns (package, duplicate)."""
         pkg.provenance.dedupe_key = pkg.provenance.dedupe_key or self.dedupe_key(pkg)
         with self._lock():
             for existing in self.all():
-                if existing.provenance.dedupe_key == pkg.provenance.dedupe_key:
+                if (existing.provenance.dedupe_key == pkg.provenance.dedupe_key
+                        and existing.status in ("incoming", "ready", "in_progress", "blocked")):
                     return existing, True
             if (self.packages / pkg.package_id).exists():
                 raise ValueError(f"work package {pkg.short} already exists")
@@ -545,6 +566,10 @@ class WorkStore:
             pkg.lifecycle.status = "incoming"
             pkg.lifecycle.started_at = None
             pkg.project.root = None
+            pkg.execution.approval_required = True  # what may be done is decided here, by a person
+            pkg.permissions = type(pkg.permissions)()
+            for note in pkg.notes:
+                note.trust = "untrusted"  # nobody here wrote it
             pkg.provenance.revision = 1
             kept = []
             for raw in results:
@@ -553,6 +578,8 @@ class WorkStore:
                                                                   RESULT_SCHEMA))
                 except ValueError:
                     continue
+                result.verification = "agent_reported"  # a review or an observation made elsewhere is a claim here
+                result.observed = Observation()
                 kept.append(result)
             pkg.results = [r.result_id for r in kept]
             self._write(pkg)

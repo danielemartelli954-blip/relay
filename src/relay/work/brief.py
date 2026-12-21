@@ -5,6 +5,8 @@ fenced and labelled as data, kept apart from what the person asked for.
 """
 from __future__ import annotations
 
+import re
+
 from ..models import local
 from .schema import ResultPackage, WorkPackage
 
@@ -17,7 +19,8 @@ def _list(title: str, items: list[str]) -> list[str]:
 
 
 def _fence(text: str) -> str:
-    fence = "````" if "```" in text else "```"
+    longest = max((len(run) for run in re.findall(r"`+", text)), default=0)
+    fence = "`" * max(3, longest + 1)  # imported text cannot close the fence and pose as brief structure
     return f"{fence}text\n{text}\n{fence}"
 
 

@@ -172,7 +172,12 @@ def read_message(stream) -> dict | None:
         return None
     size = struct.unpack("=I", raw)[0]
     if size > MAX_MESSAGE:
-        stream.read(size)
+        left = size
+        while left > 0:  # skip it in small pieces, never holding it in memory
+            chunk = stream.read(min(left, 65536))
+            if not chunk:
+                return None
+            left -= len(chunk)
         return {"type": "_too_large"}
     try:
         return json.loads(stream.read(size).decode("utf-8"))

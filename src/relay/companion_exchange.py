@@ -245,15 +245,20 @@ def send(root: Path, package_id: str, provider: str) -> dict:
     pkg = store.get(_short_id(package_id))
     if not pkg.approvals:
         store.approve(pkg.package_id, by="user", via="cli", note="approved in Relay Companion before sending")
+    if pkg.status == "failed":  # sending again after a stop, a timeout or an error: a new round on the same package
+        store.rework(pkg.package_id, "")
+    if pkg.project.root and Path(pkg.project.root).is_dir():
+        root = Path(pkg.project.root).resolve()  # run where Relay observes the files
     store.start(pkg.package_id, provider=_provider_ident(provider), agent=provider, actor="relay")
     started = time.time()
     from .instant_access import run_stoppable  # the same stop-aware runner the AI adapter uses
     argv = [shutil.which(spec["argv"][0]) or spec["argv"][0], *spec["argv"][1:]]
     try:
         code, out, err = run_stoppable(argv, root, 900, stdin_text=prompt_for(_view(pkg)))
-    except RuntimeError as why:  # stopped by the person, or no answer in time: the package must not stay "in progress"
-        store.fail(pkg.package_id, "stopped by the person" if str(why) == "stopped" else "the provider did not answer in time",
-                   actor="relay")
+    except BaseException as why:  # stopped, timed out, or the program could not run: never left "in progress"
+        reason = {"stopped": "stopped by the person", "timeout": "the provider did not answer in time"}.get(
+            str(why), f"the provider could not run: {type(why).__name__}")
+        store.fail(pkg.package_id, reason, actor="relay")
         raise
     seconds = round(time.time() - started, 1)
     result_id = new_id()
@@ -262,14 +267,18 @@ def send(root: Path, package_id: str, provider: str) -> dict:
     folder.mkdir(parents=True, exist_ok=True)
     (folder / f"{result_id}.json").write_text(json.dumps(raw, indent=1, ensure_ascii=False), encoding="utf-8")
     text = " ".join(out.split())
-    _pkg, result = store.submit_result(pkg.package_id, {
-        "result_id": result_id, "provider": _provider_ident(provider), "agent": provider,
-        "status": "completed" if code == 0 else "failed",
-        "summary": text[:4000] or "(the provider wrote nothing)",
-        "limitations": [f"the program ended with code {code}"] if code else [],
-        "evidence": [f"provider program exit code {code} after {seconds} s"],
-        "artifacts": [Artifact(name="provider output", kind="file", ref=f"attachments/{result_id}.json").model_dump()],
-    }, actor="relay")
+    try:
+        _pkg, result = store.submit_result(pkg.package_id, {
+            "result_id": result_id, "provider": _provider_ident(provider), "agent": provider,
+            "status": "completed" if code == 0 else "failed",
+            "summary": text[:4000] or "(the provider wrote nothing)",
+            "limitations": [f"the program ended with code {code}"] if code else [],
+            "evidence": [f"provider program exit code {code} after {seconds} s"],
+            "artifacts": [Artifact(name="provider output", kind="file", ref=f"attachments/{result_id}.json").model_dump()],
+        }, actor="relay")
+    except Exception as why:
+        store.fail(pkg.package_id, f"the result could not be recorded: {why}", actor="relay")
+        raise
     view = _result_view(pkg.short, result, raw)
     core.audit("result_package_created", {"id": view["id"], "work": pkg.short, "provider": provider, "returncode": code,
                                            "changed": len(view["observed"]["changed_files"])}, action_id=view["id"])

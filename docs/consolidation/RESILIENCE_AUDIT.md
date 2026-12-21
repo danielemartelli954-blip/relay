@@ -6,6 +6,9 @@
 | Resume after that crash | Real: sent the same package again | Same package, no duplicate (3 packages before and after), ends `review_needed` with one result |
 | Provider stopped by the person or timed out | Test (`test_stop_ends_the_provider_and_the_processes_it_started`) and code | The process tree is ended, and the package is marked `failed` with the reason instead of staying in progress |
 | Provider exits with an error | Test | package `failed`, exit code and stderr shown, not hidden |
+| Provider cannot start (missing program), or its result cannot be recorded | Test (`test_a_provider_that_cannot_start_leaves_the_package_failed`), added after the independent review | **Before**: the package stayed "in progress". **After**: `failed`, with a readable reason |
+| Sending a failed package again | Test (`test_a_package_that_failed_can_be_sent_again`), added after the review | **Before**: refused (failed could not go back to ready). **After**: it goes back to `ready` and runs |
+| A stale lock taken over while its old holder still runs | Test (`test_a_lock_taken_over_is_not_removed_by_the_old_holder`), added after the review | the old holder no longer deletes the new lock; a heartbeat keeps a live lock fresh |
 | Writer died holding the store lock | Existing test (`test_stale_lock_is_recovered`) | the lock is taken over after 30 s |
 | Two writers at once (CLI, MCP, bridge) | Existing test (revision check) | the second write is refused as a conflict, nothing lost |
 | Same result sent twice | code (`submit_result`) | the stored result is returned, not a second one |

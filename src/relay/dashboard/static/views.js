@@ -343,7 +343,7 @@ function handoffPreview(handoff) {
     h("a", { href: url, download: "handoff.link" }).click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
-  return [meta([["Summary", link.project_summary], ["Written", when(link.generated_at)], ["File", handoff.path],
+  return [meta([["Summary", link.project_summary], ["Written", when(link.generated_at)], ["File", ".relay/handoff.link, in the project folder (Copy file location gives the full path)"],
     ["Size", `about ${link.estimated_context_tokens} tokens (estimated)`],
     ["Contains", [[link.facts.length, "fact"], [link.open_tasks.length, "open task"], [link.recent_decisions.length, "decision"],
       [(link.tried || []).length, "failed attempt"]].map(([n, word]) => `${n} ${word}${n === 1 ? "" : "s"}`).join(", ")],

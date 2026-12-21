@@ -181,6 +181,12 @@ def _kill_tree(child: subprocess.Popen) -> None:
             pass
     child.kill()
     child.wait()
+    for pipe in (child.stdin, child.stdout, child.stderr):
+        if pipe:
+            try:
+                pipe.close()
+            except OSError:
+                pass
 
 
 def _bind_to_this_process(child: subprocess.Popen):
@@ -207,7 +213,9 @@ def _bind_to_this_process(child: subprocess.Popen):
                     ("PeakJobMemoryUsed", ctypes.c_size_t)]
 
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateJobObjectW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR]
     kernel.CreateJobObjectW.restype = wintypes.HANDLE
+    kernel.CloseHandle.argtypes = [wintypes.HANDLE]
     kernel.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
     kernel.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
     job = kernel.CreateJobObjectW(None, None)
@@ -226,7 +234,10 @@ def _bind_to_this_process(child: subprocess.Popen):
 def _release(job) -> None:
     if job and sys.platform == "win32":
         import ctypes
-        ctypes.WinDLL("kernel32").CloseHandle(job)  # closing it ends whatever the provider left running
+        from ctypes import wintypes
+        kernel = ctypes.WinDLL("kernel32")
+        kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+        kernel.CloseHandle(job)  # closing it ends whatever the provider left running
 
 
 def run_stoppable(argv: list[str], cwd: Path, timeout: int, stdin_text: str | None = None) -> tuple[int, str, str]:

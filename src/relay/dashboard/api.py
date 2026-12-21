@@ -23,6 +23,22 @@ RANGES = {"24h": 1, "7d": 7, "30d": 30}
 READ_ACTIONS = {"handoff_check"}  # handoff_import without write=true only previews, but stays a write action
 
 
+
+def _tilde(value):
+    """The home folder written as ~ in every text of a page, so the System page (or a screenshot of it) does not
+    show the user name. Only for display: actions use project ids, never these strings."""
+    home = Path.home()
+    marks = sorted({str(home), home.as_posix()}, key=len, reverse=True)
+    if isinstance(value, str):
+        for mark in marks:
+            value = value.replace(mark, "~")
+        return value
+    if isinstance(value, list):
+        return [_tilde(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _tilde(v) for k, v in value.items()}
+    return value
+
 class NotFound(Exception):
     pass
 
@@ -308,7 +324,7 @@ class Dashboard:
                   "platform": f"{platform.system()} {platform.release()}", "home": str(services.trusted_file().parent),
                   "readonly": self.readonly, "checks": checks, "integrations": integrations, "project": None}
         if not pid:
-            return result
+            return _tilde(result)
         relay = self.relay(pid)
         with relay._db(write=False) as db:
             integrity = db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
@@ -339,7 +355,7 @@ class Dashboard:
             "autopilot_log": log.read_text(encoding="utf-8", errors="replace").splitlines()[-15:] if log.is_file() else [],
             "context": contexts.prefs(relay), "backups": [b.name for b in backups[-10:]],
             "state_bytes": (relay.dir / "state.db").stat().st_size}
-        return result
+        return _tilde(result)
 
     def insights(self) -> list[dict]:
         """Counts computed from stored memory, per project. No estimates, no scores."""

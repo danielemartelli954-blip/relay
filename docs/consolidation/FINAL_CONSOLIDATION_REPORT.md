@@ -85,6 +85,8 @@ The duplicate Work Package system was removed. Two provider lists remain on purp
 
 One low issue remains open: a silent import catch in `companion.py`.
 
+**Independent review after the commit.** A separate reviewer read the whole change and reported ten problems. Nine are fixed with tests (packages stuck `in_progress`, failed packages that could not be re-sent, duplicates merged into finished work, a fence that imported text could close, a lock the old holder could delete, imported packages that kept their approvals, handle leaks, the wrong working folder, an oversized bridge message read whole). One is **partly open**: `relay companion approve` still accepts an approval with no person at a terminal, because the desktop app calls it that way; the settings that widen the Companion now refuse without a person. Taking the screenshots also showed full local paths on three dashboard pages; they now show `~`. Details: [SECURITY_AUDIT.md](SECURITY_AUDIT.md), findings 6–17.
+
 **Re-checked, no problem found:**
 - the dashboard's Host, Origin and token checks, and its read-only mode;
 - the MCP tool set;
@@ -107,7 +109,7 @@ This was a code review plus targeted tests, not a penetration test.
 
 | Kind | Result |
 |---|---|
-| Unit + integration (pytest, Windows, Python 3.13) | 356 passed, 4 skipped (symlink/link rights on Windows) |
+| Unit + integration (pytest, Windows, Python 3.13) | 366 passed, 4 skipped (symlink/link rights on Windows), after the review fixes |
 | Type check (mypy, Windows/Linux/macOS targets) | clean |
 | Lint (ruff) | clean |
 | Dashboard in a real headless Chrome | all routes in the test, including Work and Companion |
@@ -125,7 +127,8 @@ New regression tests:
 - extracted fields are labelled;
 - choose-between requests route to Think-with-me;
 - a lesson resumes and keeps the person's goal;
-- the two new dashboard pages render.
+- the two new dashboard pages render;
+- after the review: imported text cannot close its fence; a new goal or finished work is not a duplicate; imports do not keep approvals or reviews; an old lock holder does not delete a new lock; an oversized bridge message is skipped; a failed package can be sent again; a provider that cannot start leaves the package `failed`; settings that widen the Companion need a person; the Companion page shows `~` for the home folder.
 
 To record approval in the live test, `WorkStore.approve(via="dashboard")` was called directly, because the CLI correctly refuses approval when there is no terminal.
 
@@ -149,6 +152,7 @@ No dependency was added. No test was disabled or weakened. Pre-existing tests ed
 - `test_tutor.py`, the build test: one assertion checked that the old private `.relay/exchange/results` folder did not exist. That folder no longer exists by design, so the assertion now checks the package in the Work Exchange instead (status `incoming`, no results, source `companion`). Stricter than before.
 - `conftest.py`: isolates the companion settings folder (adds, removes nothing).
 - `test_browser.py`: adds the two new dashboard pages to the routes checked.
+- `tests/companion/test_instant_access.py`: its command helper now sets `RELAY_WORK_HUMAN=1`, because the test changes a Companion option as the person would, and that command now refuses without a person at a terminal. The checks themselves are unchanged.
 
 ## 12. Known Issues
 
@@ -159,6 +163,8 @@ No dependency was added. No test was disabled or weakened. Pre-existing tests ed
 5. The tutor has one built-in course (Python basics). Other topics need a provider.
 6. Old draft-format tutor packages in `.relay/exchange/` are no longer read. That format never shipped.
 7. Not verified: Tauri binary, extension in a browser, Codex, Gemini CLI, tutor with a real AI provider, macOS and Linux by hand.
+8. `relay companion approve` records a person's approval without checking for a terminal (the desktop app needs this). Any program running as you can approve Companion packages (medium-high, from the independent review).
+9. `SHELLS` does not list `python`, `node` or `env` (low).
 
 ## 13. Release Readiness
 

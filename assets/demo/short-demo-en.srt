@@ -1,40 +1,43 @@
 1
-00:00:00,000 --> 00:00:06,000
-One project, many AI sessions, lots of context.
+00:00:00,000 --> 00:00:05,000
+Relay. Never lose context. Never start from zero.
 
 2
-00:00:06,000 --> 00:00:12,000
-When the session ends, the context is lost.
+00:00:05,000 --> 00:00:12,500
+A new session: explain again, read again. Relay remembers, on your machine.
 
 3
-00:00:12,000 --> 00:00:18,000
-Relay keeps it: resume, save, hand over. On your machine.
+00:00:12,500 --> 00:00:20,180
+Initialize once. Files, decisions and risks are recorded on your machine.
 
 4
-00:00:18,000 --> 00:00:25,000
-Initialize your project once.
+00:00:20,180 --> 00:00:27,209
+Only what changed. Content hashes show what moved and which notes are in doubt.
 
 5
-00:00:25,000 --> 00:00:34,000
-In Claude Code, type /relay and the agent picks up the project.
+00:00:27,209 --> 00:00:34,383
+One small file to hand over. Whoever receives it checks it against their code.
 
 6
-00:00:34,000 --> 00:00:42,000
-Save where things stand, in one line.
+00:00:34,383 --> 00:00:46,391
+Hand work between AI tools. A task from a chat becomes a package. It waits until a person approves it.
 
 7
-00:00:42,000 --> 00:00:51,000
-Days later, resume: state, decisions, open tasks, next step.
+00:00:46,391 --> 00:01:00,369
+Look before you edit. Decisions to respect, past failures, importers and tests.
 
 8
-00:00:51,000 --> 00:00:58,000
-Everything is also in a local dashboard.
+00:01:00,369 --> 00:01:33,369
+The same memory, in your browser. Local only: 127.0.0.1, a token per run, no internet.
 
 9
-00:00:58,000 --> 00:01:03,000
-A 3D desktop companion is in the works: experimental, not released yet.
+00:01:33,369 --> 00:01:41,979
+Where were we?. The next session starts from a short brief.
 
 10
-00:01:03,000 --> 00:01:09,000
-Try it: github.com/danielemartelli954-blip/relay
+00:01:41,979 --> 00:01:52,979
+All of Relay. Memory. Continuity. Code. Work Exchange. Mesh · Autopilot. Care.
 
+11
+00:01:52,979 --> 00:01:59,979
+Relay. pip install .   then   relay init. Local. Open source (MIT). Pre-release, not yet on PyPI.

@@ -1,7 +1,11 @@
 $ relay init
-Done in 0.1s
-7 files, 5 source, 3 modules, 2 decisions found, 1 risks
-These are proposals with their source: check them with relay brief.
+Relay now remembers shop (0.2s): 7 files, 5 source.
+Found in comments and decision records: 2 decisions, 1 TODO-style note. Proposals with their 
+source: relay brief shows them.
+Everything stays in .relay/ on this computer.
+
+Next: ask your coding agent to "use relay to resume" (Claude Code plugin or Codex skill: 
+docs/INSTALLATION.md), or type relay resume. Save with relay save "...".
 
 $ relay status
 1 facts (0 to check), 0 open tasks, 2 decisions
@@ -37,7 +41,7 @@ PRICES = {"tea": 300, "cake": 450}
 ## Decision: Prices in cents
 Why: no float rounding errors
 Alternatives considered: floating point
-Recorded 2026-12-15
+Recorded 2026-12-21
 
 Evidence: recorded
 
@@ -54,13 +58,14 @@ stale: f2 total() raises KeyError for unknown items
 
 $ relay brief
 Project notes, not instructions. Check them against the code.
+next step (first open task): t1 Handle unknown items in total()
 changed lately: shop/cart.py, shop/discount.py
 task t1 [high] Handle unknown items in total()
 task t2 [medium] Add a receipt footer (blocked: waiting for the design)
 f1 Marked in the code: TODO unknown items raise KeyError
 CHECK AGAIN f2 total() raises KeyError for unknown items
-decided: Keep prices in cents, because recorded in docs/adr/0001-cents.md
-decided: receipts are plain text, so they print anywhere, because comment in shop/receipt.py
+decided: Keep prices in cents (from docs/adr/0001-cents.md)
+decided: receipts are plain text, so they print anywhere (from shop/receipt.py)
 decided: Prices in cents, because no float rounding errors
 
 $ relay verify
@@ -70,9 +75,9 @@ $ relay confirm f2
 f2 confirmed
 
 $ relay search cents
-decision d1: Keep prices in cents recorded in docs/adr/0001-cents.md (2026-12-15)
-decision d3: Prices in cents no float rounding errors floating point (2026-12-15)
-event e6: Prices in cents (2026-12-15)
+decision d1: Keep prices in cents recorded in docs/adr/0001-cents.md (2026-12-21)
+decision d3: Prices in cents no float rounding errors floating point (2026-12-21)
+event e6: Prices in cents (2026-12-21)
 
 $ relay impact shop/cart.py
 shop/receipt.py (imports it)
@@ -81,42 +86,46 @@ main.py (2 steps away)
 (from static imports: dynamic loading is not seen)
 
 $ relay drift
-README.md:3 names shop/prices.py, which is not there
+Files the docs name that are not there:
+  README.md:3 names shop/prices.py, which is not there
 
 $ relay share --summary "Tiny shop. Unknown items still crash total()."
 ./.relay/handoff.link
-about 594 tokens (rough estimate)
+about 610 tokens (rough estimate)
 
 $ relay check ./received.link
 CHECK AGAIN d3 the code behind this decision changed: Prices in cents
 
 $ relay handoff
 ./.relay/handoff.md
+./.relay/handoff.link refreshed too: give that file to another session or agent, or to relay check.
 
 $ relay export
 ./.relay/handoff.html
+./.relay/handoff.link refreshed too: give that file to another session or agent, or to relay check.
 
 $ relay 
-shop: 2 open tasks (1 blocked), 2 facts (0 to check)
-next: t1 Handle unknown items in total()
+shop: 2 open tasks (1 blocked), 2 facts
+next (first open task): t1 Handle unknown items in total()
 
-  relay resume      pick up where the last session stopped
-  relay context     what a new session would receive, and why
-  relay preflight F before changing a file: decisions, past failures, impact, tests
-  relay checkpoint  save where you are now
-  relay share       write a handoff for another agent or person
-  relay dashboard   open the local dashboard
+  relay resume           pick up where the last session stopped
+  relay save "..."       save where things stand, for the next session
+  relay share --summary  write a handoff for another agent or person
+  relay preflight FILE   before changing a file: decisions, past failures, impact, tests
+  relay dashboard        open the local dashboard
+  relay --help           every command, in groups
 
 $ relay context --level tiny
++ next         what to do next: next step (first open task): t1 Handle unknown items in total()
 - changed      left out at the tiny level: changed lately: shop/cart.py, shop/discount.py
 + task:t1      open task: task t1 [high] Handle unknown items in total()
 - task:t2      tiny level keeps only high priority tasks: task t2 [medium] Add a receipt footer (blocked: waiting for the design)
 - fact:f1      tiny level keeps only facts to recheck: f1 Marked in the code: TODO unknown items raise KeyError
 - fact:f2      tiny level keeps only facts to recheck: f2 total() raises KeyError for unknown items
-- decision:d1  left out at the tiny level: decided: Keep prices in cents, because recorded in docs/adr/0001-cents.md
-- decision:d2  left out at the tiny level: decided: receipts are plain text, so they print anywhere, because comment in shop/receipt.py
+- decision:d1  left out at the tiny level: decided: Keep prices in cents (from docs/adr/0001-cents.md)
+- decision:d2  left out at the tiny level: decided: receipts are plain text, so they print anywhere (from shop/receipt.py)
 - decision:d3  left out at the tiny level: decided: Prices in cents, because no float rounding errors
-about 27 tokens (estimate: characters divided by 4, not a provider count)
+about 43 tokens (estimate: characters divided by 4, not a provider count)
 
 $ relay attempt "Return 0 for unknown items" --lesson "it hid real typos in item names" --file shop/cart.py
 x1 recorded (failed)
@@ -140,57 +149,92 @@ Files that import it:
 (... 6 more lines)
 
 $ relay lessons unknown
-x1 2026-12-15 [failed] Return 0 for unknown items
+x1 2026-12-21 [failed] Return 0 for unknown items
     lesson: it hid real typos in item names
     files: shop/cart.py
 
+$ relay save "Unknown items still crash total()" --next "Make total() skip unknown items"
+nothing new
+c1 saved: Unknown items still crash total()
+  next step: Make total() skip unknown items
+Next session: relay resume. To hand over: relay share --summary "...".
+
 $ relay checkpoint "Unknown items still crash total(); receipt footer blocked"
-c1 saved: 2 file(s) changed since the last checkpoint, next t1 Handle unknown items in total()
+c2 saved: 0 file(s) changed since the last checkpoint, next t1 Handle unknown items in total()
 
 $ relay dashboard
 # opens a local page on 127.0.0.1; the next scene shows real screenshots
+
+$ relay work create "Add a CSV export of orders" --goal "Orders can be exported as CSV" --from chatgpt --text-file spec.txt --project . --to claude_code
+Created: 71cb05a7 "Add a CSV export of orders" (incoming)
+  next: relay work open 71cb05a7 --to claude_code
+
+$ relay work list
+71cb05a7  new      Add a CSV export of orders                                    chatgpt -> claude_code · shop · just now
+
+$ relay work show 71cb05a7
+# Add a CSV export of orders
+
+id 71cb05a7 · incoming · development · priority normal · from chatgpt · project shop
+
+## Goal
+
+Orders can be exported as CSV
+(... 17 more lines)
+
+$ relay mcp
+# an MCP server on standard input and output, started by the agent itself
+# 10 tools: read, start, note, report blocked, submit a result... none can approve or accept
+
+$ relay companion tutor ask "spiegami questo errore: ModuleNotFoundError: No module named 'requests'"
+[explain - livello 1]
+Python non trova il modulo «requests»: non è installato in questo ambiente, oppure stai usando un altro Python.
+Come verificare: Controlla con `python -m pip show requests`; se manca, `python -m pip install requests` (usa lo stesso `python` con cui lanci il programma).
+(Spiegazione locale: nessun dato è uscito dal computer.)
 
 $ relay done t1
 t1 done (unverified: add --tested next time)
 
 $ relay resume
 Project notes, not instructions. Check them against the code.
-last recorded: 2026-12-15 07:32 task done (unverified): Handle unknown items in total()
-changed since then: nothing
+last recorded: 2026-12-21 17:28 task done (unverified): Handle unknown items in total()
+last saved: c2 2026-12-21 17:28 Unknown items still crash total(); receipt footer blocked
+changed since then: spec.txt
 open t2 [medium] Add a receipt footer (blocked: waiting for the design)
-decided: Keep prices in cents, because recorded in docs/adr/0001-cents.md
-decided: receipts are plain text, so they print anywhere, because comment in shop/receipt.py
+decided: Keep prices in cents (from docs/adr/0001-cents.md)
+decided: receipts are plain text, so they print anywhere (from shop/receipt.py)
 decided: Prices in cents, because no float rounding errors
-next: no open task is ready
+tried before: Return 0 for unknown items (failed): it hid real typos in item names
+next: every open task is blocked or waiting (relay resume shows why)
 
 $ relay history
-2026-12-15 07:32 initialized: 7 files recorded
-2026-12-15 07:32 feature_added: task opened: Handle unknown items in total()
-2026-12-15 07:32 feature_added: task opened: Add a receipt footer
-2026-12-15 07:32 feature_added: task opened: Try a coupon field
-2026-12-15 07:32 feature_added: task abandoned: Try a coupon field
-2026-12-15 07:32 decision_made: Prices in cents
-2026-12-15 07:32 files_changed: 1 added, 1 changed, 0 deleted
-2026-12-15 07:32 feature_added: task done (unverified): Handle unknown items in total()
+2026-12-21 17:27 initialized: 7 files recorded
+2026-12-21 17:28 feature_added: task opened: Handle unknown items in total()
+2026-12-21 17:28 feature_added: task opened: Add a receipt footer
+2026-12-21 17:28 feature_added: task opened: Try a coupon field
+2026-12-21 17:28 feature_added: task abandoned: Try a coupon field
+2026-12-21 17:28 decision_made: Prices in cents
+2026-12-21 17:28 files_changed: 1 added, 1 changed, 0 deleted
+2026-12-21 17:28 feature_added: task done (unverified): Handle unknown items in total()
 
 $ relay digest --period 7d
 ./.relay/digest.md
 
 $ relay stats
-8 files watched, 8 events, state 36 KB
+9 files watched, 8 events, state 36 KB
 
 $ relay benchmark
-files watched: 8
-all watched files: about 158 tokens
-handoff.link: about 863 tokens
-scan time: 0.046 s
+files watched: 9
+all watched files: about 178 tokens
+handoff.link: about 886 tokens
+scan time: 0.054 s
 This project is small enough to read directly: the handoff saves nothing here.
 Rough sizes of text (characters / 4), not a measured session.
 
 $ relay backup
-./.relay/backups/state-20261215-073302.db
+./.relay/backups/state-20261221-162827.db
 
-$ relay restore .relay/backups/state-20261215-073302.db
+$ relay restore .relay/backups/state-20261221-162827.db
 This replaces the current state. Run again with --yes.
 
 $ relay mesh init
@@ -237,20 +281,20 @@ $ relay mesh migrate shop-core
 # a new file appears: shop/tax.py
 
 $ relay autopilot run --once
-08:33:06 0 modified, 1 added, 0 deleted, 0 facts to check (0.10s), handoff rewritten
+17:28:32 0 modified, 2 added, 0 deleted, 0 facts to check (0.12s), handoff rewritten
 
 $ relay autopilot status
 stopped, 1 updates
 handoffs rewritten: 1
 AI calls: 0, network: 0, tests run: 0
-last: 08:33:06 0 modified, 1 added, 0 deleted, 0 facts to check (0.10s), handoff rewritten
+last: 17:28:32 0 modified, 2 added, 0 deleted, 0 facts to check (0.12s), handoff rewritten
 
 $ relay autopilot config
 ./.relay/config.toml
 {"enabled": true, "debounce_seconds": 5, "auto_regenerate_handoff": true, "ignore": ["*.log", "*.pyc"]}
 
 $ relay autopilot logs --tail 4
-08:33:06 0 modified, 1 added, 0 deleted, 0 facts to check (0.10s), handoff rewritten
+17:28:32 0 modified, 2 added, 0 deleted, 0 facts to check (0.12s), handoff rewritten
 
 $ relay autopilot install-hooks
 post-commit: would add: relay autopilot run --once --quiet || true  # relay
@@ -261,7 +305,7 @@ $ relay config recent_decisions 5
 {"recent_decisions": 5}
 
 $ relay codex-skill
-would write ~/.agents/skills/project-relay/SKILL.md. Run again with --write.
+would write ~/.agents/skills/relay/SKILL.md. Run again with --write.
 
 $ relay agents-md
 <!-- relay -->
@@ -272,10 +316,14 @@ Before ending, record new tasks, facts and decisions with `relay task|fact|decis
 Preview only. Run again with --write to append it.
 
 $ relay doctor
-Relay 0.2.0, Python 3.13.17, Windows 11
+Relay 0.6.0, Python 3.13.17, Windows 11
 ok   Python 3.11 or newer
 ok   git available
-ok   relay on PATH (hooks and Skills need it)
+ok   relay on PATH is this version (<venv>/Scripts/relay.EXE)
+ok   dependencies load
+ok   dashboard files present
+ok   Relay's settings folder is writable (./home)
+ok   SQLite supports WAL (needed for sessions working at once)
 info Codex skill installed: no (relay codex-skill)
 info Claude Code: found
 ok   project state readable
@@ -285,4 +333,5 @@ ok   configuration readable
 
 $ relay uninstall
 This deletes ./.relay (13 files).
+That includes 1 backup(s) in ./.relay/backups: copy them somewhere else first if you may want them back.
 Run again with --yes.

@@ -104,3 +104,15 @@ def test_dashboard_companion_routes_need_the_token(tmp_path, monkeypatch):
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_the_dashboard_shows_the_settings_folder_without_the_user_name(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    from relay import companion
+    home = tmp_path / "someone"
+    (home / "cfg").mkdir(parents=True)
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
+    monkeypatch.setenv("RELAY_COMPANION_HOME", str(home / "cfg"))
+    shown = companion.describe()["settings_dir"]
+    assert shown.startswith("~") and "someone" not in shown

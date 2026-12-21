@@ -16,6 +16,15 @@ app = typer.Typer(no_args_is_help=False, add_help_option=False)
 ROOT = typer.Option(None, "--root", help="The project folder (default: here).")
 
 
+def _only_a_person(what: str) -> None:
+    """Settings that widen what the companion may do need a person at a terminal, like `relay work approve`.
+    A guard against an agent's shell tool, not a security boundary."""
+    from .work.cli import human
+    if not human():
+        typer.echo(f"refused: only a person at a terminal can {what}", err=True)
+        raise typer.Exit(1)
+
+
 def _root(root: Path | None) -> Path:
     return Path(root or Path.cwd()).resolve()
 
@@ -54,12 +63,14 @@ def permissions():
 @app.command("ceiling")
 def ceiling(level: int = typer.Argument(..., min=0, max=4)):
     """Set the highest level the companion may act at (you, by hand; no action can do this)."""
+    _only_a_person("change the ceiling")
     core.set_option("ceiling", level)
     typer.echo(f"ceiling is now {level} ({core.LEVELS[level]})")
 
 
 @app.command("option")
 def option(key: str, value: str):
+    _only_a_person("change an option")
     """Change a setting: window_title, voice (true|false), quiet_from, quiet_to (HH:MM), max_per_hour."""
     current = core.DEFAULTS.get(key)
     if isinstance(current, bool):
@@ -355,6 +366,7 @@ def providers_list():
 def providers_add(name: str, caps: str = typer.Option(..., "--caps", help="e.g. code,files,review"),
                   local: bool = typer.Option(False, "--local"), argv: list[str] = typer.Argument(..., help="The command, e.g. claude -p")):
     """Declare a provider. Only you can; the request is sent on its standard input, never inside the command."""
+    _only_a_person("declare a provider")
     from . import companion_exchange as ex
     try:
         ex.add_provider(name, argv, [c.strip() for c in caps.split(",") if c.strip()], local)
@@ -372,6 +384,8 @@ def providers_remove(name: str):
 
 @providers_app.command("switch")
 def providers_switch(name: str, state: str = typer.Argument(..., help="on or off")):
+    if state.lower() == "on":
+        _only_a_person("switch a provider on")
     from . import companion_exchange as ex
     typer.echo("done" if ex.set_provider_enabled(name, state.lower() == "on") else "no such provider")
 
